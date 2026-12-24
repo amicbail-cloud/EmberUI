@@ -12,16 +12,16 @@ struct Settings
 		kOff = 2
 	};
 
-	int health{ kDynamic };
-	int magicka{ kDynamic };
-	int stamina{ kDynamic };
-	int level{ kDynamic };
-	int carryGold{ kDynamic };
-	int clock{ kDynamic };
-	int location{ kDynamic };
+	int health{ kOn };
+	int magicka{ kOn };
+	int stamina{ kOn };
+	int level{ kOn };
+	int carryGold{ kOn };
+	int clock{ kOn };
+	int location{ kOn };
 	int compass{ kOn };
 	int crosshair{ kOn };
-	int equipment{ kDynamic };
+	int equipment{ kOn };
 	int prompt{ kOn };
 	int enemy{ kOn };
 	int notifications{ kOn };

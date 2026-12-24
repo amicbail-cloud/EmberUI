@@ -2,15 +2,16 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.2
+## Status: 0.1.3
 
-0.1.2 fixes the MCM page, which failed to load in 0.1.1. The other 0.1.1 changes are still being tried in game.
+0.1.3 fixes MCM choices being ignored (Always on, Always off and positions). A new Show everything switch
+sets all parts at once and starts on Always on. Not yet tried in game.
 
 In this version: health, magicka, stamina, level and experience, carry weight and gold, clock with
 date and moon, location, compass with markers, crosshair, activation prompt with theft warning,
 enemy health, weapons and spells in each hand with enchantment charge, arrows, shout or power, and
-notifications (messages, quest updates, skill increases and level ups). Each part can be set to
-Dynamic, Always on or Always off in the MCM.
+notifications (messages, quest updates, skill increases and level ups). Everything is Always on to start with;
+the MCM can set all parts, or each one, to Dynamic, Always on or Always off.
 The MCM's Layout page moves each part to one of eight positions and sets the stacking order. The
 stat bars move together. The crosshair and activation prompt stay in the centre.
 
