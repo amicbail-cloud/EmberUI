@@ -36,11 +36,13 @@ namespace
 
 	vanilla::Message onMessage = nullptr;
 	vanilla::Notice  onNotice = nullptr;
+	vanilla::Blink   onLowMagicka = nullptr;
 
 	enum class Kind
 	{
 		kMessage,
-		kNotice
+		kNotice,
+		kLowMagicka
 	};
 
 	std::string Text(const RE::GFxValue& a_value)
@@ -58,7 +60,11 @@ namespace
 
 		void Call(Params& a_params) override
 		{
-			if (kind == Kind::kMessage) {
+			if (kind == Kind::kLowMagicka) {
+				if (onLowMagicka) {
+					onLowMagicka();
+				}
+			} else if (kind == Kind::kMessage) {
 				if (onMessage && a_params.argCount > 0) {
 					onMessage(Text(a_params.args[0]));
 				}
@@ -129,10 +135,11 @@ namespace vanilla
 		return result;
 	}
 
-	void Listen(Message a_message, Notice a_notice)
+	void Listen(Message a_message, Notice a_notice, Blink a_lowMagicka)
 	{
 		onMessage = a_message;
 		onNotice = a_notice;
+		onLowMagicka = a_lowMagicka;
 	}
 
 	void Apply(const Settings& a_settings, bool a_drawing)
@@ -147,6 +154,8 @@ namespace vanilla
 		// Never freed: the HUD keeps a reference for as long as the game runs.
 		static auto* message = new Relay(Kind::kMessage, "EmberShowMessage");
 		static auto* notice = new Relay(Kind::kNotice, "EmberShowNotification");
+		static auto* lowMagicka = new Relay(Kind::kLowMagicka, "EmberStartMagickaBlinking");
+		Wrap(movie, "_root.HUDMovieBaseInstance", "StartMagickaBlinking", "EmberStartMagickaBlinking", lowMagicka);
 		Wrap(movie, "_root.HUDMovieBaseInstance", "ShowMessage", "EmberShowMessage", message);
 		Wrap(movie, "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance", "ShowNotification", "EmberShowNotification", notice);
 

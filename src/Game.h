@@ -5,6 +5,7 @@ namespace game
 {
 	std::string Clean(std::string_view a_text);
 	std::string Equipment(RE::PlayerCharacter* a_player);
+	std::string LowMagicka(RE::PlayerCharacter* a_player);  // the cost of the spell there is not enough magicka for, or 0
 	// How much of each bar is held back, by disease-like effects and by the given Survival Mode shares.
 	std::string Locks(RE::PlayerCharacter* a_player, const std::array<float, 3>& a_penalties);
 	std::string Vitals(RE::PlayerCharacter* a_player);    // "hp":..,"mp":..  (key/value list)

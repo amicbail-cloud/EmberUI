@@ -1,7 +1,7 @@
 {
   "modName": "EmberUI",
   "displayName": "EmberUI",
-  "minMcmVersion": 2,
+  "minMcmVersion": 13,
   "content": [
     {
       "type": "header",
@@ -9,7 +9,7 @@
     },
     {
       "id": "iHealth:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Health bar",
       "help": "Dynamic: shows when you are hurt, in combat or when health changes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -23,7 +23,7 @@
     },
     {
       "id": "iMagicka:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Magicka bar",
       "help": "Dynamic: shows when magicka is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -37,7 +37,7 @@
     },
     {
       "id": "iStamina:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Stamina bar",
       "help": "Dynamic: shows when stamina is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -51,7 +51,7 @@
     },
     {
       "id": "iLevel:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Level and experience",
       "help": "Dynamic: shows when you gain experience or level up. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -65,7 +65,7 @@
     },
     {
       "id": "iCarryGold:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Carry weight and gold",
       "help": "Dynamic: shows when either changes, and while you are over-encumbered. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -79,7 +79,7 @@
     },
     {
       "id": "iClock:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Clock, date and moon",
       "help": "Dynamic: shows when you arrive somewhere and as each game hour passes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -93,7 +93,7 @@
     },
     {
       "id": "iLocation:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Location",
       "help": "Dynamic: shows when you arrive somewhere new. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -107,7 +107,7 @@
     },
     {
       "id": "iCompass:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Compass",
       "help": "Dynamic: shows in combat and when a marker appears or goes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -121,7 +121,7 @@
     },
     {
       "id": "iCrosshair:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Crosshair",
       "help": "Dynamic: shows in combat, with a weapon out and at things you can use. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -135,7 +135,7 @@
     },
     {
       "id": "iEquipment:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Weapons, spells and shout",
       "help": "Dynamic: shows with a weapon or spell out, in combat or when you change what you hold. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -149,7 +149,7 @@
     },
     {
       "id": "iPrompt:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Activation prompt and theft warning",
       "help": "Dynamic: shows only when there is something to use, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
       "valueOptions": {
@@ -163,7 +163,7 @@
     },
     {
       "id": "iEnemy:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Enemy health",
       "help": "Dynamic: shows only when there is an enemy to show, the same as Always on. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
@@ -177,7 +177,7 @@
     },
     {
       "id": "iNotifications:Main",
-      "type": "dropdown",
+      "type": "enum",
       "text": "Notifications",
       "help": "Dynamic: shows only when a message arrives, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
       "valueOptions": {
@@ -200,6 +200,402 @@
         "max": 15,
         "step": 1
       }
+    }
+  ],
+  "pages": [
+    {
+      "pageDisplayName": "Layout",
+      "content": [
+        {
+          "type": "text",
+          "text": "Pick a position for each part. Parts sharing a position stack in order, 1 at the top."
+        },
+        {
+          "type": "header",
+          "text": "Clock, date and moon"
+        },
+        {
+          "id": "iClockZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where clock, date and moon sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iClockOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Compass"
+        },
+        {
+          "id": "iCompassZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where compass sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iCompassOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Enemy health"
+        },
+        {
+          "id": "iEnemyZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where enemy health sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iEnemyOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Level up banner"
+        },
+        {
+          "id": "iBannerZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where level up banner sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iBannerOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Notifications"
+        },
+        {
+          "id": "iNotificationsZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where notifications sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iNotificationsOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Location"
+        },
+        {
+          "id": "iLocationZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where location sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iLocationOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Level and experience"
+        },
+        {
+          "id": "iLevelZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where level and experience sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iLevelOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Carry weight and gold"
+        },
+        {
+          "id": "iCarryGoldZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where carry weight and gold sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iCarryGoldOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Health, magicka and stamina"
+        },
+        {
+          "id": "iBarsZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where health, magicka and stamina sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iBarsOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Shout"
+        },
+        {
+          "id": "iShoutZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where shout sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iShoutOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Weapons and spells"
+        },
+        {
+          "id": "iEquipmentZone:Main",
+          "type": "enum",
+          "text": "Position",
+          "help": "Where weapons and spells sits on screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right"
+            ]
+          }
+        },
+        {
+          "id": "iEquipmentOrder:Main",
+          "type": "slider",
+          "text": "Order",
+          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 11,
+            "step": 1
+          }
+        }
+      ]
     }
   ]
 }

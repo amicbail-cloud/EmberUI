@@ -15,7 +15,7 @@ namespace
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
-	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks;
+	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout;
 
 	std::atomic_bool            drawing = false;
 	std::vector<std::string>    held;  // quest notices posted while the HUD was covered
@@ -67,6 +67,18 @@ namespace
 		if (drawing && !text.empty() && Settings::Get().notifications != Settings::kOff) {
 			Send(std::format(R"("notify":{{"text":{}}})", json::Str(text)));
 		}
+	}
+
+	void LowMagicka()
+	{
+		static std::chrono::steady_clock::time_point last;
+		const auto                                   now = std::chrono::steady_clock::now();
+		auto*                                        player = RE::PlayerCharacter::GetSingleton();
+		if (!drawing || !player || now - last < 700ms || Settings::Get().magicka == Settings::kOff) {
+			return;
+		}
+		last = now;
+		Send(game::LowMagicka(player));
 	}
 
 	void Post(std::string a_body)
@@ -124,6 +136,7 @@ namespace
 			lastShow.clear();
 			lastEquipment.clear();
 			lastLocks.clear();
+			lastLayout.clear();
 			body = R"("snapshot":true,"survival":false,"settings":{"fantasy":true})";
 		}
 
@@ -131,6 +144,11 @@ namespace
 			std::format(R"("modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{}}},"calm":{})",
 				settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.calmDelay),
 			body);
+		std::string layout;
+		for (const auto& place : settings.places) {
+			layout += std::format(R"({}"{}":[{},{}])", layout.empty() ? "" : ",", place.key, place.zone, place.order);
+		}
+		SendIfChanged(lastLayout, R"("layout":{)" + layout + "}", body);
 		SendIfChanged(lastCompass, game::Compass(player), body);
 		SendIfChanged(lastPrompt, game::Prompt(player), body);
 		SendIfChanged(lastTarget, game::Target(player), body);
@@ -229,7 +247,7 @@ namespace hud
 		if (auto* source = RE::LevelIncrease::GetEventSource()) {
 			source->AddEventSink(Events::Get());
 		}
-		vanilla::Listen(Message, Notice);
+		vanilla::Listen(Message, Notice, LowMagicka);
 		PlayerUpdate::Install();
 		logger::info("EmberUI installed");
 	}

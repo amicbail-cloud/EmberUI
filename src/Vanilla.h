@@ -13,5 +13,7 @@ namespace vanilla
 	// Calls back with each corner message and each quest, skill or discovery notice the game posts.
 	using Message = void (*)(const std::string& a_text);
 	using Notice = void (*)(const std::string& a_text, const std::string& a_status, int a_type, const std::vector<std::string>& a_objectives);
-	void Listen(Message a_message, Notice a_notice);
+	// Called when the game blinks its magicka bar: a spell was tried without enough magicka.
+	using Blink = void (*)();
+	void Listen(Message a_message, Notice a_notice, Blink a_lowMagicka);
 }

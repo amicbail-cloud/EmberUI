@@ -40,4 +40,12 @@ void Settings::Load()
 	enemy = mode("iEnemy", 1);
 	notifications = mode("iNotifications", 1);
 	calmDelay = std::clamp(value("iCalmDelay", 5), 1, 15);
+
+	// The member initialisers hold the defaults, so read them from a fresh copy.
+	const Settings fresh;
+	for (std::size_t i = 0; i < places.size(); ++i) {
+		const std::string name = places[i].name;
+		places[i].zone = std::clamp(value(("i" + name + "Zone").c_str(), fresh.places[i].zone), 0, 7);
+		places[i].order = std::clamp(value(("i" + name + "Order").c_str(), fresh.places[i].order), 1, 11);
+	}
 }

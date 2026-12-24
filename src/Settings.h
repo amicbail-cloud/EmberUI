@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 // How each part of the HUD shows. MCM Helper writes the player's choices to Data/MCM/Settings/EmberUI.ini.
 struct Settings
 {
@@ -24,6 +26,20 @@ struct Settings
 	int enemy{ kOn };
 	int notifications{ kOn };
 	int calmDelay{ 5 };  // seconds a Dynamic part stays after it last mattered
+
+	// Where each movable part sits. Zones: 0 top left, 1 top centre, 2 top right, 3 left centre,
+	// 4 right centre, 5 bottom left, 6 bottom centre, 7 bottom right. Lower order is higher up.
+	struct Place
+	{
+		const char* key;   // name the view uses
+		const char* name;  // name in the ini keys
+		int         zone;
+		int         order;
+	};
+	std::array<Place, 11> places{ { { "clock", "Clock", 0, 1 }, { "compass", "Compass", 1, 1 }, { "enemy", "Enemy", 1, 2 },
+		{ "banner", "Banner", 1, 3 }, { "notifications", "Notifications", 2, 1 }, { "location", "Location", 5, 1 },
+		{ "level", "Level", 5, 2 }, { "carrygold", "CarryGold", 5, 3 }, { "bars", "Bars", 5, 4 }, { "shout", "Shout", 7, 1 },
+		{ "equipment", "Equipment", 7, 2 } } };
 
 	static Settings& Get();
 	void             Load();

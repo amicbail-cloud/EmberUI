@@ -176,6 +176,25 @@ namespace game
 		return out;
 	}
 
+	std::string LowMagicka(RE::PlayerCharacter* a_player)
+	{
+		const float current = a_player->AsActorValueOwner()->GetActorValue(RE::ActorValue::kMagicka);
+		float       cost = 0.0f;
+		// The cheapest equipped spell that cannot be paid for. Concentration spells have no one-off cost to mark.
+		for (const bool left : { true, false }) {
+			auto* form = a_player->GetEquippedObject(left);
+			auto* spell = form && form->Is(RE::FormType::Spell) ? form->As<RE::SpellItem>() : nullptr;
+			if (!spell || spell->GetCastingType() == RE::MagicSystem::CastingType::kConcentration) {
+				continue;
+			}
+			const float needs = spell->CalculateMagickaCost(a_player);
+			if (needs > current && (cost == 0.0f || needs < cost)) {
+				cost = needs;
+			}
+		}
+		return std::format(R"("lowmp":{{"cost":{}}})", std::lround(cost));
+	}
+
 	std::string Equipment(RE::PlayerCharacter* a_player)
 	{
 		const auto* state = a_player->AsActorState();

@@ -2,19 +2,22 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.1
+## Status: 0.1.2
 
-0.1.0 was tried in game. The 0.1.1 changes have not been tried in game yet.
+0.1.2 fixes the MCM page, which failed to load in 0.1.1. The other 0.1.1 changes are still being tried in game.
 
 In this version: health, magicka, stamina, level and experience, carry weight and gold, clock with
 date and moon, location, compass with markers, crosshair, activation prompt with theft warning,
 enemy health, weapons and spells in each hand with enchantment charge, arrows, shout or power, and
 notifications (messages, quest updates, skill increases and level ups). Each part can be set to
 Dynamic, Always on or Always off in the MCM.
+The MCM's Layout page moves each part to one of eight positions and sets the stacking order. The
+stat bars move together. The crosshair and activation prompt stay in the centre.
 
 The bars show a pale refill track, with any part blocked by disease or Survival Mode hatched at the
 right. Carry weight fills a pack, and gold drops coins into a purse. The shout's name fills with
 colour as it recharges and glows when ready, coloured by the kind of shout.
+Trying a spell without enough magicka flashes that bar and marks how much the spell needs.
 
 Planned next: survival needs, quest tracker, followers, effects, stealth, favourites wheel,
 quick loot, dialogue, item info, boss and floating bars, recent loot, potion count.
@@ -23,7 +26,7 @@ quick loot, dialogue, item info, boss and floating bars, recent loot, potion cou
 
 SKSE, Address Library, PrismaUI 1.5.1, Media Keys Fix SKSE, SkyUI and MCM Helper.
 
-## Known limits in 0.1.1
+## Known limits in 0.1.2
 
 - Compass quest markers show only for targets in your current cell or worldspace.
 - The moon phase is worked out from the number of days passed.
