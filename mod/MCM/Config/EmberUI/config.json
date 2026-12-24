@@ -1,0 +1,119 @@
+{
+  "modName": "EmberUI",
+  "displayName": "EmberUI",
+  "minMcmVersion": 2,
+  "content": [
+    {
+      "type": "header",
+      "text": "Show with EmberUI"
+    },
+    {
+      "id": "bHealth:Main",
+      "type": "toggle",
+      "text": "Health bar",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bMagicka:Main",
+      "type": "toggle",
+      "text": "Magicka bar",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bStamina:Main",
+      "type": "toggle",
+      "text": "Stamina bar",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bLevel:Main",
+      "type": "toggle",
+      "text": "Level and experience",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bCarryGold:Main",
+      "type": "toggle",
+      "text": "Carry weight and gold",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bClock:Main",
+      "type": "toggle",
+      "text": "Clock, date and moon",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bLocation:Main",
+      "type": "toggle",
+      "text": "Location",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bCompass:Main",
+      "type": "toggle",
+      "text": "Compass",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bCrosshair:Main",
+      "type": "toggle",
+      "text": "Crosshair",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bPrompt:Main",
+      "type": "toggle",
+      "text": "Activation prompt and theft warning",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bEnemy:Main",
+      "type": "toggle",
+      "text": "Enemy health",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "id": "bNotifications:Main",
+      "type": "toggle",
+      "text": "Notifications",
+      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    }
+  ]
+}

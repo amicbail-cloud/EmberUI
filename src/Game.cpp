@@ -1,0 +1,275 @@
+#include "Game.h"
+#include "Json.h"
+
+#include <Windows.h>
+
+namespace
+{
+	constexpr float kUnitsPerMetre = 70.0f;
+	constexpr float kDegrees = 180.0f / std::numbers::pi_v<float>;
+
+	// Maximum includes temporary changes (potions, enchantments, survival penalties).
+	std::pair<float, float> Attribute(RE::Actor* a_player, RE::ActorValue a_value)
+	{
+		auto*       owner = a_player->AsActorValueOwner();
+		const float current = owner->GetActorValue(a_value);
+		const float maximum = owner->GetPermanentActorValue(a_value) +
+		                      a_player->GetActorValueModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, a_value);
+		return { (std::max)(current, 0.0f), (std::max)(maximum, 1.0f) };
+	}
+
+	float Heading(RE::PlayerCharacter* a_player)
+	{
+		if (const auto* camera = RE::PlayerCamera::GetSingleton(); camera && camera->cameraRoot) {
+			const auto& rotate = camera->cameraRoot->world.rotate;
+			return std::atan2(rotate.entry[0][1], rotate.entry[1][1]) * kDegrees;
+		}
+		return a_player->data.angle.z * kDegrees;
+	}
+
+	float Relative(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to, float a_heading)
+	{
+		float angle = std::atan2(a_to.x - a_from.x, a_to.y - a_from.y) * kDegrees - a_heading;
+		while (angle > 180.0f) angle -= 360.0f;
+		while (angle < -180.0f) angle += 360.0f;
+		return angle;
+	}
+
+	float Flat(const RE::NiPoint3& a_from, const RE::NiPoint3& a_to)
+	{
+		return std::hypot(a_to.x - a_from.x, a_to.y - a_from.y);
+	}
+
+	// Positions only compare inside one interior cell or one worldspace.
+	bool SameSpace(RE::TESObjectREFR* a_player, RE::TESObjectREFR* a_other)
+	{
+		const auto* mine = a_player->GetParentCell();
+		const auto* theirs = a_other->GetParentCell();
+		if (mine && mine->IsInteriorCell()) {
+			return mine == theirs;
+		}
+		if (theirs && theirs->IsInteriorCell()) {
+			return false;
+		}
+		return a_player->GetWorldspace() == a_other->GetWorldspace();
+	}
+
+	std::string Clean(std::string_view a_text)
+	{
+		std::string out;
+		bool        tag = false;
+		for (const char c : a_text) {
+			if (c == '<') {
+				tag = true;
+			} else if (c == '>') {
+				tag = false;
+			} else if (!tag) {
+				out += (c == '\n' || c == '\r') ? ' ' : c;
+			}
+		}
+		return out;
+	}
+
+	std::string ActivateKey()
+	{
+		auto*       controls = RE::ControlMap::GetSingleton();
+		auto*       input = RE::BSInputDeviceManager::GetSingleton();
+		if (!controls || !input) {
+			return "E";
+		}
+		if (input->IsGamepadEnabled()) {
+			switch (controls->GetMappedKey("Activate", RE::INPUT_DEVICE::kGamepad)) {
+			case 0x2000:
+				return "B";
+			case 0x4000:
+				return "X";
+			case 0x8000:
+				return "Y";
+			default:
+				return "A";
+			}
+		}
+		const auto scan = controls->GetMappedKey("Activate", RE::INPUT_DEVICE::kKeyboard);
+		char       name[32]{};
+		if (GetKeyNameTextA(static_cast<LONG>(scan << 16), name, sizeof(name)) > 0) {
+			return name;
+		}
+		return "E";
+	}
+}
+
+namespace game
+{
+	std::string Vitals(RE::PlayerCharacter* a_player)
+	{
+		const auto [hp, hpMax] = Attribute(a_player, RE::ActorValue::kHealth);
+		const auto [mp, mpMax] = Attribute(a_player, RE::ActorValue::kMagicka);
+		const auto [sp, spMax] = Attribute(a_player, RE::ActorValue::kStamina);
+
+		float xp = 0.0f;
+		if (const auto* skills = a_player->GetInfoRuntimeData().skills; skills && skills->data && skills->data->levelThreshold > 0.0f) {
+			xp = std::clamp(skills->data->xp / skills->data->levelThreshold, 0.0f, 1.0f);
+		}
+
+		auto* owner = a_player->AsActorValueOwner();
+		return std::format(
+			R"("hp":{},"hpMax":{},"mp":{},"mpMax":{},"sp":{},"spMax":{},"level":{},"xp":{:.2f},"gold":{},"weight":{{"cur":{},"max":{}}})",
+			std::lround(hp), std::lround(hpMax), std::lround(mp), std::lround(mpMax), std::lround(sp), std::lround(spMax),
+			a_player->GetLevel(), xp, a_player->GetGoldAmount(),
+			std::lround(owner->GetActorValue(RE::ActorValue::kInventoryWeight)),
+			std::lround(owner->GetActorValue(RE::ActorValue::kCarryWeight)));
+	}
+
+	std::string Place(RE::PlayerCharacter* a_player)
+	{
+		std::string name;
+		std::string region;
+		if (const auto* location = a_player->GetCurrentLocation()) {
+			name = location->GetName();
+			if (location->parentLoc) {
+				region = location->parentLoc->GetName();
+			}
+		}
+		if (name.empty()) {
+			if (const auto* cell = a_player->GetParentCell()) {
+				name = cell->GetName();
+			}
+		}
+		if (name.empty()) {
+			name = "Skyrim";
+		}
+
+		std::string clock;
+		if (const auto* calendar = RE::Calendar::GetSingleton()) {
+			// Shown to the nearest minute, so the message only changes once a game minute.
+			const float hour = std::floor(calendar->GetHour() * 60.0f) / 60.0f + 0.001f;
+			// The moons move on every 3 days through 8 phases, starting at full. The view counts from new.
+			const int phase = (static_cast<int>(calendar->GetDaysPassed()) % 24 / 3 + 4) % 8;
+			const auto date = std::format("{} {}", static_cast<int>(calendar->GetDay()), calendar->GetMonthName());
+			clock = std::format(R"(,"time":{{"hour":{:.4f}}},"date":{},"phase":{})", hour, json::Str(date), phase);
+		}
+
+		return std::format(R"("location":{},"region":{}{})", json::Str(name), json::Str(region), clock);
+	}
+
+	std::string Compass(RE::PlayerCharacter* a_player)
+	{
+		const float heading = Heading(a_player);
+		const auto  origin = a_player->GetPosition();
+		std::string markers;
+		const auto  add = [&](const std::string& a_marker) {
+			if (!markers.empty()) markers += ',';
+			markers += a_marker;
+		};
+
+		// Discovered and nearby map locations.
+		for (const auto& handle : a_player->GetPlayerRuntimeData().currentMapMarkers) {
+			const auto ref = handle.get();
+			if (!ref || !SameSpace(a_player, ref.get()) || Flat(origin, ref->GetPosition()) > 25000.0f) {
+				continue;
+			}
+			const auto* extra = ref->extraList.GetByType<RE::ExtraMapMarker>();
+			if (!extra || !extra->mapData || !extra->mapData->flags.all(RE::MapMarkerData::Flag::kVisible)) {
+				continue;
+			}
+			const auto type = extra->mapData->type.get();
+			const bool town = type == RE::MARKER_TYPE::kCity || type == RE::MARKER_TYPE::kTown || type == RE::MARKER_TYPE::kSettlement;
+			add(std::format(R"({{"t":"{}","b":{},"disc":{}}})", town ? "town" : "cave",
+				std::lround(Relative(origin, ref->GetPosition(), heading)),
+				json::Bool(extra->mapData->flags.all(RE::MapMarkerData::Flag::kCanTravelTo))));
+		}
+
+		// Targets of tracked quests. The nearest one carries the label.
+		struct Quest
+		{
+			float       bearing;
+			float       distance;
+			std::string name;
+		};
+		std::vector<Quest> quests;
+		for (const auto& instance : a_player->GetPlayerRuntimeData().objectives) {
+			auto* objective = instance.Objective;
+			if (!objective || instance.InstanceState != RE::QUEST_OBJECTIVE_STATE::kDisplayed) {
+				continue;
+			}
+			auto* quest = objective->ownerQuest;
+			if (!quest || !quest->IsActive()) {
+				continue;
+			}
+			for (std::uint32_t i = 0; i < objective->numTargets; ++i) {
+				auto* target = objective->targets ? objective->targets[i] : nullptr;
+				if (!target) {
+					continue;
+				}
+				RE::ObjectRefHandle handle;
+				target->GetTrackingRef(handle, quest);
+				const auto ref = handle.get();
+				if (!ref || !SameSpace(a_player, ref.get())) {
+					continue;
+				}
+				quests.push_back({ Relative(origin, ref->GetPosition(), heading), Flat(origin, ref->GetPosition()), quest->GetName() });
+			}
+		}
+		std::ranges::sort(quests, {}, &Quest::distance);
+		for (std::size_t i = 0; i < quests.size() && i < 8; ++i) {
+			add(std::format(R"({{"t":"quest","b":{},"dist":{},"label":{},"active":{}}})",
+				std::lround(quests[i].bearing), std::lround(quests[i].distance / kUnitsPerMetre),
+				json::Str(quests[i].name), json::Bool(i == 0)));
+		}
+
+		// Enemies in combat with you.
+		if (const auto* lists = RE::ProcessLists::GetSingleton(); lists && a_player->IsInCombat()) {
+			for (const auto& handle : lists->highActorHandles) {
+				const auto actor = handle.get();
+				if (!actor || actor->IsDead() || !actor->IsInCombat() || !actor->IsHostileToActor(a_player) ||
+					Flat(origin, actor->GetPosition()) > 5000.0f) {
+					continue;
+				}
+				add(std::format(R"({{"t":"enemy","b":{}}})", std::lround(Relative(origin, actor->GetPosition(), heading))));
+			}
+		}
+
+		return std::format(R"("heading":{},"markers":[{}])", std::lround(heading + 360.0f) % 360, markers);
+	}
+
+	std::string Prompt(RE::PlayerCharacter* a_player)
+	{
+		const auto* pick = RE::CrosshairPickData::GetSingleton();
+		const auto  ref = pick ? pick->GetActiveTarget().get() : RE::NiPointer<RE::TESObjectREFR>{};
+		auto*       base = ref ? ref->GetBaseObject() : nullptr;
+		if (!base) {
+			return R"("prompt":null)";
+		}
+		RE::BSString text;
+		if (!base->GetActivateText(a_player, text)) {
+			return R"("prompt":null)";
+		}
+		const auto clean = Clean(text.c_str() ? text.c_str() : "");
+		if (clean.empty()) {
+			return R"("prompt":null)";
+		}
+		return std::format(R"("prompt":{{"key":{},"text":{},"steal":{}}})",
+			json::Str(ActivateKey()), json::Str(clean), json::Bool(ref->IsCrimeToActivate()));
+	}
+
+	std::string Target(RE::PlayerCharacter* a_player)
+	{
+		RE::NiPointer<RE::Actor> actor;
+		if (const auto* pick = RE::CrosshairPickData::GetSingleton()) {
+			if (const auto ref = pick->GetActiveTarget().get()) {
+				if (auto* aimed = ref->As<RE::Actor>(); aimed && !aimed->IsDead() && aimed->IsHostileToActor(a_player)) {
+					actor.reset(aimed);
+				}
+			}
+		}
+		if (!actor && a_player->IsInCombat()) {
+			actor = a_player->GetActorRuntimeData().currentCombatTarget.get();
+		}
+		if (!actor || actor->IsDead()) {
+			return R"("target":null)";
+		}
+		const auto [hp, maximum] = Attribute(actor.get(), RE::ActorValue::kHealth);
+		return std::format(R"("target":{{"name":{},"level":{},"pct":{:.3f}}})",
+			json::Str(actor->GetDisplayFullName()), actor->GetLevel(), std::clamp(hp / maximum, 0.0f, 1.0f));
+	}
+}
