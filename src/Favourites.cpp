@@ -44,6 +44,7 @@ namespace
 	bool              showing3D = false;  // we have the game's item preview open
 	RE::FormID        shown3D = 0;
 	bool              hasModel = false;
+	int               reportAfter = 0;  // frames until what the preview did is written to the log
 	std::string      cached = R"("favourites":null)";
 	float            slowedTo = 0.0f;  // the game speed we set, or 0
 	float            aimX = 0.0f, aimY = 0.0f;
@@ -634,7 +635,7 @@ namespace
 					slots[selected].hand.empty() || slots[selected].group == 3 ? verb : "Unequip");
 			}
 		}
-		key(pad ? "Y" : "F", "Game's list");
+		key(pad ? game::ButtonName(device, 0x0002) : "F", "Game's list");
 		key(game::ButtonName(device, Mapped("Cancel", device, Context::kFavorites, pad ? 0x2000 : 0x0F)), "Close");
 
 		const std::size_t first = selected / kPerPage * kPerPage;
@@ -770,6 +771,7 @@ namespace
 			return;
 		}
 		shown3D = slot.form->GetFormID();
+		reportAfter = 60;
 		preview->UnloadInventoryItem();
 
 		// Spells and shouts have a model made for the magic menu.
@@ -786,9 +788,28 @@ namespace
 		if (object) {
 			preview->LoadInventoryItem(object, extra);
 		}
-		if (hasModel != (object != nullptr)) {
-			hasModel = object != nullptr;
+		logger::info("3D preview: asked for {:08X} ({}), model form {:08X}", shown3D, slot.name, object ? object->GetFormID() : 0);
+	}
+
+	// Draws the model. Until one has loaded, the view shows the large icon in its place.
+	void DrawPreview()
+	{
+		auto* preview = RE::Inventory3DManager::GetSingleton();
+		if (!preview) {
+			return;
+		}
+		preview->Render();
+
+		auto&      models = preview->GetRuntimeData().loadedModels;
+		const bool loaded = !models.empty() && models.back().spModel;
+		if (loaded != hasModel) {
+			hasModel = loaded;
 			stale = true;
+		}
+		if (reportAfter > 0 && --reportAfter == 0) {
+			logger::info("3D preview: {} loaded, radius {}, place {} {} {}, scale {}", models.size(),
+				loaded ? models.back().spModel->worldBound.radius : 0.0f, preview->itemPos.x, preview->itemPos.y,
+				preview->itemPos.z, preview->itemScale);
 		}
 	}
 
@@ -820,7 +841,7 @@ namespace
 			}
 			return;
 		}
-		if ((keyboard && code == 0x21) || (pad && code == 0x8000)) {  // F or Y: the game's own list
+		if ((keyboard && code == 0x21) || (pad && code == 0x0002)) {  // F or d-pad down: the game's own list
 			Close(true);
 		} else if (code == HandButton(true, device)) {
 			UseSoon(true);
@@ -831,7 +852,7 @@ namespace
 		} else if (event == "Up" || event == "Left" || (pad && (code == 0x0001 || code == 0x0004)) ||
 				   (keyboard && (code == 0xC8 || code == 0xCB)) || (device == RE::INPUT_DEVICE::kMouse && code == 8)) {
 			Step(-1);
-		} else if (event == "Down" || event == "Right" || (pad && (code == 0x0002 || code == 0x0008)) ||
+		} else if ((!pad && event == "Down") || event == "Right" || (pad && code == 0x0008) ||
 				   (keyboard && (code == 0xD0 || code == 0xCD)) || (device == RE::INPUT_DEVICE::kMouse && code == 9)) {
 			Step(1);
 		} else if (event == "Cancel" || (pad && code == 0x2000) || (keyboard && (code == 0x01 || code == 0x0F))) {
@@ -938,6 +959,10 @@ namespace
 		const bool  full = std::exchange(nextFull, false);
 		ours = menu && !full && Settings::Get().favWheel && viewReady && viewReady() && ui && ui->IsShowingMenus();
 		if (ours) {
+			// The game draws the item preview only for a menu marked as drawing for itself, as its item menus are.
+			if (Settings::Get().favModel) {
+				menu->menuFlags.set(RE::UI_MENU_FLAGS::kCustomRendering);
+			}
 			// Left unpaused so the world can carry on slowly. At 0% the game stays paused, as normal.
 			if (Settings::Get().favSpeed > 0) {
 				menu->menuFlags.reset(RE::UI_MENU_FLAGS::kPausesGame);
@@ -987,9 +1012,7 @@ namespace
 				original(a_menu);
 			} else if (showing3D) {
 				// Drawn under our page, which leaves the middle of the wheel clear.
-				if (auto* preview = RE::Inventory3DManager::GetSingleton()) {
-					preview->Render();
-				}
+				DrawPreview();
 			}
 		}
 		static inline REL::Relocation<decltype(Thunk)> original;

@@ -226,6 +226,8 @@ namespace game
 	{
 		if (a_device == RE::INPUT_DEVICE::kGamepad) {
 			switch (a_code) {
+			case 0x0002:
+				return "D-PAD DOWN";
 			case 0x0009:
 				return "LT";
 			case 0x000A:
