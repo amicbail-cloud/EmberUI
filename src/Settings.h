@@ -27,6 +27,9 @@ struct Settings
 	int notifications{ kOn };
 	int sneak{ kOn };
 	int quickLoot{ 1 };          // container and body contents beside the crosshair
+	int favWheel{ 1 };           // the favourites wheel in place of the game's list
+	int favSpeed{ 25 };          // game speed percent while the wheel is up; 0 pauses as the game does
+	int compassEnemies{ 1 };     // enemies on the compass in combat
 	int questStyle{ 0 };         // quest progress: 0 detailed panel, 1 simple notice
 	int questStarted{ 1 };       // 1: no panel for quests you never started
 	int enemyLevel{ 1 };         // level beside the enemy health bar

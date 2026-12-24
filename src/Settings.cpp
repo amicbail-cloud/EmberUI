@@ -71,6 +71,9 @@ namespace
 		set("iFxWeapons", a_defaults.fxWeapons);
 		set("iFxBars", 0);
 		set("iQuickLoot", a_defaults.quickLoot);
+		set("iFavouritesWheel", a_defaults.favWheel);
+		set("iFavouritesSpeed", a_defaults.favSpeed);
+		set("iCompassEnemies", a_defaults.compassEnemies);
 		set("iQuestStyle", a_defaults.questStyle);
 		set("iQuestStarted", a_defaults.questStarted);
 		set("iEnemyLevel", a_defaults.enemyLevel);
@@ -146,6 +149,9 @@ void Settings::Load()
 	compassDetails = std::clamp(value("iCompassDetails", 1), 0, 1);
 	compassHeight = std::clamp(value("iCompassHeight", 1), 0, 1);
 	compassQuest = std::clamp(value("iCompassQuest", 1), 0, 1);
+	compassEnemies = std::clamp(value("iCompassEnemies", 1), 0, 1);
+	favWheel = std::clamp(value("iFavouritesWheel", 1), 0, 1);
+	favSpeed = std::clamp(value("iFavouritesSpeed", 25), 0, 100);
 	units = std::clamp(value("iUnits", 0), 0, 1);
 	undiscovered = std::clamp(value("iUndiscovered", 0), 0, 2);
 	fxStyle = std::clamp(value("iFxStyle", 1), 0, 1);

@@ -152,11 +152,13 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .fh.d{color:var(--muted);margin-top:14px;border-top:1px solid rgba(232,230,223,.12);padding-top:12px}
 .fn{font-size:33px;font-weight:600;line-height:1.05;margin-top:6px}
 .fd{font-size:17px;color:var(--muted)}
-.fs{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:15px;letter-spacing:.14em;color:var(--muted);font-weight:600}
-.fs b{font-size:21px;color:var(--ink);letter-spacing:0}
+.fs{display:flex;gap:14px;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:15px;letter-spacing:.14em;color:var(--muted);font-weight:600}
+.fs b{font-size:21px;color:var(--ink);letter-spacing:0;text-align:right}
 .fs+i{display:block;height:2px;background:var(--acc);margin-top:3px}
 #favHint{position:absolute;right:250px;bottom:110px;display:flex;gap:30px;font-size:20px;letter-spacing:.1em;font-weight:600}
 #favHint b{color:var(--acc);margin-right:8px}
+#favNone{position:absolute;left:0;right:0;top:500px;text-align:center;font-size:36px;font-weight:600}
+#favNone small{display:block;font-size:19px;color:var(--muted);margin-top:8px}
 /* quick loot */
 #loot{inset:0}
 .lr{position:absolute;width:430px;height:68px;display:flex;align-items:center;gap:14px;transition:top .18s,left .18s,opacity .18s}
@@ -201,7 +203,6 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .fx .sb .t i::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,.08) 42%,rgba(0,0,0,.05) 55%,rgba(0,0,0,.4))}
 .fx #fav text.hd,.fx .fn,.fx #dlg .who,.fx #alert h4,.fx #skill h4,.fx #target .r>span,.fx #weapon .wn,#shoutbox .wn{font-family:"Cinzel",serif}
 .fx #fav text.hd{font-weight:700}
-.fx #fav text.hd[y="420"]{font-size:20px}
 .fx .fn{font-size:28px;color:#f1e6c6}
 .fx #weapon .wn,#shoutbox .wn{font-size:22px}
 .fx .fn::after,.fx #dlg .who::after,.fx #tracker h3::after{content:"";display:block;height:16px;margin:6px 0 2px;background:var(--knot) center/100% 100% no-repeat}
@@ -410,22 +411,24 @@ function pt(r,a){a=(a-90)*Math.PI/180;return [384+r*Math.cos(a),384+r*Math.sin(a
 function arc(r0,r1,a0,a1){var A=pt(r1,a0),B=pt(r1,a1),C=pt(r0,a1),D=pt(r0,a0),l=a1-a0>180?1:0;return 'M'+A+'A'+r1+' '+r1+' 0 '+l+' 1 '+B+'L'+C+'A'+r0+' '+r0+' 0 '+l+' 0 '+D+'Z'}
 function fav(f){
  if(!f){show('fav','');return}favData=f;
- var n=f.slots.length,step=360/n,sel=f.slots[f.selected],o='<svg class="w" width="768" height="768" viewBox="0 0 768 768">';
+ var n=f.slots.length,step=360/(n||1),half=Math.min(step/2-.7,179.3),sel=f.slots[f.selected],o='<svg class="w" width="768" height="768" viewBox="0 0 768 768">';
+ var keys=(f.keys||[]).slice();if(f.pad===false&&f.slots.some(function(s){return s.k}))keys.unshift(['1–8','Quick key']);
+ var hint='<div id="favHint">'+keys.map(function(k){return '<span><b>'+k[0]+'</b>'+k[1].toUpperCase()+'</span>'}).join('')+'</div>';
+ if(!n){show('fav','<div id="favNone">No favourites yet<small>Mark items and spells as favourites in your inventory and magic menus.</small></div>'+hint);return}
  f.slots.forEach(function(s,i){var c=i*step,on=i===f.selected,m=pt(252,c),num=pt(180,c);
-  o+='<path d="'+arc(158,322,c-step/2+.7,c+step/2-.7)+'" fill="'+(on?'rgba(52,44,28,.94)':'rgba(11,12,11,.86)')+'"/>';
-  if(on)o+='<path d="M'+pt(334,c-step/2+1)+'A334 334 0 0 1 '+pt(334,c+step/2-1)+'" fill="none" stroke="var(--acc)" stroke-width="4"/>';
+  o+='<path d="'+arc(158,322,c-half,c+half)+'" fill="'+(on?'rgba(52,44,28,.94)':'rgba(11,12,11,.86)')+'"/>';
+  if(on)o+='<path d="M'+pt(334,c-half+.3)+'A334 334 0 '+(half>90?1:0)+' 1 '+pt(334,c+half-.3)+'" fill="none" stroke="var(--acc)" stroke-width="4"/>';
   o+='<g transform="translate('+(m[0]-24)+' '+(m[1]-34)+') scale(2)" fill="none" stroke="'+(on?'var(--acc)':'var(--ink)')+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[s.i]+'"/></g>';
   var cap=s.c!=null?s.c:(s.hand||'');
   o+='<text x="'+m[0]+'" y="'+(m[1]+38)+'" text-anchor="middle" font-size="17" style="fill:'+(on?'var(--acc)':'var(--ink)')+'">'+cap+'</text>';
-  o+='<text x="'+num[0]+'" y="'+(num[1]+5)+'" text-anchor="middle" font-size="15" style="fill:var(--muted)">'+(i+1)+'</text>'});
+  o+='<text x="'+num[0]+'" y="'+(num[1]+5)+'" text-anchor="middle" font-size="15" style="fill:var(--muted)">'+(s.k||'')+'</text>'});
  var g={};f.slots.forEach(function(s,i){(g[s.g]=g[s.g]||[]).push(i)});
- Object.keys(g).forEach(function(k,gi){var ids=g[k],a0=ids[0]*step-step/2+1.5,a1=ids[ids.length-1]*step+step/2-1.5,mid=(a0+a1)/2,flip=mid>100&&mid<260,r=flip?144:130,on=sel.g===k,A=pt(r,flip?a1:a0),B=pt(r,flip?a0:a1);
-  o+='<path d="'+arc(122,154,a0,a1)+'" fill="rgba(11,12,11,.86)"/><path id="g'+gi+'" d="M'+A+'A'+r+' '+r+' 0 0 '+(flip?0:1)+' '+B+'" fill="none"/><text class="hd" font-size="15" letter-spacing="2" style="fill:'+(on?'var(--acc)':'var(--ink)')+'"><textPath href="#g'+gi+'" startOffset="50%" text-anchor="middle">'+k.toUpperCase()+'</textPath></text>'});
+ Object.keys(g).forEach(function(k,gi){var ids=g[k],a0=ids[0]*step-step/2+1.5,a1=ids[ids.length-1]*step+step/2-1.5,mid=(a0+a1)/2,flip=mid>100&&mid<260,r=flip?144:130,on=sel.g===k,A=pt(r,flip?a1:a0),B=pt(r,flip?a0:a1),big=a1-a0>180?1:0;
+  o+='<path d="'+arc(122,154,a0,a1)+'" fill="rgba(11,12,11,.86)"/><path id="g'+gi+'" d="M'+A+'A'+r+' '+r+' 0 '+big+' '+(flip?0:1)+' '+B+'" fill="none"/><text class="hd" font-size="15" letter-spacing="2" style="fill:'+(on?'var(--acc)':'var(--ink)')+'"><textPath href="#g'+gi+'" startOffset="50%" text-anchor="middle">'+k.toUpperCase()+'</textPath></text>'});
  var e=f.equipped;
- o+='<circle cx="384" cy="384" r="112" fill="rgba(11,12,11,.9)"/><text x="384" y="316" text-anchor="middle" font-size="14" letter-spacing="3">EQUIPPED</text><g transform="translate(360 334) scale(2)" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[e.i]+'"/></g><text x="384" y="420" text-anchor="middle" font-size="27" class="hd">'+e.n+'</text><text x="384" y="452" text-anchor="middle" font-size="28" style="fill:var(--acc)">'+e.c+'</text><text x="384" y="472" text-anchor="middle" font-size="13" letter-spacing="2" style="fill:var(--muted)">'+e.cl+'</text></svg>';
+ o+='<circle cx="384" cy="384" r="112" fill="rgba(11,12,11,.9)"/><text x="384" y="316" text-anchor="middle" font-size="14" letter-spacing="3">EQUIPPED</text>'+(f.pages>1?'<text x="384" y="755" text-anchor="middle" font-size="15" letter-spacing="3" style="fill:var(--muted)">PAGE '+f.page+' OF '+f.pages+'</text>':'')+'<g transform="translate(360 334) scale(2)" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+P[e.i]+'"/></g><text x="384" y="420" text-anchor="middle" class="hd" style="font-size:'+Math.max(13,Math.min(27,Math.round(330/e.n.length)))+'px">'+e.n+'</text><text x="384" y="452" text-anchor="middle" font-size="28" style="fill:var(--acc)">'+e.c+'</text><text x="384" y="472" text-anchor="middle" font-size="13" letter-spacing="2" style="fill:var(--muted)">'+e.cl+'</text></svg>';
  o+='<div id="favSel" class="panel"><div class="fh">SELECTED</div><div class="fn">'+sel.n+'</div><div class="fd">'+sel.d+'</div>'+sel.s.map(function(r){return '<div class="fs"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'+(r[2]?'<i style="width:'+r[2]+'%"></i>':'')}).join('')+(sel.m?'<div class="fh d">'+sel.mh+'</div>'+sel.m.map(function(r){return '<div class="fs"><span>'+r[0]+'</span><b style="font-size:18px">'+r[1]+'</b></div>'}).join(''):'')+'</div>';
- var keys=sel.a==='hand'?[['LT','Left hand'],['RT','Right hand']]:[['A',sel.a]];
- o+='<div id="favHint"><span><b>1–'+n+'</b>QUICK KEY</span>'+keys.concat([['B','Close']]).map(function(k){return '<span><b>'+k[0]+'</b>'+k[1].toUpperCase()+'</span>'}).join('')+'</div>';
+ o+=hint;
  show('fav',o);
 }
 
@@ -709,7 +712,7 @@ function make(o){
  if(isBar&&move==='drain')for(i=0;i<all.length/60;i++){p=pick(all);bg.strokeStyle='rgba(0,0,10,.55)';bg.lineWidth=.7;bg.beginPath();bg.moveTo(p[0],p[1]);bg.quadraticCurveTo(p[0]+R()*14-7,p[1]+R()*14-7,p[0]+R()*18-9,p[1]+R()*18-9);bg.stroke()}
  /* shadow and glow are costly to blur, so each is made once */
  function blurred(colour,blur,dy,times){var c=canvas(W,H),q=c.getContext('2d');q.shadowColor=colour;q.shadowBlur=blur;q.shadowOffsetY=dy;for(var k=0;k<(times||1);k++)q.drawImage(body,0,0);return c}
- var solid=isBar?null:blurred('rgba(0,0,0,.8)',2,1),halo=blurred(L.glow,move==='flame'||move==='arcs'?11:9,0,isBar?1:5);
+ var halo=blurred(L.glow,move==='flame'||move==='arcs'?11:9,0,isBar?1:5);
  var rime=null,ice=[],drips=[],bits=[],bolts=[];
  function spaced(a,n,gap){var out=[],k=0;while(out.length<n&&k++<300){var c=pick(a);if(c&&out.every(function(q){return Math.abs(q[0]-c[0])>gap}))out.push(c)}return out}
  var low=bot.filter(function(q){return q[1]>lowY-4});
@@ -738,7 +741,7 @@ function make(o){
  function fork(a,b,off){var pts=[a,b];while(off>.8){var n=[pts[0]];for(var k=1;k<pts.length;k++){var u=pts[k-1],v=pts[k],dx=v[0]-u[0],dy=v[1]-u[1],l=Math.sqrt(dx*dx+dy*dy)||1,s=(R()-.5)*off;n.push([(u[0]+v[0])/2-dy/l*s,(u[1]+v[1])/2+dx/l*s],v)}pts=n;off*=.55}return pts}
  function faded(img,a){if(img===halo&&!isBar)a=Math.min(1,a*2.6);g.globalAlpha=a;g.drawImage(img,0,0);g.globalAlpha=1}
  function letters(dim){
-  if(isBar){var tint=o.fx==='fire'?0:.3;if(tint)faded(body,tint)}else faded(solid,dim==null?1:dim);
+  if(isBar){var tint=o.fx==='fire'?0:.3;if(tint)faded(body,tint)}
  }
  function arcs(rate){
   if(T%3===0){bolts=[];if(R()<rate){var a=pick(edge),z=pick(edge),k=0;while((Math.abs(a[0]-z[0])>40||Math.abs(a[0]-z[0])<12)&&k++<40)z=pick(edge);
@@ -807,8 +810,8 @@ function make(o){
 var stage=document.getElementById('stage'),draw=window.hudUpdate;
 var set={style:1,weapons:0,bars:0},calm=5,weapon={},seen={},made={},hurt={},timer=0;
 var PAD=16,ABOVE=20,BELOW=14;
-/* The canvas draws the name in the game's place, so the plain letters are only hidden while it does. */
-function plain(el){var c=el.querySelector('canvas');if(c)el.removeChild(c);el.style.color='';el.style.textShadow=''}
+/* The name stays as ordinary white text. The canvas sits behind it: the game's browser drew letters painted on a canvas as black. */
+function plain(el){var c=el.querySelector('canvas');if(c)el.removeChild(c);el.style.color='';el.style.textShadow='';el.style.zIndex=''}
 function name(id,el,info){
  var fx=info.fx||(info.poisoned?'poison':''),power=info.charge==null?1:info.charge<=0?0:info.charge<=.25?.4:1;
  var key=[info.text,fx,!!info.poisoned].join('|'),now=Date.now(),s=seen[id];
@@ -822,10 +825,10 @@ function name(id,el,info){
  if(!m||m.full!==full){
   var text=cs.textTransform==='uppercase'?el.textContent.toUpperCase():el.textContent;
   m=made[id]={full:full,fx:make({fx:fx,text:text,font:cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily,gap:parseFloat(cs.letterSpacing)||0,w:w,h:h,x:PAD,y:ABOVE+el.offsetHeight/2+1,drips:!!info.poisoned&&fx!=='poison',seed:11+id.length*7+text.length})};
-  m.fx.el.style.cssText='position:absolute;left:'+-PAD+'px;top:'+-ABOVE+'px;width:'+w+'px;height:'+h+'px;max-width:none;pointer-events:none';
+  m.fx.el.style.cssText='position:absolute;z-index:-1;left:'+-PAD+'px;top:'+-ABOVE+'px;width:'+w+'px;height:'+h+'px;max-width:none;pointer-events:none';
  }
  if(m.fx.el.parentNode!==el){plain(el);el.style.position='relative';el.appendChild(m.fx.el)}
- el.style.color='transparent';el.style.textShadow='none';
+ el.style.zIndex='0';el.style.color='#fff';el.style.textShadow='0 1px 2px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.7)';
  if(m.fx.power)m.fx.power(power);
  return m;
 }

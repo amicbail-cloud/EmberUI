@@ -2,7 +2,12 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.7
+## Status: 0.1.8
+
+0.1.8 adds the favourites wheel. It uses the game's favourites controls (read from its control map), runs the
+world at 25% speed while open (adjustable, 0 pauses), and Y / F opens the game's own list for quick keys and
+SkyUI groups. Also: a switch to keep enemies off the compass, and elemental effect names now stay white.
+Not yet tried in game.
 
 0.1.7 adds Quick Loot: the contents of a container or body beside the crosshair (A / E take, X / F search,
 Y / R take all; d-pad, arrows or mouse wheel to choose). It is hidden in combat, and has no Take all for owned

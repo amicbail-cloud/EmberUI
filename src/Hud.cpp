@@ -1,6 +1,7 @@
 #include "Hud.h"
 
 #include "Effects.h"
+#include "Favourites.h"
 #include "Game.h"
 #include "Json.h"
 #include "Loot.h"
@@ -18,7 +19,7 @@ namespace
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
-	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout, lastStealth, lastLoot;
+	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout, lastStealth, lastLoot, lastWheel;
 
 	std::atomic_bool            drawing = false;
 	std::vector<std::string>    held;  // quest notices posted while the HUD was covered
@@ -45,7 +46,8 @@ namespace
 	bool Covered()
 	{
 		auto* ui = RE::UI::GetSingleton();
-		return !ui || !ui->IsShowingMenus() || ui->GameIsPaused() ||
+		// The wheel is ours to draw even when the game is paused behind it.
+		return !ui || !ui->IsShowingMenus() || (ui->GameIsPaused() && !favourites::Open()) ||
 		       ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME) || ui->IsMenuOpen(RE::MainMenu::MENU_NAME) ||
 		       ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME) || !ui->IsMenuOpen(RE::HUDMenu::MENU_NAME);
 	}
@@ -150,6 +152,7 @@ namespace
 			lastEquipment.clear();
 			lastLocks.clear();
 			lastLayout.clear();
+			lastWheel.clear();
 			body = R"("snapshot":true,"survival":false,"settings":{"fantasy":true})";
 		}
 
@@ -163,8 +166,13 @@ namespace
 		}
 		SendIfChanged(lastLayout, R"("layout":{)" + layout + "}", body);
 		SendIfChanged(lastCompass, game::Compass(player), body);
-		SendIfChanged(lastLoot, loot::Update(player), body);
-		SendIfChanged(lastPrompt, loot::Showing() ? std::string(R"("prompt":null)") : game::Prompt(player), body);
+		const bool wheel = favourites::Open();
+		if (wheel) {
+			loot::Close();
+		}
+		SendIfChanged(lastWheel, favourites::Update(player), body);
+		SendIfChanged(lastLoot, wheel ? std::string(R"("loot":null)") : loot::Update(player), body);
+		SendIfChanged(lastPrompt, wheel || loot::Showing() ? std::string(R"("prompt":null)") : game::Prompt(player), body);
 		SendIfChanged(lastTarget, game::Target(player), body);
 		SendIfChanged(lastStealth, vanilla::Sneak(player->IsSneaking()), body);
 
@@ -324,6 +332,7 @@ namespace hud
 		vanilla::Listen(Message, Notice, LowMagicka);
 		PlayerUpdate::Install();
 		loot::Install();
+		favourites::Install([]() { return ready.load(); }, Tick);
 		logger::info("EmberUI installed");
 	}
 
@@ -333,5 +342,6 @@ namespace hud
 		held.clear();
 		quests::Reset();
 		loot::Reset();
+		favourites::Reset();
 	}
 }

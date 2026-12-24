@@ -424,7 +424,17 @@
           }
         },
         {
-          "type": "empty"
+          "id": "iCompassEnemies:Main",
+          "type": "enum",
+          "text": "Enemies on compass",
+          "help": "Red marks for enemies while you are in combat.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Hidden",
+              "Shown"
+            ]
+          }
         },
         {
           "type": "header",
@@ -458,6 +468,45 @@
               "Shown",
               "Hidden"
             ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Favourites wheel",
+      "content": [
+        {
+          "type": "header",
+          "text": "Favourites"
+        },
+        {
+          "type": "header",
+          "text": ""
+        },
+        {
+          "id": "iFavouritesWheel:Main",
+          "type": "enum",
+          "text": "Favourites wheel",
+          "help": "Show your favourites as a wheel. Off: the game's own list, exactly as before. In the wheel, Y or F opens the game's list for quick keys and groups.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iFavouritesSpeed:Main",
+          "type": "slider",
+          "text": "Game speed while open",
+          "help": "How fast the world runs while the wheel is open. 25 matches the Fallout 4 version. 0 pauses, as the game normally does. 100 does not slow at all.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 0,
+            "max": 100,
+            "step": 5,
+            "formatString": "{0}%"
           }
         }
       ]

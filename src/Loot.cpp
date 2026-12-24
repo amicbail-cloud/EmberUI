@@ -58,51 +58,6 @@ namespace
 		return base->Is(RE::FormType::Container) ? ref.get() : nullptr;
 	}
 
-	const char* Icon(RE::TESBoundObject* a_object)
-	{
-		if (a_object->IsGold()) return "coin";
-		if (a_object->IsLockpick()) return "pick";
-		if (const auto* weapon = a_object->As<RE::TESObjectWEAP>()) {
-			switch (weapon->GetWeaponType()) {
-			case RE::WEAPON_TYPE::kOneHandDagger:
-				return "dagger";
-			case RE::WEAPON_TYPE::kOneHandAxe:
-			case RE::WEAPON_TYPE::kOneHandMace:
-			case RE::WEAPON_TYPE::kTwoHandAxe:
-				return "axe";
-			case RE::WEAPON_TYPE::kBow:
-			case RE::WEAPON_TYPE::kCrossbow:
-				return "bow";
-			case RE::WEAPON_TYPE::kStaff:
-				return "gem";
-			default:
-				return "sword";
-			}
-		}
-		if (const auto* armor = a_object->As<RE::TESObjectARMO>()) {
-			return armor->IsShield() ? "shield" : "armor";
-		}
-		switch (a_object->GetFormType()) {
-		case RE::FormType::Ammo:
-			return "arrow";
-		case RE::FormType::AlchemyItem:
-			return a_object->As<RE::AlchemyItem>()->IsFood() ? "food" : "potion";
-		case RE::FormType::Ingredient:
-			return "leaf";
-		case RE::FormType::Book:
-		case RE::FormType::Scroll:
-			return "book";
-		case RE::FormType::KeyMaster:
-			return "key";
-		case RE::FormType::SoulGem:
-			return "gem";
-		case RE::FormType::Light:
-			return "torch";
-		default:
-			return "bag";
-		}
-	}
-
 	void Gather(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_ref)
 	{
 		items.clear();
@@ -118,7 +73,7 @@ namespace
 			if (!name || !*name) {
 				continue;
 			}
-			Item item{ object, count, entry->GetValue(), object->GetWeight(), game::Clean(name), Icon(object), "null", false };
+			Item item{ object, count, entry->GetValue(), object->GetWeight(), game::Clean(name), game::ItemIcon(object), "null", false };
 			if (const auto* weapon = object->As<RE::TESObjectWEAP>()) {
 				item.stat = std::format(R"(["dmg",{}])", weapon->GetAttackDamage());
 				item.better = held && weapon->GetAttackDamage() > held->GetAttackDamage();

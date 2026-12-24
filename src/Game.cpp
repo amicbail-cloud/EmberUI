@@ -161,6 +161,51 @@ namespace
 
 namespace game
 {
+	const char* ItemIcon(RE::TESBoundObject* a_object)
+	{
+		if (a_object->IsGold()) return "coin";
+		if (a_object->IsLockpick()) return "pick";
+		if (const auto* weapon = a_object->As<RE::TESObjectWEAP>()) {
+			switch (weapon->GetWeaponType()) {
+			case RE::WEAPON_TYPE::kOneHandDagger:
+				return "dagger";
+			case RE::WEAPON_TYPE::kOneHandAxe:
+			case RE::WEAPON_TYPE::kOneHandMace:
+			case RE::WEAPON_TYPE::kTwoHandAxe:
+				return "axe";
+			case RE::WEAPON_TYPE::kBow:
+			case RE::WEAPON_TYPE::kCrossbow:
+				return "bow";
+			case RE::WEAPON_TYPE::kStaff:
+				return "gem";
+			default:
+				return "sword";
+			}
+		}
+		if (const auto* armor = a_object->As<RE::TESObjectARMO>()) {
+			return armor->IsShield() ? "shield" : "armor";
+		}
+		switch (a_object->GetFormType()) {
+		case RE::FormType::Ammo:
+			return "arrow";
+		case RE::FormType::AlchemyItem:
+			return a_object->As<RE::AlchemyItem>()->IsFood() ? "food" : "potion";
+		case RE::FormType::Ingredient:
+			return "leaf";
+		case RE::FormType::Book:
+		case RE::FormType::Scroll:
+			return "book";
+		case RE::FormType::KeyMaster:
+			return "key";
+		case RE::FormType::SoulGem:
+			return "gem";
+		case RE::FormType::Light:
+			return "torch";
+		default:
+			return "bag";
+		}
+	}
+
 	std::string Clean(std::string_view a_text)
 	{
 		std::string out;
@@ -177,15 +222,22 @@ namespace game
 		return out;
 	}
 
-	std::string KeyName(const char* a_event)
+	std::string ButtonName(RE::INPUT_DEVICE a_device, std::uint32_t a_code)
 	{
-		auto*       controls = RE::ControlMap::GetSingleton();
-		auto*       input = RE::BSInputDeviceManager::GetSingleton();
-		if (!controls || !input) {
-			return "E";
-		}
-		if (input->IsGamepadEnabled()) {
-			switch (controls->GetMappedKey(a_event, RE::INPUT_DEVICE::kGamepad)) {
+		if (a_device == RE::INPUT_DEVICE::kGamepad) {
+			switch (a_code) {
+			case 0x0009:
+				return "LT";
+			case 0x000A:
+				return "RT";
+			case 0x0100:
+				return "LB";
+			case 0x0200:
+				return "RB";
+			case 0x0040:
+				return "LS";
+			case 0x0080:
+				return "RS";
 			case 0x2000:
 				return "B";
 			case 0x4000:
@@ -196,12 +248,25 @@ namespace game
 				return "A";
 			}
 		}
-		const auto scan = controls->GetMappedKey(a_event, RE::INPUT_DEVICE::kKeyboard);
-		char       name[32]{};
-		if (GetKeyNameTextA(static_cast<LONG>(scan << 16), name, sizeof(name)) > 0) {
+		if (a_device == RE::INPUT_DEVICE::kMouse) {
+			return a_code == 0 ? "LMB" : a_code == 1 ? "RMB" : a_code == 2 ? "MMB" : "Mouse";
+		}
+		char name[32]{};
+		if (GetKeyNameTextA(static_cast<LONG>(a_code << 16), name, sizeof(name)) > 0) {
 			return name;
 		}
 		return "E";
+	}
+
+	std::string KeyName(const char* a_event)
+	{
+		auto* controls = RE::ControlMap::GetSingleton();
+		auto* input = RE::BSInputDeviceManager::GetSingleton();
+		if (!controls || !input) {
+			return "E";
+		}
+		const auto device = input->IsGamepadEnabled() ? RE::INPUT_DEVICE::kGamepad : RE::INPUT_DEVICE::kKeyboard;
+		return ButtonName(device, controls->GetMappedKey(a_event, device));
 	}
 
 	std::string LowMagicka(RE::PlayerCharacter* a_player)
@@ -443,7 +508,7 @@ namespace game
 		}
 
 		// Enemies in combat with you.
-		if (const auto* lists = RE::ProcessLists::GetSingleton(); lists && a_player->IsInCombat()) {
+		if (const auto* lists = RE::ProcessLists::GetSingleton(); lists && Settings::Get().compassEnemies && a_player->IsInCombat()) {
 			for (const auto& handle : lists->highActorHandles) {
 				const auto actor = handle.get();
 				if (!actor || actor->IsDead() || !actor->IsInCombat() || !actor->IsHostileToActor(a_player) ||
