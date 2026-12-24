@@ -965,8 +965,8 @@ namespace
 			if (Settings::Get().favModel) {
 				menu->menuFlags.set(RE::UI_MENU_FLAGS::kCustomRendering);
 				// Above the other menus while it is up, so nothing is drawn over the model.
-				logger::info("3D preview: menu depth was {}", static_cast<int>(menu->depthPriority.underlying()));
-				menu->depthPriority = RE::UI_DEPTH_PRIORITY::kDebug;
+				logger::info("3D preview: menu depth was {}", static_cast<int>(menu->depthPriority));
+				menu->depthPriority = 11;  // the depth working 3D preview menus use
 			}
 			// Left unpaused so the world can carry on slowly. At 0% the game stays paused, as normal.
 			if (Settings::Get().favSpeed > 0) {
