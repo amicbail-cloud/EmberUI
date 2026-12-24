@@ -25,7 +25,7 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          xmake f -m release --skyrim_vr=n -y
+          xmake f -m release -y
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           xmake build -y EmberUI
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
