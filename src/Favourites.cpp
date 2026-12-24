@@ -427,6 +427,23 @@ namespace
 		return input && input->IsGamepadEnabled();
 	}
 
+	// The key or button the player's own control map has on an action, or `a_else` if there is none.
+	std::uint32_t Mapped(const char* a_event, RE::INPUT_DEVICE a_device, RE::ControlMap::InputContextID a_context, std::uint32_t a_else)
+	{
+		const auto* controls = RE::ControlMap::GetSingleton();
+		const auto  code = controls ? controls->GetMappedKey(a_event, a_device, a_context) : 0xFFu;
+		return code == 0xFF || code == 0xFFFFFFFF ? a_else : code;
+	}
+
+	// The buttons the game equips each hand with in its item menus: the attack buttons, unless remapped.
+	std::uint32_t HandButton(bool a_left, RE::INPUT_DEVICE a_device)
+	{
+		const std::uint32_t usual = a_device == RE::INPUT_DEVICE::kGamepad ? (a_left ? 0x0009u : 0x000Au) :
+		                            a_device == RE::INPUT_DEVICE::kMouse   ? (a_left ? 1u : 0u) :
+		                                                                     0xFFFFu;  // no key equips a hand
+		return Mapped(a_left ? "LeftEquip" : "RightEquip", a_device, RE::ControlMap::InputContextID::kItemMenu, usual);
+	}
+
 	std::string Build(RE::PlayerCharacter* a_player)
 	{
 		Gather(a_player);
@@ -523,23 +540,6 @@ namespace
 			}
 			slowedTo = 0.0f;
 		}
-	}
-
-	// The key or button the player's own control map has on an action, or `a_else` if there is none.
-	std::uint32_t Mapped(const char* a_event, RE::INPUT_DEVICE a_device, RE::ControlMap::InputContextID a_context, std::uint32_t a_else)
-	{
-		const auto* controls = RE::ControlMap::GetSingleton();
-		const auto  code = controls ? controls->GetMappedKey(a_event, a_device, a_context) : 0xFFu;
-		return code == 0xFF || code == 0xFFFFFFFF ? a_else : code;
-	}
-
-	// The buttons the game equips each hand with in its item menus: the attack buttons, unless remapped.
-	std::uint32_t HandButton(bool a_left, RE::INPUT_DEVICE a_device)
-	{
-		const std::uint32_t usual = a_device == RE::INPUT_DEVICE::kGamepad ? (a_left ? 0x0009u : 0x000Au) :
-		                            a_device == RE::INPUT_DEVICE::kMouse   ? (a_left ? 1u : 0u) :
-		                                                                     0xFFFFu;  // no key equips a hand
-		return Mapped(a_left ? "LeftEquip" : "RightEquip", a_device, RE::ControlMap::InputContextID::kItemMenu, usual);
 	}
 
 	void UseSoon(bool a_left)
