@@ -54,20 +54,80 @@ namespace
 		return a_player->GetWorldspace() == a_other->GetWorldspace();
 	}
 
-	std::string Clean(std::string_view a_text)
+	const char* WeaponIcon(const RE::TESObjectWEAP* a_weapon)
 	{
-		std::string out;
-		bool        tag = false;
-		for (const char c : a_text) {
-			if (c == '<') {
-				tag = true;
-			} else if (c == '>') {
-				tag = false;
-			} else if (!tag) {
-				out += (c == '\n' || c == '\r') ? ' ' : c;
-			}
+		switch (a_weapon->GetWeaponType()) {
+		case RE::WEAPON_TYPE::kOneHandDagger:
+			return "dagger";
+		case RE::WEAPON_TYPE::kOneHandAxe:
+		case RE::WEAPON_TYPE::kOneHandMace:
+		case RE::WEAPON_TYPE::kTwoHandAxe:
+			return "axe";
+		case RE::WEAPON_TYPE::kBow:
+		case RE::WEAPON_TYPE::kCrossbow:
+			return "bow";
+		case RE::WEAPON_TYPE::kStaff:
+			return "gem";
+		default:
+			return "sword";
 		}
-		return out;
+	}
+
+	// One hand's contents, or an empty string for an empty hand.
+	std::string Hand(RE::PlayerCharacter* a_player, bool a_left)
+	{
+		auto* form = a_player->GetEquippedObject(a_left);
+		if (!form) {
+			return {};
+		}
+		const char* label = a_left ? "Left hand" : "Right hand";
+		const char* icon = "gem";
+		const char* colour = "var(--ink)";
+		std::string name = form->GetName();
+		std::string sub;
+		std::string charge = "null";
+
+		if (auto* spell = form->As<RE::SpellItem>()) {
+			const auto school = spell->GetAssociatedSkill();
+			if (school == RE::ActorValue::kDestruction) {
+				icon = "flame";
+				colour = "var(--sp-fire,#e8864e)";
+			} else if (school == RE::ActorValue::kRestoration) {
+				icon = "heal";
+				colour = "var(--acc)";
+			}
+			const auto cost = std::lround(spell->CalculateMagickaCost(a_player));
+			sub = cost > 0 ? std::format("{} magicka", cost) : "";
+		} else if (auto* weapon = form->As<RE::TESObjectWEAP>()) {
+			icon = WeaponIcon(weapon);
+			if (auto* entry = a_player->GetEquippedEntryData(a_left)) {
+				name = entry->GetDisplayName();
+				if (const auto* enchantment = entry->GetEnchantment()) {
+					sub = enchantment->GetName();
+					float maximum = static_cast<float>(weapon->amountofEnchantment);
+					if (entry->extraLists) {
+						for (auto* list : *entry->extraLists) {
+							const auto* extra = list ? list->GetByType<RE::ExtraEnchantment>() : nullptr;
+							if (extra && extra->charge) {
+								maximum = static_cast<float>(extra->charge);
+							}
+						}
+					}
+					if (maximum > 0.0f) {
+						const float current = a_player->AsActorValueOwner()->GetActorValue(
+							a_left ? RE::ActorValue::kLeftItemCharge : RE::ActorValue::kRightItemCharge);
+						charge = std::format("{:.2f}", std::clamp(current / maximum, 0.0f, 1.0f));
+					}
+				}
+			}
+		} else if (form->Is(RE::FormType::Armor)) {
+			icon = "shield";
+		} else if (form->Is(RE::FormType::Light)) {
+			icon = "torch";
+		}
+
+		return std::format(R"({{"hand":"{}","n":{},"s":{},"i":"{}","c":"{}","charge":{}}})",
+			label, json::Str(game::Clean(name)), json::Str(game::Clean(sub)), icon, colour, charge);
 	}
 
 	std::string ActivateKey()
@@ -100,6 +160,100 @@ namespace
 
 namespace game
 {
+	std::string Clean(std::string_view a_text)
+	{
+		std::string out;
+		bool        tag = false;
+		for (const char c : a_text) {
+			if (c == '<') {
+				tag = true;
+			} else if (c == '>') {
+				tag = false;
+			} else if (!tag) {
+				out += (c == '\n' || c == '\r') ? ' ' : c;
+			}
+		}
+		return out;
+	}
+
+	std::string Equipment(RE::PlayerCharacter* a_player)
+	{
+		const auto* state = a_player->AsActorState();
+		const bool  drawn = state && state->IsWeaponDrawn();
+
+		auto*       right = a_player->GetEquippedObject(false);
+		const auto* weapon = right ? right->As<RE::TESObjectWEAP>() : nullptr;
+		const bool  twoHands = weapon && (weapon->IsBow() || weapon->IsCrossbow() || weapon->IsTwoHandedSword() ||
+                                            weapon->GetWeaponType() == RE::WEAPON_TYPE::kTwoHandAxe);
+
+		std::string hands;
+		if (!twoHands) {
+			hands = Hand(a_player, true);
+		}
+		if (const auto one = Hand(a_player, false); !one.empty()) {
+			if (!hands.empty()) hands += ',';
+			hands += one;
+		}
+
+		std::string ammo = "null";
+		if (const auto* arrows = a_player->GetCurrentAmmo(); arrows && weapon && (weapon->IsBow() || weapon->IsCrossbow())) {
+			std::int32_t count = 0;
+			for (const auto& [object, amount] : a_player->GetInventoryCounts()) {
+				if (object == arrows) {
+					count = amount;
+				}
+			}
+			ammo = std::format(R"({{"n":{},"count":{}}})", json::Str(arrows->GetName()), count);
+		}
+
+		std::string shout = "null";
+		if (const auto* power = a_player->GetActorRuntimeData().selectedPower) {
+			// The longest wait seen since the shout was used sets the full length of the ring.
+			static float longest = 0.0f;
+			const float  wait = (std::max)(a_player->GetVoiceRecoveryTime(), 0.0f);
+			longest = wait > 0.0f ? (std::max)(longest, wait) : 0.0f;
+			shout = std::format(R"({{"name":{},"cd":{},"max":{}}})", json::Str(power->GetName()),
+				static_cast<int>(std::ceil(wait)), static_cast<int>(std::ceil((std::max)(longest, 1.0f))));
+		}
+
+		return std::format(R"("weapon":{{"drawn":{},"two":{},"hands":[{}],"ammo":{}}},"shout":{})", json::Bool(drawn), json::Bool(twoHands), hands, ammo, shout);
+	}
+
+	std::string Locks(RE::PlayerCharacter* a_player, const std::array<float, 3>& a_penalties)
+	{
+		constexpr std::array values{ RE::ActorValue::kHealth, RE::ActorValue::kMagicka, RE::ActorValue::kStamina };
+		std::array<float, 3> drained{};
+
+		// Effects that lower an attribute until they are cured (diseases and the like), not ordinary damage.
+		if (auto* effects = a_player->AsMagicTarget()->GetActiveEffectList()) {
+			for (const auto* active : *effects) {
+				if (!active || !active->effect || !active->effect->baseEffect ||
+					active->flags.any(RE::ActiveEffect::Flag::kInactive, RE::ActiveEffect::Flag::kDispelled)) {
+					continue;
+				}
+				using Flag = RE::EffectSetting::EffectSettingData::Flag;
+				const auto& data = active->effect->baseEffect->data;
+				if (!data.flags.all(Flag::kDetrimental) || !data.flags.all(Flag::kRecover)) {
+					continue;
+				}
+				for (std::size_t i = 0; i < values.size(); ++i) {
+					if (data.primaryAV == values[i]) {
+						drained[i] += std::abs(active->magnitude);
+					}
+				}
+			}
+		}
+
+		std::array<float, 3> share{};
+		for (std::size_t i = 0; i < values.size(); ++i) {
+			const float maximum = Attribute(a_player, values[i]).second;
+			const float whole = maximum + drained[i];
+			const float left = whole > 0.0f ? maximum / whole : 1.0f;
+			share[i] = std::clamp(1.0f - left * (1.0f - a_penalties[i]), 0.0f, 0.9f);
+		}
+		return std::format(R"("lock":{{"hp":{:.3f},"mp":{:.3f},"sp":{:.3f}}})", share[0], share[1], share[2]);
+	}
+
 	std::string Vitals(RE::PlayerCharacter* a_player)
 	{
 		const auto [hp, hpMax] = Attribute(a_player, RE::ActorValue::kHealth);
@@ -113,8 +267,8 @@ namespace game
 
 		auto* owner = a_player->AsActorValueOwner();
 		return std::format(
-			R"("hp":{},"hpMax":{},"mp":{},"mpMax":{},"sp":{},"spMax":{},"level":{},"xp":{:.2f},"gold":{},"weight":{{"cur":{},"max":{}}})",
-			std::lround(hp), std::lround(hpMax), std::lround(mp), std::lround(mpMax), std::lround(sp), std::lround(spMax),
+			R"("combat":{},"hp":{},"hpMax":{},"mp":{},"mpMax":{},"sp":{},"spMax":{},"level":{},"xp":{:.2f},"gold":{},"weight":{{"cur":{},"max":{}}})",
+			json::Bool(a_player->IsInCombat()), std::lround(hp), std::lround(hpMax), std::lround(mp), std::lround(mpMax), std::lround(sp), std::lround(spMax),
 			a_player->GetLevel(), xp, a_player->GetGoldAmount(),
 			std::lround(owner->GetActorValue(RE::ActorValue::kInventoryWeight)),
 			std::lround(owner->GetActorValue(RE::ActorValue::kCarryWeight)));
@@ -241,7 +395,8 @@ namespace game
 			return R"("prompt":null)";
 		}
 		RE::BSString text;
-		if (!base->GetActivateText(a_player, text)) {
+		// The engine describes the reference passed in here, so it must be the target, not the player.
+		if (!base->GetActivateText(ref.get(), text)) {
 			return R"("prompt":null)";
 		}
 		const auto clean = Clean(text.c_str() ? text.c_str() : "");

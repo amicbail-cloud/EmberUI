@@ -2,8 +2,16 @@
 
 #include "Settings.h"
 
-// Hides the parts of the game's own HUD that EmberUI is drawing, and gives them back when switched off.
+// Hides the parts of the game's own HUD that EmberUI is drawing, and listens to the messages it posts.
 namespace vanilla
 {
 	void Apply(const Settings& a_settings, bool a_drawing);
+
+	// The share (0 to 1) of the health, magicka and stamina bars that the game's HUD shows as held back by Survival Mode.
+	std::array<float, 3> Penalties();
+
+	// Calls back with each corner message and each quest, skill or discovery notice the game posts.
+	using Message = void (*)(const std::string& a_text);
+	using Notice = void (*)(const std::string& a_text, const std::string& a_status, int a_type, const std::vector<std::string>& a_objectives);
+	void Listen(Message a_message, Notice a_notice);
 }

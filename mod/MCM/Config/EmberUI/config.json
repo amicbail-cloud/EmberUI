@@ -5,114 +5,200 @@
   "content": [
     {
       "type": "header",
-      "text": "Show with EmberUI"
+      "text": "Show on screen"
     },
     {
-      "id": "bHealth:Main",
-      "type": "toggle",
+      "id": "iHealth:Main",
+      "type": "dropdown",
       "text": "Health bar",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows when you are hurt, in combat or when health changes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bMagicka:Main",
-      "type": "toggle",
+      "id": "iMagicka:Main",
+      "type": "dropdown",
       "text": "Magicka bar",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows when magicka is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bStamina:Main",
-      "type": "toggle",
+      "id": "iStamina:Main",
+      "type": "dropdown",
       "text": "Stamina bar",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows when stamina is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bLevel:Main",
-      "type": "toggle",
+      "id": "iLevel:Main",
+      "type": "dropdown",
       "text": "Level and experience",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows when you gain experience or level up. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bCarryGold:Main",
-      "type": "toggle",
+      "id": "iCarryGold:Main",
+      "type": "dropdown",
       "text": "Carry weight and gold",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows when either changes, and while you are over-encumbered. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bClock:Main",
-      "type": "toggle",
+      "id": "iClock:Main",
+      "type": "dropdown",
       "text": "Clock, date and moon",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows when you arrive somewhere and as each game hour passes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bLocation:Main",
-      "type": "toggle",
+      "id": "iLocation:Main",
+      "type": "dropdown",
       "text": "Location",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows when you arrive somewhere new. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bCompass:Main",
-      "type": "toggle",
+      "id": "iCompass:Main",
+      "type": "dropdown",
       "text": "Compass",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows in combat and when a marker appears or goes. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bCrosshair:Main",
-      "type": "toggle",
+      "id": "iCrosshair:Main",
+      "type": "dropdown",
       "text": "Crosshair",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows in combat, with a weapon out and at things you can use. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bPrompt:Main",
-      "type": "toggle",
+      "id": "iEquipment:Main",
+      "type": "dropdown",
+      "text": "Weapons, spells and shout",
+      "help": "Dynamic: shows with a weapon or spell out, in combat or when you change what you hold. Always on: stays visible. Always off: hidden.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
+      }
+    },
+    {
+      "id": "iPrompt:Main",
+      "type": "dropdown",
       "text": "Activation prompt and theft warning",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows only when there is something to use, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bEnemy:Main",
-      "type": "toggle",
+      "id": "iEnemy:Main",
+      "type": "dropdown",
       "text": "Enemy health",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows only when there is an enemy to show, the same as Always on. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
       }
     },
     {
-      "id": "bNotifications:Main",
-      "type": "toggle",
+      "id": "iNotifications:Main",
+      "type": "dropdown",
       "text": "Notifications",
-      "help": "Off: EmberUI leaves this out and any matching part of the game's own HUD comes back.",
+      "help": "Dynamic: shows only when a message arrives, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
       "valueOptions": {
-        "sourceType": "ModSettingBool"
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
+      }
+    },
+    {
+      "id": "iCalmDelay:Main",
+      "type": "slider",
+      "text": "Seconds before Dynamic parts fade",
+      "help": "How long a Dynamic part stays on screen after it last changed or was needed.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "min": 1,
+        "max": 15,
+        "step": 1
       }
     }
   ]

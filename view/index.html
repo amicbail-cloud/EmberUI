@@ -36,7 +36,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 #rcol{right:58px;top:60px;width:500px;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
 #rcol .fi{display:flex;gap:12px;align-items:center;justify-content:flex-end;font-size:23px;line-height:1.05}
 #rcol .fi small{display:block;font-size:16px;color:var(--muted)}
-#rcol .fi.head{font-size:27px;color:var(--acc);font-weight:600}
+#rcol .fi.head{font-size:27px;color:var(--acc);font-weight:600;white-space:nowrap}
 #rcol .fi.bad svg{color:var(--bad)}
 #tracker{margin-top:100px}
 #tracker h3{font-size:26px;color:var(--acc);font-weight:600}
@@ -77,13 +77,16 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 #vitals::before{content:"";position:absolute;inset:-40px -40px -50px -60px;z-index:-1;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent)}
 #kit .ench{font-size:16px;color:var(--frost)}
 #kit .wn{font-size:23px;font-weight:600}
-#kit .big{display:flex;align-items:baseline;gap:10px;font-weight:700;line-height:1}
+#kit .big{display:flex;justify-content:flex-end;align-items:baseline;gap:10px;font-weight:700;line-height:1}
 #kit .big b{font-size:74px}
 #kit .big span{font-size:21px;color:var(--muted);font-weight:500}
-#kit .charge{width:170px;height:4px;background:rgba(159,208,230,.18);margin:4px 0 10px;box-shadow:0 0 3px #000}
+#kit .charge{width:170px;height:4px;background:rgba(159,208,230,.18);margin:4px 0 10px auto;box-shadow:0 0 3px #000}
 #kit .charge i{display:block;height:4px;background:var(--frost);margin-left:auto}
-#kit .hand{display:flex;gap:10px;align-items:center;justify-content:flex-end;font-size:27px;font-weight:600;margin-top:4px}
-#kit .hand small{font-size:15px;color:var(--muted);font-weight:500}
+#kit .hand{display:flex;gap:12px;align-items:flex-start;justify-content:flex-end;margin-top:10px}
+#kit .hand.lh{margin-right:48px}
+#kit .hand .nm{display:flex;gap:9px;align-items:center;justify-content:flex-end;font-size:27px;font-weight:600}
+#kit .hand .charge{margin-bottom:0}
+#kit .row.shout{margin:0 0 4px}
 #kit .row{display:flex;gap:9px;align-items:center;justify-content:flex-end;font-size:19px;margin-top:6px}
 #kit .row small{color:var(--muted);font-size:16px}
 /* centre */
@@ -271,7 +274,8 @@ function compass(){
  c.innerHTML=o;
  $('heading').innerHTML=act?'<b class="up">'+act.label+'<span>'+act.dist+' m</span></b>':'';
 }
-function bar(n,cur,max,lock){return '<div class="sb" style="--c:var(--'+n+')"><div class="t"><i style="width:'+Math.min(cur/max,1-lock)*100+'%;background:var(--'+n+')"></i><u style="width:'+lock*100+'%"></u></div>'+Math.round(Math.min(cur,max*(1-lock)))+'</div>'}
+/* cur and max are what the game reports; lock is the share of the whole bar that a disease or Survival Mode holds back. */
+function bar(n,cur,max,lock){var f=max>0?Math.max(0,Math.min(1,cur/max)):0;return '<div class="sb '+n+'"><div class="t"><s style="width:'+(1-lock)*100+'%"></s><i style="width:'+f*(1-lock)*100+'%"></i><u style="width:'+lock*100+'%"></u></div>'+Math.round(cur)+'</div>'}
 var PHASES=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Third quarter','Waning crescent'];
 function moonShape(p,cx,cy,r){
  var shade='<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#2a3138"/>';
@@ -296,28 +300,63 @@ function vitals(){
  clock(t.hour);
  $('xp').innerHTML='<span>LVL<b>'+S.level+'</b></span><div class="t"><i style="width:'+S.xp*100+'%"></i></div><span>'+Math.round(S.xp*100)+'%</span>';
  var w=S.weight||{cur:0,max:300},PEN=[0,.10,.25,.50],FILL=[1,.66,.4,.15];
- var top=ring({p:w.cur/w.max,i:'bag',n:'Carry',s:w.cur+'/'+w.max,c:w.cur>w.max?'var(--bad)':0})+ring({p:1,i:'coin',n:'Gold',s:(S.gold||0).toLocaleString('en-GB'),c:'var(--acc)'});
+ var top='';
  if(sv)top+=ring({p:(S.warmth||0)/250,i:'flame',n:'Warmth',s:String(S.warmth||0),c:'var(--frost)'});
  var nd=function(v,i,n,names,c){v=v||0;return ring({p:FILL[v],i:i,n:n,s:names[v],c:v===3?'var(--bad)':c}).replace('class="ring"','class="ring need"')};
  var row='';
  if(sv){row=nd(n.hunger,'food','Hunger',['Fed','Hungry','Very hungry','Starving'],'var(--sp)')+nd(n.exhaustion,'bed','Sleep',['Rested','Tired','Very tired','Exhausted'],'var(--mp)')+nd(n.cold,'snow','Cold',['Warm','Cold','Very cold','Freezing'],'var(--frost)');
   if(n.injury)row+=nd(n.injury,'wound','Injury',['','Minor','Major','Critical'],'var(--hp)')}
- $('status').innerHTML='<div>'+top+'</div>'+(row?'<div>'+row+'</div>':'');
- var L=function(x,y){return sv?Math.min(.9,PEN[x||0]+PEN[y||0]):0};
- $('bars').innerHTML=bar('hp',S.hp,S.hpMax,L(n.cold,n.injury))+bar('mp',S.mp,S.mpMax,L(n.exhaustion,n.hunger))+bar('sp',S.sp,S.spMax,L(n.exhaustion,n.hunger));
+ $('status').innerHTML=tally(w)+(top?'<div>'+top+'</div>':'')+(row?'<div>'+row+'</div>':'');
+  bars();
 }
+var goldWas=null,gained=0,gainedAt=0;
+function tally(w){
+ var g=S.gold||0,now=Date.now();
+ if(goldWas!==null&&g>goldWas){gained=(now-gainedAt<1600?gained:0)+g-goldWas;gainedAt=now}
+ goldWas=g;
+ var age=now-gainedAt,fresh=age<1600,f=w.max>0?w.cur/w.max:0,over=f>1,fill=Math.max(0,Math.min(1,f));
+ var col=over?['#ff7a6b','#a81f26']:f>.8?['#ffc46b','#b8661a']:['#d9b27a','#7a5530'];
+ /* A pack that fills from the bottom: brown, then amber near the limit, then red over it. */
+ var pack='<svg viewBox="0 0 48 48"><defs><linearGradient id="pk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col[0]+'"/><stop offset="1" stop-color="'+col[1]+'"/></linearGradient><clipPath id="pc"><path d="M9 17q0-6 7-6h16q7 0 7 6l3 24q0 4-5 4H11q-5 0-5-4z"/></clipPath></defs>'
+  +'<path d="M17 12V8q0-5 7-5t7 5v4" fill="none" stroke="#cbb89a" stroke-width="3"/><path d="M9 17q0-6 7-6h16q7 0 7 6l3 24q0 4-5 4H11q-5 0-5-4z" fill="rgba(12,13,12,.75)"/>'
+  +'<rect x="0" y="'+(45-34*fill)+'" width="48" height="'+34*fill+'" fill="url(#pk)" clip-path="url(#pc)"/><path d="M9 17q0-6 7-6h16q7 0 7 6l3 24q0 4-5 4H11q-5 0-5-4z" fill="none" stroke="'+(over?'#ff7a6b':'#cbb89a')+'" stroke-width="2"/><path d="M12 22h24" stroke="#cbb89a" stroke-width="2"/><rect x="21" y="19" width="6" height="8" rx="1" fill="#cbb89a"/></svg>';
+ /* Coins drop into the purse when gold goes up. A redraw part-way through carries on where it was. */
+ var coins='';
+ if(fresh)[[17,0],[27,.18],[22,.36],[30,.52]].forEach(function(c){coins+='<g class="coinfall" style="animation-delay:'+(c[1]-age/1000)+'s"><circle cx="'+c[0]+'" cy="12" r="6" fill="#f4c94c" stroke="#8a5a12" stroke-width="1.5"/><path d="M'+c[0]+' 9v6" stroke="#8a5a12" stroke-width="1.5"/></g>'});
+ var purse='<svg viewBox="0 0 48 48"><defs><linearGradient id="ps" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b98752"/><stop offset="1" stop-color="#4e311a"/></linearGradient></defs>'+coins
+  +'<g class="purse'+(fresh&&age<900?' got':'')+'"><path d="M17 17C7 24 4 33 7 39q3 7 17 7t17-7c3-6 0-15-10-22z" fill="url(#ps)" stroke="#2c1b0d" stroke-width="1.5"/><path d="M16 17q8 4 16 0l3-6q-5 3-8 0-3 3-6 0-3 3-8 0z" fill="#a5764a" stroke="#2c1b0d" stroke-width="1.5"/><path d="M16 18q8 4 16 0" fill="none" stroke="#f4c94c" stroke-width="2.5"/><circle cx="24" cy="32" r="6.5" fill="#f4c94c" stroke="#8a5a12" stroke-width="1.5"/><path d="M24 29v6" stroke="#8a5a12" stroke-width="2"/></g></svg>';
+ return '<div class="tally"><div class="it">'+pack+'<div><b'+(over?' style="color:var(--bad)"':'')+'>'+w.cur+'<span style="font-size:18px;color:var(--muted)"> / '+w.max+'</span></b><small>Carry</small></div></div>'
+  +'<div class="it gold">'+purse+'<div><b>'+g.toLocaleString('en-GB')+'</b><small>Gold'+(fresh?' <span class="up1" style="animation-delay:'+(-age/1000)+'s;display:inline-block">+'+gained.toLocaleString('en-GB')+'</span>':'')+'</small></div></div></div>';
+}
+function bars(){
+ var lk=S.lock||{},el=$('bars'),html=['hp','mp','sp'].map(function(n){return bar(n,S[n],S[n+'Max'],Math.min(.9,lk[n]||0))}).join('');
+ if(el.children.length!==3){el.innerHTML=html;return}
+ var t=document.createElement('div');t.innerHTML=html;
+ [0,1,2].forEach(function(i){var a=el.children[i],b=t.children[i];
+  ['s','i','u'].forEach(function(q){a.querySelector(q).style.width=b.querySelector(q).style.width});
+  a.lastChild.textContent=b.lastChild.textContent});
+}
+/* The game does not group shouts, so this is EmberUI's own grouping, by English name. Anything else is gold. */
+var SHOUTS={fire:['Fire Breath'],frost:['Frost Breath','Ice Form'],
+ attack:['Unrelenting Force','Marked for Death','Disarm','Dragonrend','Drain Vitality','Soul Tear','Cyclone','Storm Call'],
+ guard:['Become Ethereal','Slow Time','Dragon Aspect','Elemental Fury','Battle Fury'],
+ summon:['Call Dragon','Call of Valor','Summon Durnehviir'],
+ sway:['Dismay',"Kyne's Peace",'Animal Allegiance','Bend Will'],
+ roam:['Whirlwind Sprint','Clear Skies','Aura Whisper','Throw Voice']};
+function shoutKind(name){return Object.keys(SHOUTS).filter(function(k){return SHOUTS[k].indexOf(name)>=0})[0]||'other'}
 function kit(){
  $('effects').innerHTML=(S.effects||[]).map(function(e){var m=Math.floor(e.remaining/60),s=('0'+e.remaining%60).slice(-2);return ring({p:e.remaining/e.duration,i:e.icon,n:e.name,s:m+':'+s,c:e.bad?'var(--bad)':'var(--acc)'})}).join('');
  var w=S.weapon||{},o='';
- if(w.mode==='magic'){
-  o=[['Left hand',w.left],['Right hand',w.right]].map(function(h){return '<div class="hand"><small class="up">'+h[0]+'</small><span class="up">'+h[1].n+'</span>'+ic(h[1].i,30,'color:'+h[1].c)+'</div><div class="row"><small class="up">'+h[1].s+'</small></div>'}).join('');
- }else if(w.name){
-  if(w.enchant)o+='<div class="ench up">◆ '+w.enchant+'</div>';
-  o+='<div class="wn up">'+w.name+'</div>';
-  if(w.ammo!=null)o+='<div class="big"><b>'+w.ammo+'</b>'+ic('arrow',30)+'</div><div class="row" style="margin-top:0"><small class="up">'+w.ammoName+'</small></div>';
-  if(w.charge!=null)o+='<div class="charge"><i style="width:'+w.charge*100+'%"></i></div>';
- }
- if(S.shout){var sh=S.shout;o+='<div class="row" style="margin-top:14px"><span class="up">'+sh.name+'</span><small class="up">'+(sh.cd>0?sh.cd+'s':'Ready')+'</small><span class="ring" style="width:40px"><span class="c" style="margin:0;--p:'+(sh.cd>0?100-sh.cd/sh.max*100:100)+';--c:var(--acc)">'+ic('shout',20)+'</span></span></div>'}
+ if(S.shout){var sh=S.shout,ready=!(sh.cd>0),p=ready?100:Math.max(0,Math.min(100,100-sh.cd/sh.max*100));
+  /* The name is the gauge: its letters fill with colour while the shout recharges. */
+  o+='<div class="row shout"><span class="yell up '+shoutKind(sh.name)+(ready?' ready':'')+'"><span class="dim">'+sh.name+'</span><span class="lit" style="width:'+p+'%'+(ready?'':';animation:refill '+sh.cd+'s linear forwards')+'">'+sh.name+'</span></span></div>'}
+ (w.hands||[]).forEach(function(h){
+  var left=h.hand==='Left hand';
+  o+='<div class="hand'+(left?' lh':'')+'"><div class="what"><div class="nm"><span class="up">'+h.n+'</span>'+ic(h.i,26,'color:'+h.c)+'</div>'
+   +(h.s?'<div class="ench up">'+h.s+'</div>':'')+(h.charge!=null?'<div class="charge"><i style="width:'+h.charge*100+'%"></i></div>':'')
+   +'</div></div>';
+ });
+ if(w.ammo)o+='<div class="big"><b>'+w.ammo.count+'</b>'+ic('arrow',30)+'</div><div class="row" style="margin-top:0"><small class="up">'+w.ammo.n+'</small></div>';
  if(S.potion)o+='<div class="row">'+ic('potion',20)+'<b style="font-size:26px">'+('0'+S.potion.count).slice(-2)+'</b><small class="up">&#9733; '+S.potion.name+'</small></div>';
  if(S.torch)o+='<div class="row" style="color:var(--acc)">'+ic('torch',20)+'<span class="up">Torch</span></div>';
  $('weapon').innerHTML=o;
@@ -382,7 +421,8 @@ window.hudUpdate=function(json){
  if(m.settings&&m.settings.lootScale){lootScale=m.settings.lootScale;if(lootData)loot(lootData)}
  Object.keys(m).forEach(function(k){if(m[k]!==undefined)S[k]=m[k]});
  if(m.snapshot||['heading','markers'].some(function(k){return k in m}))compass();
- if(m.snapshot||['hp','mp','sp','needs','weight','gold','location','time','xp','level','party','survival'].some(function(k){return k in m}))vitals();
+ if(m.snapshot)goldWas=null;
+ if(m.snapshot||['hp','mp','sp','needs','weight','gold','location','time','xp','level','party','survival','lock'].some(function(k){return k in m}))vitals();
  if(m.snapshot||['weapon','shout','potion','torch','effects'].some(function(k){return k in m}))kit();
  if(m.snapshot||'tracker' in m)tracker();
  if('target' in m)target(m.target);
@@ -411,19 +451,102 @@ addEventListener('resize',fit);fit();
 })();
 </script><style>
 #kit::before,#rcol::before,.no-health.no-magicka.no-stamina #vitals::before{display:none}
-.no-health #bars .sb:nth-child(1),.no-magicka #bars .sb:nth-child(2),.no-stamina #bars .sb:nth-child(3),.no-level #xp,.no-carrygold #status,.no-clock #clock,.no-location #loc,.no-compass #compass,.no-compass #heading,.no-crosshair #cross,.no-prompt #prompt,.no-enemy #target,.no-notifications #feed,.no-notifications #banner{display:none!important}
+#bars .sb:nth-child(1),#bars .sb:nth-child(2),#bars .sb:nth-child(3),#xp,#status,#clock,#loc,#compass,#heading,#cross,#weapon,#prompt,#target,#feed .fi,#banner{transition:opacity .4s}
+.dim-health #bars .sb:nth-child(1),.dim-magicka #bars .sb:nth-child(2),.dim-stamina #bars .sb:nth-child(3),.dim-level #xp,.dim-carrygold #status,.dim-clock #clock,.dim-location #loc,.dim-compass #compass,.dim-compass #heading,.dim-crosshair #cross,.dim-equipment #weapon,.dim-prompt #prompt,.dim-enemy #target,.dim-notifications #feed .fi,.dim-notifications #banner{opacity:0!important}
+.no-health #bars .sb:nth-child(1),.no-magicka #bars .sb:nth-child(2),.no-stamina #bars .sb:nth-child(3),.no-level #xp,.no-carrygold #status,.no-clock #clock,.no-location #loc,.no-compass #compass,.no-compass #heading,.no-crosshair #cross,.no-equipment #weapon,.no-prompt #prompt,.no-enemy #target,.no-notifications #feed .fi,.no-notifications #banner{display:none!important}
+/* bars: rich fill, pale track showing what can come back, hatched violet where something holds it back */
+#bars .sb.hp{--g:linear-gradient(90deg,#6e0f1c,#c7242f 55%,#ff6b4a);--pale:rgba(255,160,160,.55)}
+#bars .sb.mp{--g:linear-gradient(90deg,#14306e,#2a6fd6 55%,#5fd4ff);--pale:rgba(160,205,255,.55)}
+#bars .sb.sp{--g:linear-gradient(90deg,#0f4d32,#2f9e54 55%,#c6e86a);--pale:rgba(185,245,170,.55)}
+#bars .sb .t s,#bars .sb .t i,#bars .sb .t u{position:absolute;top:1px;bottom:1px;z-index:1;transition:width .3s}
+#bars .sb .t s{left:0;background:var(--pale)}
+#bars .sb .t i{left:0;overflow:hidden;background:var(--g)}
+#bars .sb .t u{right:0;left:auto;opacity:1;background:repeating-linear-gradient(135deg,#7b4a9e 0 4px,#3d2257 4px 8px)}
+/* weight and gold */
+.tally{display:flex;gap:26px;align-items:flex-end}
+.tally .it{display:flex;gap:10px;align-items:center}
+.tally svg{width:52px;height:52px;overflow:visible;filter:drop-shadow(0 1px 2px #000)}
+.tally b{display:block;font-size:26px;font-weight:700;line-height:1}
+.tally small{display:block;font-size:15px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase}
+.tally .gold b{color:#f4d27a}
+.tally .up1{color:#ffe7a3;font-size:17px;animation:rise 1.6s ease-out both}
+.tally .coinfall{animation:fall .75s ease-in both;opacity:0}
+.tally .purse.got{animation:jolt .4s .6s;transform-origin:50% 90%}
+@keyframes fall{0%{transform:translateY(-34px);opacity:0}20%{opacity:1}85%{transform:translateY(4px);opacity:1}100%{transform:translateY(8px);opacity:0}}
+@keyframes jolt{40%{transform:scale(1.12,.92)}70%{transform:scale(.96,1.05)}}
+@keyframes rise{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+#xp .t{height:6px;border-radius:3px;background:rgba(0,0,0,.55);box-shadow:0 0 0 1px rgba(232,230,223,.22)}
+#xp .t i{height:6px;border-radius:3px;background:linear-gradient(90deg,#8a5a12,#d9a93f 60%,#fff0b8)}
+#kit .charge{height:5px;border-radius:3px}
+#kit .charge i{height:5px;border-radius:3px;background:linear-gradient(90deg,#3d6fd1,#9fd0e6 70%,#eafcff)}
+/* everything a quarter smaller, each group shrinking towards its own corner so the margins stay put */
+#clock{transform:scale(.75);transform-origin:0 0}
+#vitals{transform:scale(.75);transform-origin:0 100%}
+#kit{transform:scale(.75);transform-origin:100% 100%}
+#rcol{transform:scale(.75);transform-origin:100% 0}
+#compass{transform:scale(.75);transform-origin:50% 0}
+#heading{transform:scale(.75);transform-origin:50% -40px}
+#target{transform:scale(.75);transform-origin:50% -102px}
+#banner,#prompt{transform:scale(.75);transform-origin:50% 0}
+#cross,#hit{transform:scale(.75)}
+#kit .row.shout{margin:0 0 6px}
+#kit .yell{position:relative;display:inline-block;font-size:27px;font-weight:700;white-space:nowrap;--k:#e8c069}
+#kit .yell.fire{--k:#ff8a3d}#kit .yell.frost{--k:#8fdcff}#kit .yell.attack{--k:#ff5a52}#kit .yell.guard{--k:#7d9cff}#kit .yell.summon{--k:#c493ff}#kit .yell.sway{--k:#7fe08a}#kit .yell.roam{--k:#5fe3d0}
+#kit .yell .dim{color:rgba(232,230,223,.34)}
+#kit .yell .lit{position:absolute;left:0;top:0;overflow:hidden;text-align:left;color:var(--k);-webkit-mask:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
+#kit .yell.ready .lit{overflow:visible;-webkit-mask:none;text-shadow:0 0 2px #000,0 0 8px var(--k),0 0 18px var(--k);animation:glow 2.4s ease-in-out infinite}
+@keyframes refill{to{width:100%}}
+@keyframes glow{50%{text-shadow:0 0 2px #000,0 0 4px var(--k),0 0 9px var(--k)}}
 </style>
 <script>
 /* Live game: the plugin's on/off switches, and messages that fade on their own. */
 (function(){
 var draw=window.hudUpdate,stage=document.getElementById('stage'),banner=document.getElementById('banner'),feed=document.getElementById('feed'),timer;
+/* Each part is Dynamic (0), Always on (1) or Always off (2). A Dynamic part shows while it matters or has just changed. */
+var S2={},modes={},calm=5,state={},fadeTimer=0;
+var full=function(a,b){return S2[a]>=S2[b]};
+var out=function(){return S2.combat||!!(S2.weapon&&S2.weapon.drawn)};
+var NEEDED={
+ health:function(){return S2.combat||!full('hp','hpMax')},
+ magicka:function(){return S2.combat||!full('mp','mpMax')},
+ stamina:function(){return S2.combat||!full('sp','spMax')},
+ carrygold:function(){return !!S2.weight&&S2.weight.cur>S2.weight.max},
+ compass:function(){return !!S2.combat},
+ crosshair:function(){return out()||!!S2.target||!!S2.prompt},
+ equipment:out,
+ prompt:function(){return true},enemy:function(){return true},notifications:function(){return true}
+};
+var SIGNATURE={
+ health:function(){return [S2.hp,S2.hpMax]},magicka:function(){return [S2.mp,S2.mpMax]},stamina:function(){return [S2.sp,S2.spMax]},
+ level:function(){return [S2.level,S2.xp]},carrygold:function(){return [S2.weight,S2.gold]},
+ clock:function(){return [S2.location,S2.time&&Math.floor(S2.time.hour)]},location:function(){return S2.location},
+ compass:function(){return (S2.markers||[]).map(function(m){return [m.t,m.label,m.active]})},
+ equipment:function(){return [(S2.weapon||{}).hands,(S2.weapon||{}).ammo,(S2.shout||{}).name,((S2.shout||{}).cd||0)>0]}
+};
+function apply(){
+ clearTimeout(fadeTimer);
+ var now=Date.now(),next=Infinity,hold=Math.max(1,calm)*1000;
+ Object.keys(modes).forEach(function(k){
+  var s=state[k]||(state[k]={until:0}),sig=JSON.stringify(SIGNATURE[k]?SIGNATURE[k]():null),needed=NEEDED[k]?!!NEEDED[k]():false;
+  if(sig!==s.sig||(s.needed&&!needed))s.until=now+hold;
+  s.sig=sig;s.needed=needed;
+  var dynamic=modes[k]===0,hide=dynamic&&!needed&&now>=s.until;
+  stage.classList.toggle('no-'+k,modes[k]===2);
+  stage.classList.toggle('dim-'+k,hide);
+  if(dynamic&&!needed&&now<s.until)next=Math.min(next,s.until);
+ });
+ if(next<Infinity)fadeTimer=setTimeout(apply,next-now+20);
+}
 window.hudUpdate=function(json){
  var m=JSON.parse(json);
- if(m.show)Object.keys(m.show).forEach(function(k){stage.classList.toggle('no-'+k,!m.show[k])});
+ Object.keys(m).forEach(function(k){S2[k]=m[k]});
+ if(m.modes)modes=m.modes;
+ if(m.calm)calm=m.calm;
  if(m.snapshot){feed.innerHTML='';banner.classList.add('off')}
  draw(json);
- if(m.notify){var el=feed.lastElementChild;setTimeout(function(){if(el)el.remove()},5000)}
+ if(m.notify){var el=feed.lastElementChild;setTimeout(function(){if(el)el.remove()},6000)}
  if(m.banner){clearTimeout(timer);timer=setTimeout(function(){banner.classList.add('off')},7000)}
+ apply();
 };
 })();
 </script>

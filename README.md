@@ -2,28 +2,37 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.0, not yet tried in game
+## Status: 0.1.1
 
-The design has been checked in a browser only. The C++ has not been compiled on the author's
-machine; the first compile is the GitHub Actions run.
+0.1.0 was tried in game. The 0.1.1 changes have not been tried in game yet.
 
 In this version: health, magicka, stamina, level and experience, carry weight and gold, clock with
 date and moon, location, compass with markers, crosshair, activation prompt with theft warning,
-enemy health, notifications (including level up and skill increase), and an MCM switch for each.
+enemy health, weapons and spells in each hand with enchantment charge, arrows, shout or power, and
+notifications (messages, quest updates, skill increases and level ups). Each part can be set to
+Dynamic, Always on or Always off in the MCM.
 
-Planned next: survival needs, quest tracker, weapon and shout, followers, effects, stealth,
-favourites wheel, quick loot, dialogue, item info, boss and floating bars, recent loot.
+The bars show a pale refill track, with any part blocked by disease or Survival Mode hatched at the
+right. Carry weight fills a pack, and gold drops coins into a purse. The shout's name fills with
+colour as it recharges and glows when ready, coloured by the kind of shout.
+
+Planned next: survival needs, quest tracker, followers, effects, stealth, favourites wheel,
+quick loot, dialogue, item info, boss and floating bars, recent loot, potion count.
 
 ## Needs
 
 SKSE, Address Library, PrismaUI 1.5.1, Media Keys Fix SKSE, SkyUI and MCM Helper.
 
-## Known limits in 0.1.0
+## Known limits in 0.1.1
 
 - Compass quest markers show only for targets in your current cell or worldspace.
 - The moon phase is worked out from the number of days passed.
 - While in dialogue or a pausing menu, EmberUI hides and the game's HUD shows as usual.
 - The game's own HUD parts are hidden by name. Turn off other HUD mods.
+- Hiding the game's compass also hides its Survival Mode temperature dial. EmberUI does not
+  show survival needs yet.
+- Shout colours are EmberUI's own grouping, matched on English names. Others show gold.
+- The game's quest and skill animations are hidden, including the dragon word of power lettering.
 
 ## Release
 

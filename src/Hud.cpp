@@ -15,9 +15,10 @@ namespace
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
-	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow;
+	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks;
 
-	std::unordered_set<std::string> queued;  // notifications already passed on
+	std::atomic_bool            drawing = false;
+	std::vector<std::string>    held;  // quest notices posted while the HUD was covered
 
 	void Send(const std::string& a_body)
 	{
@@ -59,32 +60,36 @@ namespace
 		shown = a_shown;
 	}
 
-	// The game queues its corner messages here before drawing them. Read, never removed.
-	void Notifications()
+	// A corner message. While the HUD is covered the game shows its own, so it is not repeated.
+	void Message(const std::string& a_text)
 	{
-		auto*      ui = RE::UI::GetSingleton();
-		const auto menu = ui ? ui->GetMenu<RE::HUDMenu>() : nullptr;
-		if (!menu) {
+		const auto text = game::Clean(a_text);
+		if (drawing && !text.empty() && Settings::Get().notifications != Settings::kOff) {
+			Send(std::format(R"("notify":{{"text":{}}})", json::Str(text)));
+		}
+	}
+
+	void Post(std::string a_body)
+	{
+		if (drawing) {
+			Send(a_body);
+		} else if (held.size() < 6) {
+			held.push_back(std::move(a_body));
+		}
+	}
+
+	// A quest, skill or discovery notice. The game does not show these over menus, so they wait.
+	void Notice(const std::string& a_text, const std::string& a_status, int, const std::vector<std::string>& a_objectives)
+	{
+		if (Settings::Get().notifications == Settings::kOff) {
 			return;
 		}
-		std::unordered_set<std::string> present;
-		for (auto* object : menu->GetRuntimeData().objects) {
-			auto* notifications = object ? skyrim_cast<RE::HUDNotifications*>(object) : nullptr;
-			if (!notifications) {
-				continue;
-			}
-			for (const auto& entry : notifications->queue) {
-				const char* text = entry.text.c_str();
-				if (!text || !*text) {
-					continue;
-				}
-				present.emplace(text);
-				if (!queued.contains(text)) {
-					Send(std::format(R"("notify":{{"text":{}}})", json::Str(text)));
-				}
-			}
+		if (const auto text = game::Clean(a_text); !text.empty()) {
+			Post(std::format(R"("notify":{{"text":{},"sub":{},"head":true}})", json::Str(text), json::Str(game::Clean(a_status))));
 		}
-		queued = std::move(present);
+		for (const auto& objective : a_objectives) {
+			Post(std::format(R"("notify":{{"text":{}}})", json::Str(game::Clean(objective))));
+		}
 	}
 
 	void Tick()
@@ -102,6 +107,7 @@ namespace
 		}
 		const auto& settings = Settings::Get();
 		const bool  covered = Covered();
+		drawing = !covered;
 		SetShown(!covered);
 		vanilla::Apply(settings, !covered);
 		if (covered) {
@@ -116,14 +122,14 @@ namespace
 			lastPrompt.clear();
 			lastTarget.clear();
 			lastShow.clear();
+			lastEquipment.clear();
+			lastLocks.clear();
 			body = R"("snapshot":true,"survival":false,"settings":{"fantasy":true})";
 		}
 
 		SendIfChanged(lastShow,
-			std::format(R"("show":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"prompt":{},"enemy":{},"notifications":{}}})",
-				json::Bool(settings.health), json::Bool(settings.magicka), json::Bool(settings.stamina), json::Bool(settings.level),
-				json::Bool(settings.carryGold), json::Bool(settings.clock), json::Bool(settings.location), json::Bool(settings.compass),
-				json::Bool(settings.crosshair), json::Bool(settings.prompt), json::Bool(settings.enemy), json::Bool(settings.notifications)),
+			std::format(R"("modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{}}},"calm":{})",
+				settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.calmDelay),
 			body);
 		SendIfChanged(lastCompass, game::Compass(player), body);
 		SendIfChanged(lastPrompt, game::Prompt(player), body);
@@ -134,15 +140,18 @@ namespace
 		if (lastVitals.empty() || ++slow >= 6) {
 			slow = 0;
 			SendIfChanged(lastPlace, game::Place(player), body);
+			SendIfChanged(lastEquipment, game::Equipment(player), body);
+			SendIfChanged(lastLocks, game::Locks(player, vanilla::Penalties()), body);
 		}
 		SendIfChanged(lastVitals, game::Vitals(player), body);
 
 		if (!body.empty()) {
 			Send(body);
 		}
-		if (settings.notifications) {
-			Notifications();
+		for (const auto& waiting : held) {
+			Send(waiting);
 		}
+		held.clear();
 	}
 
 	struct PlayerUpdate
@@ -163,7 +172,6 @@ namespace
 
 	class Events :
 		public RE::BSTEventSink<RE::MenuOpenCloseEvent>,
-		public RE::BSTEventSink<RE::SkillIncrease::Event>,
 		public RE::BSTEventSink<RE::LevelIncrease::Event>
 	{
 	public:
@@ -188,23 +196,10 @@ namespace
 			return RE::BSEventNotifyControl::kContinue;
 		}
 
-		RE::BSEventNotifyControl ProcessEvent(const RE::SkillIncrease::Event* a_event, RE::BSTEventSource<RE::SkillIncrease::Event>*) override
-		{
-			if (a_event && a_event->player && Settings::Get().notifications) {
-				const auto* info = RE::ActorValueList::GetActorValueInfo(a_event->actorValue);
-				const auto  level = a_event->player->AsActorValueOwner()->GetBaseActorValue(a_event->actorValue);
-				if (info) {
-					const auto text = std::format("{} increased to {}", info->GetFullName(), std::lround(level));
-					Send(std::format(R"("notify":{{"text":{},"head":true}})", json::Str(text)));
-				}
-			}
-			return RE::BSEventNotifyControl::kContinue;
-		}
-
 		RE::BSEventNotifyControl ProcessEvent(const RE::LevelIncrease::Event* a_event, RE::BSTEventSource<RE::LevelIncrease::Event>*) override
 		{
-			if (a_event && Settings::Get().notifications) {
-				Send(std::format(R"("banner":{{"eyebrow":"Level up","title":"Level {}","text":"Open your skills menu to choose an attribute."}})", a_event->newLevel));
+			if (a_event && Settings::Get().notifications != Settings::kOff) {
+				Post(std::format(R"("banner":{{"eyebrow":"Level up","title":"Level {}","text":"Open your skills menu to choose an attribute."}})", a_event->newLevel));
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -231,12 +226,10 @@ namespace hud
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(Events::Get());
 		}
-		if (auto* source = RE::SkillIncrease::GetEventSource()) {
-			source->AddEventSink(Events::Get());
-		}
 		if (auto* source = RE::LevelIncrease::GetEventSource()) {
 			source->AddEventSink(Events::Get());
 		}
+		vanilla::Listen(Message, Notice);
 		PlayerUpdate::Install();
 		logger::info("EmberUI installed");
 	}
@@ -244,6 +237,6 @@ namespace hud
 	void Reset()
 	{
 		resend = true;
-		queued.clear();
+		held.clear();
 	}
 }

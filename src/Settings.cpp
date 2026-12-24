@@ -5,9 +5,9 @@
 
 namespace
 {
-	bool Read(const char* a_key, bool a_default, const std::filesystem::path& a_file)
+	int Read(const char* a_key, int a_default, const std::filesystem::path& a_file)
 	{
-		return GetPrivateProfileIntW(L"Main", std::wstring(a_key, a_key + std::strlen(a_key)).c_str(), a_default ? 1 : 0, a_file.c_str()) != 0;
+		return static_cast<int>(GetPrivateProfileIntW(L"Main", std::wstring(a_key, a_key + std::strlen(a_key)).c_str(), a_default, a_file.c_str()));
 	}
 }
 
@@ -23,18 +23,21 @@ void Settings::Load()
 	const auto      defaults = std::filesystem::absolute("Data/MCM/Config/EmberUI/settings.ini", ec);
 	const auto      user = std::filesystem::absolute("Data/MCM/Settings/EmberUI.ini", ec);
 
-	const auto value = [&](const char* a_key) { return Read(a_key, Read(a_key, true, defaults), user); };
+	const auto value = [&](const char* a_key, int a_default) { return Read(a_key, Read(a_key, a_default, defaults), user); };
+	const auto mode = [&](const char* a_key, int a_default) { return std::clamp(value(a_key, a_default), 0, 2); };
 
-	health = value("bHealth");
-	magicka = value("bMagicka");
-	stamina = value("bStamina");
-	level = value("bLevel");
-	carryGold = value("bCarryGold");
-	clock = value("bClock");
-	location = value("bLocation");
-	compass = value("bCompass");
-	crosshair = value("bCrosshair");
-	prompt = value("bPrompt");
-	enemy = value("bEnemy");
-	notifications = value("bNotifications");
+	health = mode("iHealth", 0);
+	magicka = mode("iMagicka", 0);
+	stamina = mode("iStamina", 0);
+	level = mode("iLevel", 0);
+	carryGold = mode("iCarryGold", 0);
+	clock = mode("iClock", 0);
+	location = mode("iLocation", 0);
+	compass = mode("iCompass", 1);
+	crosshair = mode("iCrosshair", 1);
+	equipment = mode("iEquipment", 0);
+	prompt = mode("iPrompt", 1);
+	enemy = mode("iEnemy", 1);
+	notifications = mode("iNotifications", 1);
+	calmDelay = std::clamp(value("iCalmDelay", 5), 1, 15);
 }
