@@ -1,5 +1,6 @@
 #include "Favourites.h"
 
+#include "Draw3D.h"
 #include "Game.h"
 #include "Json.h"
 #include "Settings.h"
@@ -798,7 +799,8 @@ namespace
 		if (!preview) {
 			return;
 		}
-		preview->Render();
+		// Measured a second after a new thing is shown, once its model has settled.
+		draw3d::Model(preview, reportAfter == 1 && hasModel);
 
 		auto&      models = preview->GetRuntimeData().loadedModels;
 		const bool loaded = !models.empty() && models.back().spModel;
@@ -962,6 +964,9 @@ namespace
 			// The game draws the item preview only for a menu marked as drawing for itself, as its item menus are.
 			if (Settings::Get().favModel) {
 				menu->menuFlags.set(RE::UI_MENU_FLAGS::kCustomRendering);
+				// Above the other menus while it is up, so nothing is drawn over the model.
+				logger::info("3D preview: menu depth was {}", static_cast<int>(menu->depthPriority.underlying()));
+				menu->depthPriority = RE::UI_DEPTH_PRIORITY::kDebug;
 			}
 			// Left unpaused so the world can carry on slowly. At 0% the game stays paused, as normal.
 			if (Settings::Get().favSpeed > 0) {
