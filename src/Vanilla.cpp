@@ -166,7 +166,7 @@ namespace vanilla
 		onLowMagicka = a_lowMagicka;
 	}
 
-	void Apply(const Settings& a_settings, bool a_drawing)
+	void Apply(const Settings& a_settings, bool a_drawing, bool a_looting)
 	{
 		auto*      ui = RE::UI::GetSingleton();
 		const auto hud = ui ? ui->GetMenu<RE::HUDMenu>() : nullptr;
@@ -185,7 +185,8 @@ namespace vanilla
 
 		// Scaled to nothing rather than made invisible: the game turns _visible back on by itself (the compass every frame).
 		for (auto& element : elements) {
-			const bool hide = a_drawing && !(element.returnsWhenOff && a_settings.*element.mode == Settings::kOff);
+			const bool stoodIn = a_looting && element.mode == &Settings::prompt;
+			const bool hide = a_drawing && (stoodIn || !(element.returnsWhenOff && a_settings.*element.mode == Settings::kOff));
 			const auto path = std::string(element.path) + "._xscale";
 			if (hide) {
 				if (!element.hidden) {

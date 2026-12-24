@@ -448,7 +448,7 @@ function loot(l){
   d.innerHTML='<div class="bg"></div><div class="o">'+ic(x.i)+'</div><div class="x"><div class="n">'+x.n+(x.q>1?' ('+x.q+')':'')+(x.better?' <span style="color:var(--sp)">▲</span>':'')+'</div><div class="s">'+(x.stat?'<span style="margin-right:auto"><small>'+x.stat[0]+'</small>'+x.stat[1]+'</span>':'')+'<span><small>val</small>'+x.v+'</span><span><small>wgt</small>'+x.w+'</span><span><small>v/w</small>'+(x.w?Math.round(x.v/x.w):'–')+'</span></div></div>'});
  $('lempty').innerHTML=l.locked?ic('pick',44)+'<div class="up">Locked · '+l.locked+'</div><div style="font-size:20px">Lockpicks: '+l.picks+'</div>':(n?'':'Empty');
  var k=$('lkeys');var below=Math.max(0,Math.min(n-1-l.sel,3));k.style.top=(l.locked?650:below?605+below*74:604)+'px';
- k.innerHTML=(l.locked?[['A','Pick lock']]:l.owned?[['A','Steal'],['X','Search']]:[['A','Take'],['X','Search'],['Y','Take all']]).map(function(a){return '<span><i class="kbd" style="font-style:normal;border-radius:50%">'+a[0]+'</i>'+a[1]+'</span>'}).join('');
+ k.innerHTML=(l.keys||(l.locked?[['A','Pick lock']]:l.owned?[['A','Steal'],['X','Search']]:[['A','Take'],['X','Search'],['Y','Take all']])).map(function(a){return '<span><i class="kbd" style="font-style:normal'+(l.pad===false?'':';border-radius:50%')+'">'+a[0]+'</i>'+a[1]+'</span>'}).join('');
 }
 
 function ctx(c){

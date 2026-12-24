@@ -157,33 +157,6 @@ namespace
 		return std::format(R"({{"hand":"{}","n":{},"s":{},"i":"{}","c":"{}","charge":{},"fx":"{}","poisoned":{}}})",
 			label, json::Str(game::Clean(name)), json::Str(game::Clean(sub)), icon, colour, charge, look, json::Bool(poisoned));
 	}
-
-	std::string ActivateKey()
-	{
-		auto*       controls = RE::ControlMap::GetSingleton();
-		auto*       input = RE::BSInputDeviceManager::GetSingleton();
-		if (!controls || !input) {
-			return "E";
-		}
-		if (input->IsGamepadEnabled()) {
-			switch (controls->GetMappedKey("Activate", RE::INPUT_DEVICE::kGamepad)) {
-			case 0x2000:
-				return "B";
-			case 0x4000:
-				return "X";
-			case 0x8000:
-				return "Y";
-			default:
-				return "A";
-			}
-		}
-		const auto scan = controls->GetMappedKey("Activate", RE::INPUT_DEVICE::kKeyboard);
-		char       name[32]{};
-		if (GetKeyNameTextA(static_cast<LONG>(scan << 16), name, sizeof(name)) > 0) {
-			return name;
-		}
-		return "E";
-	}
 }
 
 namespace game
@@ -202,6 +175,33 @@ namespace game
 			}
 		}
 		return out;
+	}
+
+	std::string KeyName(const char* a_event)
+	{
+		auto*       controls = RE::ControlMap::GetSingleton();
+		auto*       input = RE::BSInputDeviceManager::GetSingleton();
+		if (!controls || !input) {
+			return "E";
+		}
+		if (input->IsGamepadEnabled()) {
+			switch (controls->GetMappedKey(a_event, RE::INPUT_DEVICE::kGamepad)) {
+			case 0x2000:
+				return "B";
+			case 0x4000:
+				return "X";
+			case 0x8000:
+				return "Y";
+			default:
+				return "A";
+			}
+		}
+		const auto scan = controls->GetMappedKey(a_event, RE::INPUT_DEVICE::kKeyboard);
+		char       name[32]{};
+		if (GetKeyNameTextA(static_cast<LONG>(scan << 16), name, sizeof(name)) > 0) {
+			return name;
+		}
+		return "E";
 	}
 
 	std::string LowMagicka(RE::PlayerCharacter* a_player)
@@ -475,7 +475,7 @@ namespace game
 			return R"("prompt":null)";
 		}
 		return std::format(R"("prompt":{{"key":{},"text":{},"steal":{}}})",
-			json::Str(ActivateKey()), json::Str(clean), json::Bool(ref->IsCrimeToActivate()));
+			json::Str(KeyName("Activate")), json::Str(clean), json::Bool(ref->IsCrimeToActivate()));
 	}
 
 	std::string Target(RE::PlayerCharacter* a_player)

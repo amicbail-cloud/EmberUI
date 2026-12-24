@@ -111,6 +111,22 @@
       }
     },
     {
+      "id": "iQuickLoot:Main",
+      "type": "enum",
+      "text": "Quick loot",
+      "help": "On: looking at a container or body lists its contents beside the crosshair, with take, take all and search. Off: the game's own prompt only. Hidden during combat.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Off",
+          "On"
+        ]
+      }
+    },
+    {
+      "type": "empty"
+    },
+    {
       "type": "header",
       "text": "Each part"
     },

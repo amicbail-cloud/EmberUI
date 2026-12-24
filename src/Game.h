@@ -4,6 +4,7 @@
 namespace game
 {
 	std::string Clean(std::string_view a_text);
+	std::string KeyName(const char* a_event);  // the button or key a gameplay action is on, e.g. "A" or "E"
 	std::string Equipment(RE::PlayerCharacter* a_player);
 	std::string LowMagicka(RE::PlayerCharacter* a_player);  // the cost of the spell there is not enough magicka for, or 0
 	// How much of each bar is held back, by disease-like effects and by the given Survival Mode shares.

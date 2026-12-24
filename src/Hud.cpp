@@ -3,6 +3,7 @@
 #include "Effects.h"
 #include "Game.h"
 #include "Json.h"
+#include "Loot.h"
 #include "PrismaUI_API.h"
 #include "Quests.h"
 #include "Settings.h"
@@ -17,7 +18,7 @@ namespace
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
-	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout, lastStealth;
+	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout, lastStealth, lastLoot;
 
 	std::atomic_bool            drawing = false;
 	std::vector<std::string>    held;  // quest notices posted while the HUD was covered
@@ -128,7 +129,10 @@ namespace
 		const bool  covered = Covered();
 		drawing = !covered;
 		SetShown(!covered);
-		vanilla::Apply(settings, !covered);
+		if (covered) {
+			loot::Close();
+		}
+		vanilla::Apply(settings, !covered, loot::Showing());
 		if (covered) {
 			return;
 		}
@@ -141,6 +145,7 @@ namespace
 			lastPrompt.clear();
 			lastTarget.clear();
 			lastStealth.clear();
+			lastLoot.clear();
 			lastShow.clear();
 			lastEquipment.clear();
 			lastLocks.clear();
@@ -158,7 +163,8 @@ namespace
 		}
 		SendIfChanged(lastLayout, R"("layout":{)" + layout + "}", body);
 		SendIfChanged(lastCompass, game::Compass(player), body);
-		SendIfChanged(lastPrompt, game::Prompt(player), body);
+		SendIfChanged(lastLoot, loot::Update(player), body);
+		SendIfChanged(lastPrompt, loot::Showing() ? std::string(R"("prompt":null)") : game::Prompt(player), body);
 		SendIfChanged(lastTarget, game::Target(player), body);
 		SendIfChanged(lastStealth, vanilla::Sneak(player->IsSneaking()), body);
 
@@ -260,6 +266,7 @@ namespace
 			// The player stops updating while the game is paused, so hide from here.
 			SKSE::GetTaskInterface()->AddTask([]() {
 				if (Covered()) {
+					loot::Close();
 					SetShown(false);
 				}
 			});
@@ -316,6 +323,7 @@ namespace hud
 		}
 		vanilla::Listen(Message, Notice, LowMagicka);
 		PlayerUpdate::Install();
+		loot::Install();
 		logger::info("EmberUI installed");
 	}
 
@@ -324,5 +332,6 @@ namespace hud
 		resend = true;
 		held.clear();
 		quests::Reset();
+		loot::Reset();
 	}
 }

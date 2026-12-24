@@ -26,6 +26,7 @@ struct Settings
 	int enemy{ kOn };
 	int notifications{ kOn };
 	int sneak{ kOn };
+	int quickLoot{ 1 };          // container and body contents beside the crosshair
 	int questStyle{ 0 };         // quest progress: 0 detailed panel, 1 simple notice
 	int questStarted{ 1 };       // 1: no panel for quests you never started
 	int enemyLevel{ 1 };         // level beside the enemy health bar

@@ -2,8 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.6
+## Status: 0.1.7
 
+0.1.7 adds Quick Loot: the contents of a container or body beside the crosshair (A / E take, X / F search,
+Y / R take all; d-pad, arrows or mouse wheel to choose). It is hidden in combat, and has no Take all for owned
+containers. Not yet tried in game.
 0.1.6 hides the quest panel for quests never started (a switch, on by default), adds a switch for the enemy level and
 makes weapon, spell and ammo names white under their effects. It also adds EmberUI's own sneak eye in place of the
 game's. Not yet tried in game.

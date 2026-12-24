@@ -70,6 +70,7 @@ namespace
 		set("iFxStyle", a_defaults.fxStyle);
 		set("iFxWeapons", a_defaults.fxWeapons);
 		set("iFxBars", 0);
+		set("iQuickLoot", a_defaults.quickLoot);
 		set("iQuestStyle", a_defaults.questStyle);
 		set("iQuestStarted", a_defaults.questStarted);
 		set("iEnemyLevel", a_defaults.enemyLevel);
@@ -138,6 +139,7 @@ void Settings::Load()
 	notifications = mode("iNotificationsShow");
 	sneak = mode("iSneakShow");
 	calmDelay = std::clamp(value("iCalmDelay", 5), 1, 15);
+	quickLoot = std::clamp(value("iQuickLoot", 1), 0, 1);
 	questStyle = std::clamp(value("iQuestStyle", 0), 0, 1);
 	questStarted = std::clamp(value("iQuestStarted", 1), 0, 1);
 	enemyLevel = std::clamp(value("iEnemyLevel", 1), 0, 1);
