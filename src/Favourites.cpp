@@ -45,6 +45,8 @@ namespace
 	bool              showing3D = false;  // we have the game's item preview open
 	RE::FormID        shown3D = 0;
 	bool              hasModel = false;
+	bool              previewAsked = false;  // our own menu for the model has been asked to open
+	bool              sawPixels = false;     // the game has been seen to draw a model; until then the icon stays
 	int               reportAfter = 0;  // frames until what the preview did is written to the log
 	std::string      cached = R"("favourites":null)";
 	float            slowedTo = 0.0f;  // the game speed we set, or 0
@@ -750,22 +752,47 @@ namespace
 		hasModel = false;
 	}
 
+	void Message(RE::UI_MESSAGE_TYPE a_type);
+
+	void HidePreview()
+	{
+		if (previewAsked) {
+			previewAsked = false;
+			Message(RE::UI_MESSAGE_TYPE::kHide);
+		}
+	}
+
+	// Run as our preview menu is shown.
+	void BeginPreview()
+	{
+		auto* preview = RE::Inventory3DManager::GetSingleton();
+		if (!preview || showing3D) {
+			return;
+		}
+		const float size = static_cast<float>(Settings::Get().favModelSize) / 100.0f;
+		const float height = static_cast<float>(Settings::Get().favModelHeight);
+		for (const char* wide : { "", "Wide" }) {
+			Change(std::format("fInventory3DItemPosX{}:Interface", wide).c_str(), 0.0f);
+			Change(std::format("fInventory3DItemPosZ{}:Interface", wide).c_str(), height);
+			Change(std::format("fInventory3DItemPosScale{}:Interface", wide).c_str(), size, true);
+		}
+		preview->Begin3D(RE::INTERFACE_LIGHT_SCHEME::kInventory);
+		showing3D = true;
+		logger::info("3D preview: our menu opened");
+	}
+
 	void Preview()
 	{
 		auto* preview = RE::Inventory3DManager::GetSingleton();
 		if (!preview || !Settings::Get().favModel || selected >= slots.size()) {
 			return;
 		}
+		if (!previewAsked) {
+			previewAsked = true;
+			Message(RE::UI_MESSAGE_TYPE::kShow);
+		}
 		if (!showing3D) {
-			const float size = static_cast<float>(Settings::Get().favModelSize) / 100.0f;
-			const float height = static_cast<float>(Settings::Get().favModelHeight);
-			for (const char* wide : { "", "Wide" }) {
-				Change(std::format("fInventory3DItemPosX{}:Interface", wide).c_str(), 0.0f);
-				Change(std::format("fInventory3DItemPosZ{}:Interface", wide).c_str(), height);
-				Change(std::format("fInventory3DItemPosScale{}:Interface", wide).c_str(), size, true);
-			}
-			preview->Begin3D(RE::INTERFACE_LIGHT_SCHEME::kInventory);
-			showing3D = true;
+			return;
 		}
 		const auto& slot = slots[selected];
 		if (slot.form->GetFormID() == shown3D) {
@@ -792,26 +819,74 @@ namespace
 		logger::info("3D preview: asked for {:08X} ({}), model form {:08X}", shown3D, slot.name, object ? object->GetFormID() : 0);
 	}
 
-	// Draws the model. Until one has loaded, the view shows the large icon in its place.
+	// Draws the model. Until the game is seen to draw one, the view shows the large icon in its place.
 	void DrawPreview()
 	{
 		auto* preview = RE::Inventory3DManager::GetSingleton();
 		if (!preview) {
 			return;
 		}
-		// Measured a second after a new thing is shown, once its model has settled.
-		draw3d::Model(preview, reportAfter == 1 && hasModel);
-
 		auto&      models = preview->GetRuntimeData().loadedModels;
 		const bool loaded = !models.empty() && models.back().spModel;
-		if (loaded != hasModel) {
-			hasModel = loaded;
+
+		// Measured a second after a new thing is shown, once its model has settled.
+		if (draw3d::Model(preview, reportAfter == 1 && loaded) > 0) {
+			sawPixels = true;
+		}
+		if ((loaded && sawPixels) != hasModel) {
+			hasModel = loaded && sawPixels;
 			stale = true;
 		}
 		if (reportAfter > 0 && --reportAfter == 0) {
 			logger::info("3D preview: {} loaded, radius {}, place {} {} {}, scale {}", models.size(),
 				loaded ? models.back().spModel->worldBound.radius : 0.0f, preview->itemPos.x, preview->itemPos.y,
 				preview->itemPos.z, preview->itemScale);
+		}
+	}
+
+	// The game draws the item preview from a menu's own drawing step. This one has nothing but the model, set up
+	// as the preview menu of a mod where it is known to work.
+	class PreviewMenu : public RE::IMenu
+	{
+	public:
+		static constexpr auto NAME = "EmberUIPreview";
+
+		PreviewMenu()
+		{
+			menuFlags.set(RE::UI_MENU_FLAGS::kCustomRendering, RE::UI_MENU_FLAGS::kUsesMenuContext,
+				RE::UI_MENU_FLAGS::kUpdateUsesCursor);
+			depthPriority = 11;
+		}
+
+		static RE::IMenu* Create() { return new PreviewMenu(); }
+
+		RE::UI_MESSAGE_RESULTS ProcessMessage(RE::UIMessage& a_message) override
+		{
+			switch (a_message.type.get()) {
+			case RE::UI_MESSAGE_TYPE::kShow:
+				BeginPreview();
+				break;
+			case RE::UI_MESSAGE_TYPE::kHide:
+				EndPreview();
+				break;
+			default:
+				break;
+			}
+			return RE::IMenu::ProcessMessage(a_message);
+		}
+
+		void PostDisplay() override
+		{
+			if (ours && showing3D) {
+				DrawPreview();
+			}
+		}
+	};
+
+	void Message(RE::UI_MESSAGE_TYPE a_type)
+	{
+		if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
+			queue->AddMessage(RE::BSFixedString(PreviewMenu::NAME), a_type, nullptr);
 		}
 	}
 
@@ -905,7 +980,7 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			if (a_event && !a_event->opening && a_event->menuName == RE::FavoritesMenu::MENU_NAME) {
-				EndPreview();
+				HidePreview();
 				Slow(false);
 				ours = false;
 				stale = true;
@@ -961,13 +1036,6 @@ namespace
 		const bool  full = std::exchange(nextFull, false);
 		ours = menu && !full && Settings::Get().favWheel && viewReady && viewReady() && ui && ui->IsShowingMenus();
 		if (ours) {
-			// The game draws the item preview only for a menu marked as drawing for itself, as its item menus are.
-			if (Settings::Get().favModel) {
-				menu->menuFlags.set(RE::UI_MENU_FLAGS::kCustomRendering);
-				// Above the other menus while it is up, so nothing is drawn over the model.
-				logger::info("3D preview: menu depth was {}", static_cast<int>(menu->depthPriority));
-				menu->depthPriority = 11;  // the depth working 3D preview menus use
-			}
 			// Left unpaused so the world can carry on slowly. At 0% the game stays paused, as normal.
 			if (Settings::Get().favSpeed > 0) {
 				menu->menuFlags.reset(RE::UI_MENU_FLAGS::kPausesGame);
@@ -1015,9 +1083,6 @@ namespace
 		{
 			if (!ours) {
 				original(a_menu);
-			} else if (showing3D) {
-				// Drawn under our page, which leaves the middle of the wheel clear.
-				DrawPreview();
 			}
 		}
 		static inline REL::Relocation<decltype(Thunk)> original;
@@ -1048,6 +1113,7 @@ namespace favourites
 			logger::warn("The favourites menu was not found. The game's own list is used.");
 			return;
 		}
+		ui->Register(PreviewMenu::NAME, PreviewMenu::Create);
 		makeMenu = found->second.create;
 		found->second.create = MakeMenu;
 
@@ -1066,6 +1132,7 @@ namespace favourites
 
 	void Reset()
 	{
+		HidePreview();
 		EndPreview();
 		Slow(false);
 		iconsSent = false;

@@ -8,10 +8,9 @@
 namespace
 {
 	constexpr UINT kBox = 600;        // the square measured in the middle of the screen, in pixels
-	constexpr int  kMeasures = 8;     // how many times in a session
+	constexpr int  kLogged = 12;      // how many measurements go to the log in a session
 
-	int  measured = 0;
-	bool useBackbuffer = false;  // set if the model only lands when the screen itself is bound
+	int logged = 0;
 
 	struct Target
 	{
@@ -105,12 +104,12 @@ namespace
 
 namespace draw3d
 {
-	void Model(RE::Inventory3DManager* a_preview, bool a_measure)
+	int Model(RE::Inventory3DManager* a_preview, bool a_measure)
 	{
-		auto* renderer = RE::BSGraphics::Renderer::GetSingleton();
+		auto* renderer = a_measure ? RE::BSGraphics::Renderer::GetSingleton() : nullptr;
 		if (!renderer) {
 			a_preview->Render();
-			return;
+			return -1;
 		}
 		auto& data = renderer->GetRuntimeData();
 		auto* device = reinterpret_cast<ID3D11Device*>(data.forwarder);
@@ -118,50 +117,41 @@ namespace draw3d
 		auto* screen = reinterpret_cast<ID3D11RenderTargetView*>(data.renderWindows[0].renderView);
 		if (!device || !context || !screen) {
 			a_preview->Render();
-			return;
+			return -1;
 		}
 
-		a_measure = a_measure && measured < kMeasures;
-		// Measure both ways: as the game left things, then with the screen bound.
-		const bool bind = a_measure && measured % 2 == 1 ? true : useBackbuffer;
+		const Target front(screen);
+		const auto   before = Read(device, context, front);
 
-		ID3D11RenderTargetView* bound = nullptr;
-		ID3D11DepthStencilView* depth = nullptr;
-		context->OMGetRenderTargets(1, &bound, &depth);
-		if (bind) {
-			context->OMSetRenderTargets(1, &screen, nullptr);
+		// Counts what the graphics card is asked to do during the call, wherever it is aimed.
+		D3D11_QUERY_DESC desc{};
+		desc.Query = D3D11_QUERY_PIPELINE_STATISTICS;
+		ID3D11Query* query = nullptr;
+		if (FAILED(device->CreateQuery(&desc, &query))) {
+			query = nullptr;
 		}
-
-		if (!a_measure) {
-			a_preview->Render();
-		} else {
-			const Target front(screen);
-			const Target held(bound);
-			const bool   same = front.texture && front.texture == held.texture;
-			const auto   frontBefore = Read(device, context, front);
-			const auto   heldBefore = Read(device, context, held);
-			a_preview->Render();
-			const int onScreen = Changed(frontBefore, Read(device, context, front));
-			const int onHeld = Changed(heldBefore, Read(device, context, held));
-			logger::info("3D draw: screen {}x{} format {} samples {}; bound {}x{} format {} (same as screen: {}); screen bound by us: {}; "
-						 "pixels changed on screen {}, in bound target {}",
-				front.desc.Width, front.desc.Height, static_cast<int>(front.desc.Format), front.desc.SampleDesc.Count,
-				held.desc.Width, held.desc.Height, static_cast<int>(held.desc.Format), same, bind, onScreen, onHeld);
-			if (bind && onScreen > 0 && !useBackbuffer) {
-				useBackbuffer = true;
-				logger::info("3D draw: keeping the screen bound for the model");
+		if (query) {
+			context->Begin(query);
+		}
+		a_preview->Render();
+		D3D11_QUERY_DATA_PIPELINE_STATISTICS stats{};
+		bool counted = false;
+		if (query) {
+			context->End(query);
+			HRESULT result = S_FALSE;
+			for (int i = 0; i < 100000 && result == S_FALSE; ++i) {
+				result = context->GetData(query, &stats, sizeof(stats), 0);
 			}
-			++measured;
+			counted = result == S_OK;
+			query->Release();
 		}
+		const int changed = Changed(before, Read(device, context, front));
 
-		if (bind) {
-			context->OMSetRenderTargets(1, &bound, depth);
+		if (logged < kLogged) {
+			++logged;
+			logger::info("3D draw: pixels changed on screen {}; counted {}, triangles sent {}, triangles kept {}, pixels shaded {}",
+				changed, counted, stats.IAPrimitives, stats.CPrimitives, stats.PSInvocations);
 		}
-		if (bound) {
-			bound->Release();
-		}
-		if (depth) {
-			depth->Release();
-		}
+		return changed;
 	}
 }

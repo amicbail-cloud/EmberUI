@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.11
+## Status: 0.1.12
+
+0.1.12: the model is now drawn from a small menu of its own, and the large icon stays in the middle until the
+game is seen to draw a model. In 0.1.11 the draw call changed no pixels. Not yet tried in game.
 
 0.1.11: another attempt at the 3D model, which did not show in 0.1.10, with drawing checks written to the log.
 Not yet tried in game.

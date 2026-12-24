@@ -2,7 +2,7 @@
 
 namespace draw3d
 {
-	// Draws the game's item preview, and for the first few things shown writes to the log
-	// which render target the model's pixels landed in.
-	void Model(RE::Inventory3DManager* a_preview, bool a_measure);
+	// Draws the game's item preview. When asked to measure, it writes to the log what the draw call
+	// did and returns how many pixels changed in the middle of the screen; otherwise returns -1.
+	int Model(RE::Inventory3DManager* a_preview, bool a_measure);
 }
