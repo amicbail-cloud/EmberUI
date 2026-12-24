@@ -147,6 +147,7 @@ namespace
 
 	std::map<std::pair<const RE::BGSQuestObjective*, std::uint32_t>, State> seen;
 	std::set<const RE::TESQuest*>                                           finished;
+	std::set<const RE::TESQuest*>                                           started;  // had a live or finished objective
 	bool                                                                    primed = false;
 }
 
@@ -176,7 +177,7 @@ namespace quests
 		return false;
 	}
 
-	std::vector<std::string> Changes(RE::PlayerCharacter* a_player)
+	std::vector<std::string> Changes(RE::PlayerCharacter* a_player, bool a_startedOnly)
 	{
 		const auto                     steps = Shown(a_player);
 		std::vector<RE::TESQuest*>     changed;
@@ -202,6 +203,10 @@ namespace quests
 				}
 			}
 			seen[{ step.objective, step.instance }] = step.state;
+			// Failing a quest nobody was given (say, by killing its giver) leaves only failed objectives.
+			if (step.state == State::kDisplayed || Done(step.state)) {
+				started.insert(quest);
+			}
 			if (quest->IsCompleted() && finished.insert(quest).second) {
 				mark(quest);
 			}
@@ -216,6 +221,9 @@ namespace quests
 			const std::string name = game::Clean(quest->GetName());
 			if (name.empty()) {
 				continue;  // hidden bookkeeping quests have no name
+			}
+			if (a_startedOnly && !started.contains(quest)) {
+				continue;
 			}
 			std::vector<std::string> list;
 			bool                     failed = false, open = false;
@@ -245,6 +253,7 @@ namespace quests
 	{
 		seen.clear();
 		finished.clear();
+		started.clear();
 		primed = false;
 	}
 }

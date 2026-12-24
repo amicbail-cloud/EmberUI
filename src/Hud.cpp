@@ -17,7 +17,7 @@ namespace
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
-	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout;
+	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout, lastStealth;
 
 	std::atomic_bool            drawing = false;
 	std::vector<std::string>    held;  // quest notices posted while the HUD was covered
@@ -140,6 +140,7 @@ namespace
 			lastCompass.clear();
 			lastPrompt.clear();
 			lastTarget.clear();
+			lastStealth.clear();
 			lastShow.clear();
 			lastEquipment.clear();
 			lastLocks.clear();
@@ -148,8 +149,8 @@ namespace
 		}
 
 		SendIfChanged(lastShow,
-			std::format(R"("compass":{{"details":{},"quest":{},"feet":{}}},"fx":{{"style":{},"weapons":{},"bars":{}}},"modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{}}},"calm":{})",
-				json::Bool(settings.compassDetails), json::Bool(settings.compassQuest), json::Bool(settings.units == 1), settings.fxStyle, settings.fxWeapons, settings.fxBars, settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.calmDelay),
+			std::format(R"("compass":{{"details":{},"quest":{},"feet":{}}},"fx":{{"style":{},"weapons":{},"bars":{}}},"modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{},"sneak":{}}},"calm":{})",
+				json::Bool(settings.compassDetails), json::Bool(settings.compassQuest), json::Bool(settings.units == 1), settings.fxStyle, settings.fxWeapons, settings.fxBars, settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.sneak, settings.calmDelay),
 			body);
 		std::string layout;
 		for (const auto& place : settings.places) {
@@ -159,6 +160,7 @@ namespace
 		SendIfChanged(lastCompass, game::Compass(player), body);
 		SendIfChanged(lastPrompt, game::Prompt(player), body);
 		SendIfChanged(lastTarget, game::Target(player), body);
+		SendIfChanged(lastStealth, vanilla::Sneak(player->IsSneaking()), body);
 
 		// The slower-moving parts are read five times a second.
 		static int slow = 0;
@@ -168,7 +170,7 @@ namespace
 			SendIfChanged(lastEquipment, game::Equipment(player), body);
 			SendIfChanged(lastLocks, game::Locks(player, vanilla::Penalties()), body);
 			// Watched even when the panel is off, so switching it on does not replay old news.
-			const auto moved = quests::Changes(player);
+			const auto moved = quests::Changes(player, settings.questStarted != 0);
 			if (settings.questStyle == 0 && settings.notifications != Settings::kOff) {
 				held.insert(held.end(), moved.begin(), moved.end());
 			}

@@ -98,7 +98,17 @@
       }
     },
     {
-      "type": "empty"
+      "id": "iEnemyLevel:Main",
+      "type": "enum",
+      "text": "Enemy level",
+      "help": "Shown: the enemy health bar has the enemy's level beside the name. Hidden: name and health only.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Hidden",
+          "Shown"
+        ]
+      }
     },
     {
       "type": "header",
@@ -304,7 +314,19 @@
       }
     },
     {
-      "type": "empty"
+      "id": "iSneakShow:Main",
+      "type": "enum",
+      "text": "Sneak eye",
+      "help": "Dynamic: shows when you start sneaking and while anyone is noticing you. Always on: stays while you sneak. Always off: the game's own comes back.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Same as everything",
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
+      }
     }
   ],
   "pages": [
@@ -410,7 +432,17 @@
           }
         },
         {
-          "type": "empty"
+          "id": "iQuestStarted:Main",
+          "type": "enum",
+          "text": "Quests not started",
+          "help": "Hidden: no panel for a quest you never started, such as one that fails because you killed someone. Shown: every quest change gets a panel.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Shown",
+              "Hidden"
+            ]
+          }
         }
       ]
     },

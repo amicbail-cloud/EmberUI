@@ -1,5 +1,8 @@
 #include "Vanilla.h"
 
+#include "Game.h"
+#include "Json.h"
+
 namespace
 {
 	struct Element
@@ -24,6 +27,7 @@ namespace
 		{ "_root.HUDMovieBaseInstance.RolloverButton_tf", &Settings::prompt, true },
 		{ "_root.HUDMovieBaseInstance.ActivateButton_tf", &Settings::prompt, true },
 		{ "_root.HUDMovieBaseInstance.EnemyHealth_mc", &Settings::enemy },
+		{ "_root.HUDMovieBaseInstance.StealthMeterInstance", &Settings::sneak },
 		{ "_root.HUDMovieBaseInstance.MessagesBlock", &Settings::notifications, true },
 		{ "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance", &Settings::notifications, true },
 		{ "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance.LevelMeterBaseInstance", &Settings::level },
@@ -133,6 +137,26 @@ namespace vanilla
 			}
 		}
 		return result;
+	}
+
+	std::string Sneak(bool a_sneaking)
+	{
+		auto*      ui = RE::UI::GetSingleton();
+		const auto hud = ui ? ui->GetMenu<RE::HUDMenu>() : nullptr;
+		if (!a_sneaking || !hud || !hud->uiMovie) {
+			return R"("stealth":null)";
+		}
+		// The eye has 120 frames: 1 is "invisible", 100 is "visible".
+		RE::GFxValue frame, word;
+		double       level = 0.0;
+		if (hud->uiMovie->GetVariable(&frame, "_root.HUDMovieBaseInstance.StealthMeterInstance.SneakAnimInstance._currentframe") && frame.IsNumber()) {
+			level = frame.GetNumber() <= 1.0 ? 0.0 : std::min(frame.GetNumber(), 100.0);
+		}
+		std::string name;
+		if (hud->uiMovie->GetVariable(&word, "_root.HUDMovieBaseInstance.StealthMeterInstance.SneakTextHolder.SneakTextClip.SneakTextInstance.text")) {
+			name = game::Clean(Text(word));
+		}
+		return std::format(R"("stealth":{{"sneaking":true,"level":{:.0f},"word":{}}})", level, json::Str(name));
 	}
 
 	void Listen(Message a_message, Notice a_notice, Blink a_lowMagicka)

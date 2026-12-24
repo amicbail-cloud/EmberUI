@@ -10,6 +10,10 @@ namespace vanilla
 	// The share (0 to 1) of the health, magicka and stamina bars that the game's HUD shows as held back by Survival Mode.
 	std::array<float, 3> Penalties();
 
+	// "stealth":{..} while the player is sneaking, otherwise "stealth":null. Read from the game's own sneak meter,
+	// so it says what the game would, in the game's language.
+	std::string Sneak(bool a_sneaking);
+
 	// Calls back with each corner message and each quest, skill or discovery notice the game posts.
 	using Message = void (*)(const std::string& a_text);
 	using Notice = void (*)(const std::string& a_text, const std::string& a_status, int a_type, const std::vector<std::string>& a_objectives);

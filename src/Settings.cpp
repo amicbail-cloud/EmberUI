@@ -63,7 +63,7 @@ namespace
 
 		set("iAll", Settings::kOn);
 		for (const auto* part : { "Health", "Magicka", "Stamina", "Level", "CarryGold", "Clock", "Location", "Compass",
-				 "Crosshair", "Equipment", "Prompt", "Enemy", "Notifications" }) {
+				 "Crosshair", "Equipment", "Prompt", "Enemy", "Notifications", "Sneak" }) {
 			set("i"s + part + "Show", 0);
 		}
 		set("iCalmDelay", a_defaults.calmDelay);
@@ -71,6 +71,8 @@ namespace
 		set("iFxWeapons", a_defaults.fxWeapons);
 		set("iFxBars", 0);
 		set("iQuestStyle", a_defaults.questStyle);
+		set("iQuestStarted", a_defaults.questStarted);
+		set("iEnemyLevel", a_defaults.enemyLevel);
 		set("iCompassDetails", a_defaults.compassDetails);
 		set("iCompassHeight", a_defaults.compassHeight);
 		set("iCompassQuest", a_defaults.compassQuest);
@@ -134,8 +136,11 @@ void Settings::Load()
 	prompt = mode("iPromptShow");
 	enemy = mode("iEnemyShow");
 	notifications = mode("iNotificationsShow");
+	sneak = mode("iSneakShow");
 	calmDelay = std::clamp(value("iCalmDelay", 5), 1, 15);
 	questStyle = std::clamp(value("iQuestStyle", 0), 0, 1);
+	questStarted = std::clamp(value("iQuestStarted", 1), 0, 1);
+	enemyLevel = std::clamp(value("iEnemyLevel", 1), 0, 1);
 	compassDetails = std::clamp(value("iCompassDetails", 1), 0, 1);
 	compassHeight = std::clamp(value("iCompassHeight", 1), 0, 1);
 	compassQuest = std::clamp(value("iCompassQuest", 1), 0, 1);

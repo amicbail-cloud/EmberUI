@@ -25,7 +25,10 @@ struct Settings
 	int prompt{ kOn };
 	int enemy{ kOn };
 	int notifications{ kOn };
+	int sneak{ kOn };
 	int questStyle{ 0 };         // quest progress: 0 detailed panel, 1 simple notice
+	int questStarted{ 1 };       // 1: no panel for quests you never started
+	int enemyLevel{ 1 };         // level beside the enemy health bar
 	int compassDetails{ 1 };     // name and distance of the marker you face
 	int compassHeight{ 1 };      // arrow for targets well above or below
 	int compassQuest{ 1 };       // objectives when you face a quest marker

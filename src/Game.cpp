@@ -495,7 +495,8 @@ namespace game
 			return R"("target":null)";
 		}
 		const auto [hp, maximum] = Attribute(actor.get(), RE::ActorValue::kHealth);
+		const auto level = Settings::Get().enemyLevel ? std::to_string(actor->GetLevel()) : std::string("null");
 		return std::format(R"("target":{{"name":{},"level":{},"pct":{:.3f}}})",
-			json::Str(actor->GetDisplayFullName()), actor->GetLevel(), std::clamp(hp / maximum, 0.0f, 1.0f));
+			json::Str(actor->GetDisplayFullName()), level, std::clamp(hp / maximum, 0.0f, 1.0f));
 	}
 }

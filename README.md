@@ -2,11 +2,14 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.5
+## Status: 0.1.6
 
+0.1.6 hides the quest panel for quests never started (a switch, on by default), adds a switch for the enemy level and
+makes weapon, spell and ammo names white under their effects. It also adds EmberUI's own sneak eye in place of the
+game's. Not yet tried in game.
 0.1.5 adds a detailed quest progress panel, compass names, distances, height arrows, objectives and
 undiscovered marker options, changes what Dynamic does for weapons and the clock, and adds elemental effects on weapon, spell and ammo names and on the bars when you are hit, with MCM
-switches (default: realistic, dynamic). Not yet compiled or tried in game.
+switches (default: realistic, dynamic).
 Sun and chaos effects are recognised by their English names; in other languages they use another effect.
 0.1.3 fixes MCM choices being ignored (Always on, Always off and positions). A new Show everything switch
 sets all parts at once and starts on Always on. Not yet tried in game.
