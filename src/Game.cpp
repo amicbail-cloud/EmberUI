@@ -1,5 +1,8 @@
 #include "Game.h"
+#include "Effects.h"
 #include "Json.h"
+#include "Quests.h"
+#include "Settings.h"
 
 #include <Windows.h>
 
@@ -73,6 +76,14 @@ namespace
 		}
 	}
 
+	// The look for an arrow or bolt that explodes with an enchantment (the elemental kinds).
+	const char* AmmoLook(RE::TESAmmo* a_ammo)
+	{
+		const auto* projectile = a_ammo->GetRuntimeData().data.projectile;
+		const auto* explosion = projectile ? projectile->data.explosionType : nullptr;
+		return explosion && explosion->formEnchanting ? fx::Of(explosion->formEnchanting) : "";
+	}
+
 	// One hand's contents, or an empty string for an empty hand.
 	std::string Hand(RE::PlayerCharacter* a_player, bool a_left)
 	{
@@ -86,8 +97,11 @@ namespace
 		std::string name = form->GetName();
 		std::string sub;
 		std::string charge = "null";
+		const char* look = "";
+		bool        poisoned = false;
 
 		if (auto* spell = form->As<RE::SpellItem>()) {
+			look = fx::Of(spell);
 			const auto school = spell->GetAssociatedSkill();
 			if (school == RE::ActorValue::kDestruction) {
 				icon = "flame";
@@ -100,10 +114,15 @@ namespace
 			sub = cost > 0 ? std::format("{} magicka", cost) : "";
 		} else if (auto* weapon = form->As<RE::TESObjectWEAP>()) {
 			icon = WeaponIcon(weapon);
+			if (weapon->formEnchanting) {
+				look = fx::Of(weapon->formEnchanting);
+			}
 			if (auto* entry = a_player->GetEquippedEntryData(a_left)) {
 				name = entry->GetDisplayName();
+				poisoned = entry->IsPoisoned();
 				if (const auto* enchantment = entry->GetEnchantment()) {
 					sub = enchantment->GetName();
+					look = fx::Of(enchantment);
 					float maximum = static_cast<float>(weapon->amountofEnchantment);
 					if (entry->extraLists) {
 						for (auto* list : *entry->extraLists) {
@@ -122,12 +141,21 @@ namespace
 			}
 		} else if (form->Is(RE::FormType::Armor)) {
 			icon = "shield";
+			if (auto* entry = a_player->GetEquippedEntryData(a_left)) {
+				name = entry->GetDisplayName();
+				if (const auto* enchantment = entry->GetEnchantment()) {
+					look = fx::Of(enchantment);
+				}
+			}
 		} else if (form->Is(RE::FormType::Light)) {
 			icon = "torch";
+			look = "fire";
+		} else if (auto* scroll = form->As<RE::ScrollItem>()) {
+			look = fx::Of(scroll);
 		}
 
-		return std::format(R"({{"hand":"{}","n":{},"s":{},"i":"{}","c":"{}","charge":{}}})",
-			label, json::Str(game::Clean(name)), json::Str(game::Clean(sub)), icon, colour, charge);
+		return std::format(R"({{"hand":"{}","n":{},"s":{},"i":"{}","c":"{}","charge":{},"fx":"{}","poisoned":{}}})",
+			label, json::Str(game::Clean(name)), json::Str(game::Clean(sub)), icon, colour, charge, look, json::Bool(poisoned));
 	}
 
 	std::string ActivateKey()
@@ -215,14 +243,14 @@ namespace game
 		}
 
 		std::string ammo = "null";
-		if (const auto* arrows = a_player->GetCurrentAmmo(); arrows && weapon && (weapon->IsBow() || weapon->IsCrossbow())) {
+		if (auto* arrows = a_player->GetCurrentAmmo(); arrows && weapon && (weapon->IsBow() || weapon->IsCrossbow())) {
 			std::int32_t count = 0;
 			for (const auto& [object, amount] : a_player->GetInventoryCounts()) {
 				if (object == arrows) {
 					count = amount;
 				}
 			}
-			ammo = std::format(R"({{"n":{},"count":{}}})", json::Str(arrows->GetName()), count);
+			ammo = std::format(R"({{"n":{},"count":{},"fx":"{}"}})", json::Str(arrows->GetName()), count, AmmoLook(arrows));
 		}
 
 		std::string shout = "null";
@@ -335,31 +363,50 @@ namespace game
 			markers += a_marker;
 		};
 
+		const auto& settings = Settings::Get();
+		const auto  metres = [](float a_units) { return std::lround(a_units / kUnitsPerMetre); };
+		// Above or below by more than about three floors (9 metres).
+		const auto height = [&](const RE::NiPoint3& a_to) {
+			const float rise = a_to.z - origin.z;
+			return !settings.compassHeight || std::abs(rise) <= 9.0f * kUnitsPerMetre ? 0 : rise > 0.0f ? 1 : -1;
+		};
+
 		// Discovered and nearby map locations.
 		for (const auto& handle : a_player->GetPlayerRuntimeData().currentMapMarkers) {
 			const auto ref = handle.get();
-			if (!ref || !SameSpace(a_player, ref.get()) || Flat(origin, ref->GetPosition()) > 25000.0f) {
+			if (!ref || ref->IsDisabled() || !SameSpace(a_player, ref.get()) || Flat(origin, ref->GetPosition()) > 25000.0f) {
 				continue;
 			}
 			const auto* extra = ref->extraList.GetByType<RE::ExtraMapMarker>();
-			if (!extra || !extra->mapData || !extra->mapData->flags.all(RE::MapMarkerData::Flag::kVisible)) {
+			if (!extra || !extra->mapData) {
 				continue;
 			}
-			const auto type = extra->mapData->type.get();
-			const bool town = type == RE::MARKER_TYPE::kCity || type == RE::MARKER_TYPE::kTown || type == RE::MARKER_TYPE::kSettlement;
-			add(std::format(R"({{"t":"{}","b":{},"disc":{}}})", town ? "town" : "cave",
-				std::lround(Relative(origin, ref->GetPosition(), heading)),
-				json::Bool(extra->mapData->flags.all(RE::MapMarkerData::Flag::kCanTravelTo))));
+			const bool found = extra->mapData->flags.all(RE::MapMarkerData::Flag::kCanTravelTo);
+			// Undiscovered: not on your map at all. Places you have heard of but not visited are on it.
+			const bool unknown = !found && !extra->mapData->flags.all(RE::MapMarkerData::Flag::kVisible);
+			if (unknown && settings.undiscovered == 2) {
+				continue;
+			}
+			const auto  type = extra->mapData->type.get();
+			const bool  town = type == RE::MARKER_TYPE::kCity || type == RE::MARKER_TYPE::kTown || type == RE::MARKER_TYPE::kSettlement;
+			const char* full = unknown ? "Undiscovered" : extra->mapData->locationName.GetFullName();
+			add(std::format(R"({{"t":"{}","b":{},"disc":{},"n":{},"dist":{},"dz":{}}})",
+				unknown && settings.undiscovered == 0 ? "unknown" : town ? "town" : "cave",
+				std::lround(Relative(origin, ref->GetPosition(), heading)), json::Bool(found),
+				json::Str(full ? Clean(full) : ""), metres(Flat(origin, ref->GetPosition())), height(ref->GetPosition())));
 		}
 
 		// Targets of tracked quests. The nearest one carries the label.
 		struct Quest
 		{
-			float       bearing;
-			float       distance;
-			std::string name;
+			float         bearing;
+			float         distance;
+			int           height;
+			std::string   name;
+			std::string   target;
+			RE::TESQuest* quest;
 		};
-		std::vector<Quest> quests;
+		std::vector<Quest> tracked;
 		for (const auto& instance : a_player->GetPlayerRuntimeData().objectives) {
 			auto* objective = instance.Objective;
 			if (!objective || instance.InstanceState != RE::QUEST_OBJECTIVE_STATE::kDisplayed) {
@@ -380,14 +427,19 @@ namespace game
 				if (!ref || !SameSpace(a_player, ref.get())) {
 					continue;
 				}
-				quests.push_back({ Relative(origin, ref->GetPosition(), heading), Flat(origin, ref->GetPosition()), quest->GetName() });
+				// A door on the way there is not the thing you are looking for, so leave it unnamed.
+				const auto* base = ref->GetBaseObject();
+				const char* called = base && !base->Is(RE::FormType::Door) ? ref->GetDisplayFullName() : "";
+				tracked.push_back({ Relative(origin, ref->GetPosition(), heading), Flat(origin, ref->GetPosition()), height(ref->GetPosition()),
+					quest->GetName(), called ? Clean(called) : "", quest });
 			}
 		}
-		std::ranges::sort(quests, {}, &Quest::distance);
-		for (std::size_t i = 0; i < quests.size() && i < 8; ++i) {
-			add(std::format(R"({{"t":"quest","b":{},"dist":{},"label":{},"active":{}}})",
-				std::lround(quests[i].bearing), std::lround(quests[i].distance / kUnitsPerMetre),
-				json::Str(quests[i].name), json::Bool(i == 0)));
+		std::ranges::sort(tracked, {}, &Quest::distance);
+		for (std::size_t i = 0; i < tracked.size() && i < 8; ++i) {
+			const auto& found = tracked[i];
+			add(std::format(R"({{"t":"quest","b":{},"dist":{},"label":{},"active":{},"n":{},"dz":{},"obj":[{}]}})",
+				std::lround(found.bearing), metres(found.distance), json::Str(found.name), json::Bool(i == 0),
+				json::Str(found.target), found.height, settings.compassQuest ? quests::Current(a_player, found.quest) : ""));
 		}
 
 		// Enemies in combat with you.

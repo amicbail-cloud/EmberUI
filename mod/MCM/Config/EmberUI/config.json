@@ -41,9 +41,60 @@
       "id": "bReset:Main",
       "type": "toggle",
       "text": "Reset to defaults",
-      "help": "Turn on, then close the menu: everything goes back to Always on, in its starting position. The switch turns itself off again.",
+      "help": "Turn on, then close the menu: everything goes back to Always on, in its starting position, with realistic, dynamic effects. The switch turns itself off again.",
       "valueOptions": {
         "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "empty"
+    },
+    {
+      "type": "header",
+      "text": "Elemental effects"
+    },
+    {
+      "type": "header",
+      "text": ""
+    },
+    {
+      "id": "iFxStyle:Main",
+      "type": "enum",
+      "text": "Effect style",
+      "help": "Realistic effect: fire, frost, shock, poison and other magic show on weapon, spell and ammo names, and on your bars when you are hit. No effect: plain text and bars.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "No effect",
+          "Realistic effect"
+        ]
+      }
+    },
+    {
+      "id": "iFxWeapons:Main",
+      "type": "enum",
+      "text": "Weapon and spell effects",
+      "help": "Dynamic: plays for a few seconds when you equip or change weapons or spells, then plain text. Uses the seconds set above.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always on",
+          "Always off"
+        ]
+      }
+    },
+    {
+      "id": "iFxBars:Main",
+      "type": "enum",
+      "text": "Status bar effects",
+      "help": "Dynamic: the health, magicka or stamina bar reacts for a moment when something magical hits it. Always off: bars never change.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Dynamic",
+          "Always off"
+        ]
       }
     },
     {
@@ -136,7 +187,7 @@
       "id": "iClockShow:Main",
       "type": "enum",
       "text": "Clock, date and moon",
-      "help": "Dynamic: shows when you arrive somewhere and as each game hour passes. Always on: stays visible. Always off: hidden.",
+      "help": "Dynamic: shows when you arrive somewhere. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
         "sourceType": "ModSettingInt",
         "options": [
@@ -196,7 +247,7 @@
       "id": "iEquipmentShow:Main",
       "type": "enum",
       "text": "Weapons, spells and shout",
-      "help": "Dynamic: shows with a weapon or spell out, in combat or when you change what you hold. Always on: stays visible. Always off: hidden.",
+      "help": "Dynamic: shows for a few seconds when you equip or swap, and when your shout is used and ready again. Always on: stays visible. Always off: hidden.",
       "valueOptions": {
         "sourceType": "ModSettingInt",
         "options": [
@@ -257,6 +308,112 @@
     }
   ],
   "pages": [
+    {
+      "pageDisplayName": "Compass and quests",
+      "content": [
+        {
+          "type": "header",
+          "text": "Compass"
+        },
+        {
+          "type": "header",
+          "text": ""
+        },
+        {
+          "id": "iCompassDetails:Main",
+          "type": "enum",
+          "text": "Marker name and distance",
+          "help": "Face a compass marker to see the name of the place or person and how far away it is.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iUnits:Main",
+          "type": "enum",
+          "text": "Distance in",
+          "help": "Units for compass distances.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Metres",
+              "Feet"
+            ]
+          }
+        },
+        {
+          "id": "iCompassHeight:Main",
+          "type": "enum",
+          "text": "Height arrows",
+          "help": "An arrow on a marker when the target is more than about three floors above or below you.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iCompassQuest:Main",
+          "type": "enum",
+          "text": "Objectives on facing",
+          "help": "Face a quest marker to see that quest's current objectives.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iUndiscovered:Main",
+          "type": "enum",
+          "text": "Undiscovered places",
+          "help": "How places you have not found show on the compass. Places you know about but have not visited always show.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Question marks",
+              "Shown",
+              "Hidden"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Quests"
+        },
+        {
+          "type": "header",
+          "text": ""
+        },
+        {
+          "id": "iQuestStyle:Main",
+          "type": "enum",
+          "text": "Quest progress",
+          "help": "Detailed: a panel slides in with the journal entry and your steps so far. Simple: the short notice. The notifications switch turns both off.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Detailed",
+              "Simple"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        }
+      ]
+    },
     {
       "pageDisplayName": "Layout",
       "content": [

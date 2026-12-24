@@ -67,6 +67,15 @@ namespace
 			set("i"s + part + "Show", 0);
 		}
 		set("iCalmDelay", a_defaults.calmDelay);
+		set("iFxStyle", a_defaults.fxStyle);
+		set("iFxWeapons", a_defaults.fxWeapons);
+		set("iFxBars", 0);
+		set("iQuestStyle", a_defaults.questStyle);
+		set("iCompassDetails", a_defaults.compassDetails);
+		set("iCompassHeight", a_defaults.compassHeight);
+		set("iCompassQuest", a_defaults.compassQuest);
+		set("iUnits", a_defaults.units);
+		set("iUndiscovered", a_defaults.undiscovered);
 		for (const auto& place : a_defaults.places) {
 			set("i"s + place.name + "Zone", place.zone);
 			set("i"s + place.name + "Order", place.order);
@@ -126,6 +135,15 @@ void Settings::Load()
 	enemy = mode("iEnemyShow");
 	notifications = mode("iNotificationsShow");
 	calmDelay = std::clamp(value("iCalmDelay", 5), 1, 15);
+	questStyle = std::clamp(value("iQuestStyle", 0), 0, 1);
+	compassDetails = std::clamp(value("iCompassDetails", 1), 0, 1);
+	compassHeight = std::clamp(value("iCompassHeight", 1), 0, 1);
+	compassQuest = std::clamp(value("iCompassQuest", 1), 0, 1);
+	units = std::clamp(value("iUnits", 0), 0, 1);
+	undiscovered = std::clamp(value("iUndiscovered", 0), 0, 2);
+	fxStyle = std::clamp(value("iFxStyle", 1), 0, 1);
+	fxWeapons = std::clamp(value("iFxWeapons", kDynamic), 0, 2);
+	fxBars = value("iFxBars", 0) == 0 ? kDynamic : kOff;  // the menu offers Dynamic and Always off
 
 	// The member initialisers hold the defaults, so read them from a fresh copy.
 	const Settings fresh;

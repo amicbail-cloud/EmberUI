@@ -25,6 +25,15 @@ struct Settings
 	int prompt{ kOn };
 	int enemy{ kOn };
 	int notifications{ kOn };
+	int questStyle{ 0 };         // quest progress: 0 detailed panel, 1 simple notice
+	int compassDetails{ 1 };     // name and distance of the marker you face
+	int compassHeight{ 1 };      // arrow for targets well above or below
+	int compassQuest{ 1 };       // objectives when you face a quest marker
+	int units{ 0 };              // 0 metres, 1 feet
+	int undiscovered{ 0 };       // 0 question marks, 1 shown, 2 hidden
+	int fxStyle{ 1 };            // elemental effects: 0 none, 1 realistic
+	int fxWeapons{ kDynamic };   // on weapon, spell and ammo names
+	int fxBars{ kDynamic };      // on the bars when something hits you: kDynamic or kOff
 	int calmDelay{ 5 };  // seconds a Dynamic part stays after it last mattered
 
 	// Where each movable part sits. Zones: 0 top left, 1 top centre, 2 top right, 3 left centre,

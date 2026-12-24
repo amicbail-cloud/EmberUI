@@ -1,8 +1,10 @@
 #include "Hud.h"
 
+#include "Effects.h"
 #include "Game.h"
 #include "Json.h"
 #include "PrismaUI_API.h"
+#include "Quests.h"
 #include "Settings.h"
 #include "Vanilla.h"
 
@@ -96,6 +98,11 @@ namespace
 		if (Settings::Get().notifications == Settings::kOff) {
 			return;
 		}
+		// With detailed quest progress the panel says this, so the short flash is left out.
+		if (auto* player = RE::PlayerCharacter::GetSingleton(); Settings::Get().questStyle == 0 && player &&
+			(!a_objectives.empty() || quests::IsName(player, game::Clean(a_text)))) {
+			return;
+		}
 		if (const auto text = game::Clean(a_text); !text.empty()) {
 			Post(std::format(R"("notify":{{"text":{},"sub":{},"head":true}})", json::Str(text), json::Str(game::Clean(a_status))));
 		}
@@ -141,8 +148,8 @@ namespace
 		}
 
 		SendIfChanged(lastShow,
-			std::format(R"("modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{}}},"calm":{})",
-				settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.calmDelay),
+			std::format(R"("compass":{{"details":{},"quest":{},"feet":{}}},"fx":{{"style":{},"weapons":{},"bars":{}}},"modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{}}},"calm":{})",
+				json::Bool(settings.compassDetails), json::Bool(settings.compassQuest), json::Bool(settings.units == 1), settings.fxStyle, settings.fxWeapons, settings.fxBars, settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.calmDelay),
 			body);
 		std::string layout;
 		for (const auto& place : settings.places) {
@@ -160,6 +167,11 @@ namespace
 			SendIfChanged(lastPlace, game::Place(player), body);
 			SendIfChanged(lastEquipment, game::Equipment(player), body);
 			SendIfChanged(lastLocks, game::Locks(player, vanilla::Penalties()), body);
+			// Watched even when the panel is off, so switching it on does not replay old news.
+			const auto moved = quests::Changes(player);
+			if (settings.questStyle == 0 && settings.notifications != Settings::kOff) {
+				held.insert(held.end(), moved.begin(), moved.end());
+			}
 		}
 		SendIfChanged(lastVitals, game::Vitals(player), body);
 
@@ -188,8 +200,46 @@ namespace
 		}
 	};
 
+	// Something magical and harmful has just landed on the player: the bars it hurts react.
+	void Struck(RE::FormID a_effect, bool a_own)
+	{
+		const auto* effect = RE::TESForm::LookupByID<RE::EffectSetting>(a_effect);
+		const auto& settings = Settings::Get();
+		if (!effect || !drawing || settings.fxStyle == 0 || settings.fxBars == Settings::kOff) {
+			return;
+		}
+		if (!effect->IsHostile() && (a_own || !effect->IsDetrimental())) {
+			return;
+		}
+		const std::string look = fx::Of(effect);
+		const auto        hurts = [&](RE::ActorValue a_value) {
+			return effect->data.primaryAV == a_value || effect->data.secondaryAV == a_value;
+		};
+		const bool magicka = look == "shock" || look == "drainmp" || hurts(RE::ActorValue::kMagicka);
+		const bool stamina = look == "frost" || look == "drainsp" || hurts(RE::ActorValue::kStamina);
+		const bool health = look == "fire" || look == "frost" || look == "shock" || hurts(RE::ActorValue::kHealth) || (!magicka && !stamina);
+
+		std::string bars;
+		for (const auto& [hit, key] : { std::pair{ health, "hp" }, std::pair{ magicka, "mp" }, std::pair{ stamina, "sp" } }) {
+			if (hit) {
+				bars += std::format(R"({}"{}")", bars.empty() ? "" : ",", key);
+			}
+		}
+
+		// Sprays and hazards apply many times a second, and the view only needs to hear now and then.
+		static std::unordered_map<std::string, std::chrono::steady_clock::time_point> last;
+		const auto                                                                    now = std::chrono::steady_clock::now();
+		auto&                                                                         before = last[look + bars];
+		if (now - before < 500ms) {
+			return;
+		}
+		before = now;
+		Send(std::format(R"("react":{{"fx":"{}","bars":[{}]}})", look, bars));
+	}
+
 	class Events :
 		public RE::BSTEventSink<RE::MenuOpenCloseEvent>,
+		public RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
 		public RE::BSTEventSink<RE::LevelIncrease::Event>
 	{
 	public:
@@ -211,6 +261,18 @@ namespace
 					SetShown(false);
 				}
 			});
+			return RE::BSEventNotifyControl::kContinue;
+		}
+
+		RE::BSEventNotifyControl ProcessEvent(const RE::TESMagicEffectApplyEvent* a_event, RE::BSTEventSource<RE::TESMagicEffectApplyEvent>*) override
+		{
+			const auto* player = RE::PlayerCharacter::GetSingleton();
+			if (a_event && player && a_event->target.get() == player) {
+				// Scripts raise this from other threads, so hand it to the game's own.
+				SKSE::GetTaskInterface()->AddTask([effect = a_event->magicEffect, own = a_event->caster.get() == player]() {
+					Struck(effect, own);
+				});
+			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
 
@@ -244,6 +306,9 @@ namespace hud
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(Events::Get());
 		}
+		if (auto* scripts = RE::ScriptEventSourceHolder::GetSingleton()) {
+			scripts->AddEventSink<RE::TESMagicEffectApplyEvent>(Events::Get());
+		}
 		if (auto* source = RE::LevelIncrease::GetEventSource()) {
 			source->AddEventSink(Events::Get());
 		}
@@ -256,5 +321,6 @@ namespace hud
 	{
 		resend = true;
 		held.clear();
+		quests::Reset();
 	}
 }
