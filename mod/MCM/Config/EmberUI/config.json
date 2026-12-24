@@ -8,6 +8,10 @@
       "text": "All parts"
     },
     {
+      "type": "header",
+      "text": "Fading"
+    },
+    {
       "id": "iAll:Main",
       "type": "enum",
       "text": "Show everything",
@@ -22,8 +26,36 @@
       }
     },
     {
+      "id": "iCalmDelay:Main",
+      "type": "slider",
+      "text": "Seconds before Dynamic parts fade",
+      "help": "How long a Dynamic part stays on screen after it last changed or was needed.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "min": 1,
+        "max": 15,
+        "step": 1
+      }
+    },
+    {
+      "id": "bReset:Main",
+      "type": "toggle",
+      "text": "Reset to defaults",
+      "help": "Turn on, then close the menu: everything goes back to Always on, in its starting position. The switch turns itself off again.",
+      "valueOptions": {
+        "sourceType": "ModSettingBool"
+      }
+    },
+    {
+      "type": "empty"
+    },
+    {
       "type": "header",
       "text": "Each part"
+    },
+    {
+      "type": "header",
+      "text": ""
     },
     {
       "id": "iHealthShow:Main",
@@ -221,16 +253,7 @@
       }
     },
     {
-      "id": "iCalmDelay:Main",
-      "type": "slider",
-      "text": "Seconds before Dynamic parts fade",
-      "help": "How long a Dynamic part stays on screen after it last changed or was needed.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "min": 1,
-        "max": 15,
-        "step": 1
-      }
+      "type": "empty"
     }
   ],
   "pages": [
@@ -238,18 +261,18 @@
       "pageDisplayName": "Layout",
       "content": [
         {
-          "type": "text",
-          "text": "Pick a position for each part. Parts sharing a position stack in order, 1 at the top."
+          "type": "header",
+          "text": "Position"
         },
         {
           "type": "header",
-          "text": "Clock, date and moon"
+          "text": "Order (1 is highest)"
         },
         {
           "id": "iClockZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where clock, date and moon sits on screen.",
+          "text": "Clock, date and moon",
+          "help": "Where Clock, date and moon sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -267,8 +290,8 @@
         {
           "id": "iClockOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Clock, date and moon order",
+          "help": "Where Clock, date and moon stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -277,14 +300,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Compass"
-        },
-        {
           "id": "iCompassZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where compass sits on screen.",
+          "text": "Compass",
+          "help": "Where Compass sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -302,8 +321,8 @@
         {
           "id": "iCompassOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Compass order",
+          "help": "Where Compass stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -312,14 +331,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Enemy health"
-        },
-        {
           "id": "iEnemyZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where enemy health sits on screen.",
+          "text": "Enemy health",
+          "help": "Where Enemy health sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -337,8 +352,8 @@
         {
           "id": "iEnemyOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Enemy health order",
+          "help": "Where Enemy health stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -347,14 +362,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Level up banner"
-        },
-        {
           "id": "iBannerZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where level up banner sits on screen.",
+          "text": "Level up banner",
+          "help": "Where Level up banner sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -372,8 +383,8 @@
         {
           "id": "iBannerOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Level up banner order",
+          "help": "Where Level up banner stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -382,14 +393,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Notifications"
-        },
-        {
           "id": "iNotificationsZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where notifications sits on screen.",
+          "text": "Notifications",
+          "help": "Where Notifications sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -407,8 +414,8 @@
         {
           "id": "iNotificationsOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Notifications order",
+          "help": "Where Notifications stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -417,14 +424,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Location"
-        },
-        {
           "id": "iLocationZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where location sits on screen.",
+          "text": "Location",
+          "help": "Where Location sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -442,8 +445,8 @@
         {
           "id": "iLocationOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Location order",
+          "help": "Where Location stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -452,14 +455,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Level and experience"
-        },
-        {
           "id": "iLevelZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where level and experience sits on screen.",
+          "text": "Level and experience",
+          "help": "Where Level and experience sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -477,8 +476,8 @@
         {
           "id": "iLevelOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Level and experience order",
+          "help": "Where Level and experience stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -487,14 +486,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Carry weight and gold"
-        },
-        {
           "id": "iCarryGoldZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where carry weight and gold sits on screen.",
+          "text": "Carry weight and gold",
+          "help": "Where Carry weight and gold sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -512,8 +507,8 @@
         {
           "id": "iCarryGoldOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Carry weight and gold order",
+          "help": "Where Carry weight and gold stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -522,14 +517,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Health, magicka and stamina"
-        },
-        {
           "id": "iBarsZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where health, magicka and stamina sits on screen.",
+          "text": "Health, magicka and stamina",
+          "help": "Where Health, magicka and stamina sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -547,8 +538,8 @@
         {
           "id": "iBarsOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Health, magicka and stamina order",
+          "help": "Where Health, magicka and stamina stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -557,14 +548,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Shout"
-        },
-        {
           "id": "iShoutZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where shout sits on screen.",
+          "text": "Shout",
+          "help": "Where Shout sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -582,8 +569,8 @@
         {
           "id": "iShoutOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Shout order",
+          "help": "Where Shout stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,
@@ -592,14 +579,10 @@
           }
         },
         {
-          "type": "header",
-          "text": "Weapons and spells"
-        },
-        {
           "id": "iEquipmentZone:Main",
           "type": "enum",
-          "text": "Position",
-          "help": "Where weapons and spells sits on screen.",
+          "text": "Weapons and spells",
+          "help": "Where Weapons and spells sits on screen.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -617,8 +600,8 @@
         {
           "id": "iEquipmentOrder:Main",
           "type": "slider",
-          "text": "Order",
-          "help": "Its place among the parts in the same position. 1 is at the top.",
+          "text": "Weapons and spells order",
+          "help": "Where Weapons and spells stacks when parts share a position: 1 is highest.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "min": 1,

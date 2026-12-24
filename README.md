@@ -2,8 +2,9 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.3
+## Status: 0.1.4
 
+0.1.4 fixes the MCM pages showing rows under the wrong headings, and adds Reset to defaults. Not yet tried in game.
 0.1.3 fixes MCM choices being ignored (Always on, Always off and positions). A new Show everything switch
 sets all parts at once and starts on Always on. Not yet tried in game.
 

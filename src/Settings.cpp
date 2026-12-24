@@ -46,6 +46,36 @@ namespace
 			a_values[Clean(line.substr(0, equals))] = std::atoi(line.c_str() + equals + 1);
 		}
 	}
+
+	// Puts every MCM choice back through MCM Helper's own script functions, so its menu and its file agree with us.
+	void ResetMenu(const Settings& a_defaults)
+	{
+		auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+		if (!vm) {
+			logger::warn("Reset to defaults: the script engine is not ready");
+			return;
+		}
+		const auto set = [&](const std::string& a_key, std::int32_t a_value) {
+			auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString((a_key + ":Main").c_str()), std::move(a_value));
+			RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+			vm->DispatchStaticCall("MCM", "SetModSettingInt", args, callback);
+		};
+
+		set("iAll", Settings::kOn);
+		for (const auto* part : { "Health", "Magicka", "Stamina", "Level", "CarryGold", "Clock", "Location", "Compass",
+				 "Crosshair", "Equipment", "Prompt", "Enemy", "Notifications" }) {
+			set("i"s + part + "Show", 0);
+		}
+		set("iCalmDelay", a_defaults.calmDelay);
+		for (const auto& place : a_defaults.places) {
+			set("i"s + place.name + "Zone", place.zone);
+			set("i"s + place.name + "Order", place.order);
+		}
+
+		auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString("bReset:Main"), false);
+		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+		vm->DispatchStaticCall("MCM", "SetModSettingBool", args, callback);
+	}
 }
 
 Settings& Settings::Get()
@@ -69,6 +99,12 @@ void Settings::Load()
 		const auto found = values.find(Clean(a_key));
 		return found == values.end() ? a_default : found->second;
 	};
+	if (value("bReset", 0) != 0) {
+		*this = Settings{};
+		ResetMenu(*this);
+		logger::info("Settings reset to defaults");
+		return;
+	}
 	// A part set to 0 follows the "Show everything" switch; 1 to 3 are its own dynamic, on or off.
 	const int  all = std::clamp(value("iAll", kOn), 0, 2);
 	const auto mode = [&](const char* a_key) {
