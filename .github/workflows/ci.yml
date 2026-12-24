@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: alandtse/CommonLibVR
+          ref: c5424463bba9af0d75cde8640ba7ddd4cacb9e39
+          path: lib/commonlibsse-ng
+          submodules: recursive
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+      - name: Build
+        shell: pwsh
+        run: |
+          xmake f -m release --skyrim_vr=n -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          xmake build -y EmberUI
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem build -Recurse -Filter EmberUI.dll | Select-Object -First 1
+          if (-not $dll) { throw "EmberUI.dll was not built" }
+          New-Item -ItemType Directory -Force -Path dist/mod/SKSE/Plugins, dist/mod/PrismaUI/views/EmberUI, dist/mod/licenses | Out-Null
+          Copy-Item $dll.FullName dist/mod/SKSE/Plugins
+          Copy-Item view/* dist/mod/PrismaUI/views/EmberUI -Recurse
+          Copy-Item mod/* dist/mod -Recurse -Force
+          Copy-Item licenses/*, LICENSE, LICENSE-EXCEPTIONS.md dist/mod/licenses
+          $version = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { 'dev' }
+          Compress-Archive -Path dist/mod/* -DestinationPath "dist/EmberUI-$version.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmberUI
+          path: dist/*.zip
+          if-no-files-found: error
+      - name: Draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist/*.zip).FullName --draft --title "EmberUI $env:GITHUB_REF_NAME" --generate-notes
