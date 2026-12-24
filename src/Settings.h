@@ -29,6 +29,9 @@ struct Settings
 	int quickLoot{ 1 };          // container and body contents beside the crosshair
 	int favWheel{ 1 };           // the favourites wheel in place of the game's list
 	int favSpeed{ 25 };          // game speed percent while the wheel is up; 0 pauses as the game does
+	int favModel{ 1 };           // the 3D model of the highlighted thing in the middle of the wheel
+	int favModelSize{ 100 };     // percent of the inventory's size
+	int favModelHeight{ 0 };     // up or down from the middle
 	int compassEnemies{ 1 };     // enemies on the compass in combat
 	int questStyle{ 0 };         // quest progress: 0 detailed panel, 1 simple notice
 	int questStarted{ 1 };       // 1: no panel for quests you never started

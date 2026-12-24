@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.8
+## Status: 0.1.9
+
+0.1.9: the wheel holds up to 24 favourites on one page, names round the edge, SkyUI's icons (read from your
+install) and a 3D model of the highlighted thing. Not yet tried in game.
 
 0.1.8 adds the favourites wheel. It uses the game's favourites controls (read from its control map), runs the
 world at 25% speed while open (adjustable, 0 pauses), and Y / F opens the game's own list for quick keys and

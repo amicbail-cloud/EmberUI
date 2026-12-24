@@ -73,6 +73,9 @@ namespace
 		set("iQuickLoot", a_defaults.quickLoot);
 		set("iFavouritesWheel", a_defaults.favWheel);
 		set("iFavouritesSpeed", a_defaults.favSpeed);
+		set("iFavouritesModel", a_defaults.favModel);
+		set("iFavouritesModelSize", a_defaults.favModelSize);
+		set("iFavouritesModelHeight", a_defaults.favModelHeight);
 		set("iCompassEnemies", a_defaults.compassEnemies);
 		set("iQuestStyle", a_defaults.questStyle);
 		set("iQuestStarted", a_defaults.questStarted);
@@ -152,6 +155,9 @@ void Settings::Load()
 	compassEnemies = std::clamp(value("iCompassEnemies", 1), 0, 1);
 	favWheel = std::clamp(value("iFavouritesWheel", 1), 0, 1);
 	favSpeed = std::clamp(value("iFavouritesSpeed", 25), 0, 100);
+	favModel = std::clamp(value("iFavouritesModel", 1), 0, 1);
+	favModelSize = std::clamp(value("iFavouritesModelSize", 100), 30, 200);
+	favModelHeight = std::clamp(value("iFavouritesModelHeight", 0), -40, 40);
 	units = std::clamp(value("iUnits", 0), 0, 1);
 	undiscovered = std::clamp(value("iUndiscovered", 0), 0, 2);
 	fxStyle = std::clamp(value("iFxStyle", 1), 0, 1);

@@ -508,6 +508,45 @@
             "step": 5,
             "formatString": "{0}%"
           }
+        },
+        {
+          "id": "iFavouritesModel:Main",
+          "type": "enum",
+          "text": "3D model in the middle",
+          "help": "Show the highlighted item or spell in 3D, as the inventory does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iFavouritesModelSize:Main",
+          "type": "slider",
+          "text": "3D model size",
+          "help": "Bigger or smaller than in the inventory.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 30,
+            "max": 200,
+            "step": 5,
+            "formatString": "{0}%"
+          }
+        },
+        {
+          "id": "iFavouritesModelHeight:Main",
+          "type": "slider",
+          "text": "3D model height",
+          "help": "Move the model up (more) or down (less).",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": -40,
+            "max": 40,
+            "step": 1,
+            "formatString": "{0}"
+          }
         }
       ]
     },

@@ -6,7 +6,8 @@
 
 namespace
 {
-	constexpr std::size_t kPerPage = 12;
+	constexpr std::size_t kPerPage = 24;  // the wheel's limit; any more are in the game's own list
+	constexpr auto        kIconFile = "Interface/skyui/icons_item_psychosteve.swf";  // SkyUI's own, or the player's replacement
 
 	struct Slot
 	{
@@ -16,7 +17,9 @@ namespace
 		std::string         detail;
 		std::string         stats;  // ["DAMAGE",14,45],..
 		std::string         hand;   // "", "R", "L" or "LR": where it is equipped now
-		const char*         icon = "bag";
+		const char*         icon = "bag";  // the view's own line icon, if SkyUI's can't be read
+		std::string         sky;           // SkyUI's name for its icon
+		const char*         tint = "";     // and the colour SkyUI gives it, if any
 		const char*         verb = "hand";  // "hand" for things a hand takes, otherwise what the button does
 		int                 group = 4;
 		int                 key = 0;  // the quick key, 1 to 8, or 0
@@ -36,6 +39,11 @@ namespace
 	std::size_t      selected = 0;
 	RE::FormID       chosen = 0;
 	std::vector<Slot> slots;
+	std::size_t       more = 0;       // favourites past the limit
+	bool              iconsSent = false;
+	bool              showing3D = false;  // we have the game's item preview open
+	RE::FormID        shown3D = 0;
+	bool              hasModel = false;
 	std::string      cached = R"("favourites":null)";
 	float            slowedTo = 0.0f;  // the game speed we set, or 0
 	float            aimX = 0.0f, aimY = 0.0f;
@@ -66,6 +74,154 @@ namespace
 			text += " " + Number(effect->GetMagnitude());
 		}
 		return text;
+	}
+
+	// The same names SkyUI uses, so each thing has the icon it has in the inventory and magic menus.
+	std::string SchoolIcon(RE::MagicItem* a_item, const char*& a_tint)
+	{
+		const auto* effect = a_item ? a_item->GetCostliestEffectItem() : nullptr;
+		const auto* base = effect ? effect->baseEffect : nullptr;
+		if (!base) {
+			return "default_effect";
+		}
+		switch (base->data.resistVariable) {
+		case RE::ActorValue::kResistFire:
+			a_tint = "#c73636";
+			return "magic_fire";
+		case RE::ActorValue::kResistFrost:
+			a_tint = "#1ffbff";
+			return "magic_frost";
+		case RE::ActorValue::kResistShock:
+			a_tint = "#eaab00";
+			return "magic_shock";
+		default:
+			break;
+		}
+		switch (base->GetMagickSkill()) {
+		case RE::ActorValue::kDestruction:
+			return "default_destruction";
+		case RE::ActorValue::kRestoration:
+			return "default_restoration";
+		case RE::ActorValue::kAlteration:
+			return "default_alteration";
+		case RE::ActorValue::kConjuration:
+			return "default_conjuration";
+		case RE::ActorValue::kIllusion:
+			return "default_illusion";
+		default:
+			return "default_effect";
+		}
+	}
+
+	std::string PotionIcon(RE::AlchemyItem* a_potion, const char*& a_tint)
+	{
+		if (a_potion->IsFood()) {
+			return "default_food";
+		}
+		if (a_potion->IsPoison()) {
+			a_tint = "#ad00b3";
+			return "potion_poison";
+		}
+		const auto* effect = a_potion->GetCostliestEffectItem();
+		const auto* base = effect ? effect->baseEffect : nullptr;
+		switch (base ? base->data.primaryAV : RE::ActorValue::kNone) {
+		case RE::ActorValue::kHealth:
+			a_tint = "#db2e73";
+			return "potion_health";
+		case RE::ActorValue::kStamina:
+			a_tint = "#51db2e";
+			return "potion_stam";
+		case RE::ActorValue::kMagicka:
+			a_tint = "#2e9fdb";
+			return "potion_magic";
+		case RE::ActorValue::kResistFire:
+			a_tint = "#c73636";
+			return "potion_fire";
+		case RE::ActorValue::kResistFrost:
+			a_tint = "#1ffbff";
+			return "potion_frost";
+		case RE::ActorValue::kResistShock:
+			a_tint = "#eaab00";
+			return "potion_shock";
+		default:
+			return "default_potion";
+		}
+	}
+
+	std::string ArmourIcon(RE::TESObjectARMO* a_armour)
+	{
+		const std::string kind = a_armour->IsLightArmor() ? "lightarmor" : a_armour->IsHeavyArmor() ? "armor" : "clothing";
+		if (a_armour->IsShield()) {
+			return kind + "_shield";
+		}
+		using Part = RE::BGSBipedObjectForm::BipedObjectSlot;
+		const auto parts = a_armour->GetSlotMask().underlying();
+		const auto covers = [&](Part a_part) { return (parts & static_cast<std::uint32_t>(a_part)) != 0; };
+		if (covers(Part::kBody)) return kind + "_body";
+		if (covers(Part::kHead) || covers(Part::kHair)) return kind + "_head";
+		if (covers(Part::kHands)) return kind + "_hands";
+		if (covers(Part::kForearms)) return kind + "_forearms";
+		if (covers(Part::kFeet)) return kind + "_feet";
+		if (covers(Part::kCalves)) return kind + "_calves";
+		if (covers(Part::kAmulet)) return "armor_amulet";
+		if (covers(Part::kRing)) return "armor_ring";
+		if (covers(Part::kCirclet)) return "armor_circlet";
+		return "default_armor";
+	}
+
+	std::string ObjectIcon(RE::TESBoundObject* a_object, const char*& a_tint)
+	{
+		if (auto* weapon = a_object->As<RE::TESObjectWEAP>()) {
+			switch (weapon->GetWeaponType()) {
+			case RE::WEAPON_TYPE::kOneHandSword:
+				return "weapon_sword";
+			case RE::WEAPON_TYPE::kOneHandDagger:
+				return "weapon_dagger";
+			case RE::WEAPON_TYPE::kOneHandAxe:
+				return "weapon_waraxe";
+			case RE::WEAPON_TYPE::kOneHandMace:
+				return "weapon_mace";
+			case RE::WEAPON_TYPE::kTwoHandSword:
+				return "weapon_greatsword";
+			case RE::WEAPON_TYPE::kTwoHandAxe:
+				return weapon->HasKeywordString("WeapTypeWarhammer") ? "weapon_hammer" : "weapon_battleaxe";
+			case RE::WEAPON_TYPE::kBow:
+				return "weapon_bow";
+			case RE::WEAPON_TYPE::kCrossbow:
+				return "weapon_crossbow";
+			case RE::WEAPON_TYPE::kStaff:
+				return "weapon_staff";
+			default:
+				return "default_weapon";
+			}
+		}
+		if (auto* armour = a_object->As<RE::TESObjectARMO>()) {
+			return ArmourIcon(armour);
+		}
+		if (auto* ammo = a_object->As<RE::TESAmmo>()) {
+			return ammo->IsBolt() ? "weapon_bolt" : "weapon_arrow";
+		}
+		if (auto* potion = a_object->As<RE::AlchemyItem>()) {
+			return PotionIcon(potion, a_tint);
+		}
+		if (a_object->IsGold()) return "misc_gold";
+		if (a_object->IsLockpick()) return "misc_lockpick";
+		switch (a_object->GetFormType()) {
+		case RE::FormType::Ingredient:
+			return "default_ingredient";
+		case RE::FormType::Scroll:
+			return "default_scroll";
+		case RE::FormType::Book:
+			return "default_book";
+		case RE::FormType::Light:
+			return "misc_torch";
+		case RE::FormType::SoulGem:
+			return "misc_soulgem";
+		case RE::FormType::KeyMaster:
+			return "default_key";
+		default:
+			return "default_misc";
+		}
 	}
 
 	const char* SchoolName(RE::ActorValue a_school)
@@ -143,6 +299,7 @@ namespace
 			const char* name = entry->GetDisplayName();
 			slot.name = game::Clean(name && *name ? name : object->GetName());
 			slot.icon = game::ItemIcon(object);
+			slot.sky = ObjectIcon(object, slot.tint);
 			if (entry->extraLists) {
 				for (auto* list : *entry->extraLists) {
 					if (const auto* hot = list ? list->GetByType<RE::ExtraHotkey>() : nullptr) {
@@ -237,6 +394,7 @@ namespace
 			if (auto* shout = form->As<RE::TESShout>()) {
 				slot.group = 2;
 				slot.icon = "shout";
+				slot.sky = "default_shout";
 				slot.verb = "Equip";
 				slot.hand = power == form ? "ON" : "";
 				std::string words, recovery;
@@ -255,6 +413,7 @@ namespace
 				if (type == RE::MagicSystem::SpellType::kPower || type == RE::MagicSystem::SpellType::kLesserPower) {
 					slot.group = 2;
 					slot.icon = "shout";
+					slot.sky = "default_power";
 					slot.verb = "Equip";
 					slot.hand = power == form ? "ON" : "";
 					slot.detail = type == RE::MagicSystem::SpellType::kPower ? "Power" : "Lesser power";
@@ -264,6 +423,7 @@ namespace
 					const auto school = spell->GetAssociatedSkill();
 					slot.icon = school == RE::ActorValue::kDestruction ? "flame" : school == RE::ActorValue::kRestoration ? "heal" : "gem";
 					slot.detail = SchoolName(school);
+					slot.sky = SchoolIcon(spell, slot.tint);
 					Stat(slot, "MAGICKA", std::to_string(std::lround(spell->CalculateMagickaCost(a_player))));
 				}
 				if (const auto does = Effect(spell); !does.empty()) {
@@ -281,6 +441,13 @@ namespace
 		slots.clear();
 		Items(a_player);
 		Magic(a_player);
+		// Past the limit, the ones with a quick key stay.
+		more = 0;
+		if (slots.size() > kPerPage) {
+			std::ranges::stable_partition(slots, [](const Slot& a_slot) { return a_slot.key != 0; });
+			more = slots.size() - kPerPage;
+			slots.erase(slots.begin() + kPerPage, slots.end());
+		}
 		std::ranges::sort(slots, [](const Slot& a_left, const Slot& a_right) {
 			if (a_left.group != a_right.group) return a_left.group < a_right.group;
 			const int l = a_left.key ? a_left.key : 9, r = a_right.key ? a_right.key : 9;
@@ -487,6 +654,7 @@ namespace
 			}
 			list += std::format(R"({}{{"n":{},"i":"{}","g":"{}","hand":"{}","k":{},"a":{},"d":{},"s":[{}])", list.empty() ? "" : ",",
 				json::Str(slot.name), slot.icon, kGroups[slot.group], slot.hand, slot.key, json::Str(slot.verb), json::Str(slot.detail), slot.stats);
+			list += std::format(R"(,"sk":"{}","tint":"{}")", slot.sky, slot.tint);
 			if (slot.count > 1) {
 				list += std::format(R"(,"c":"x{}")", slot.count);
 			}
@@ -514,8 +682,8 @@ namespace
 			equipped = std::format(R"({{"i":"{}","n":{},"c":{},"cl":"{}"}})", icon, json::Str(name), json::Str(value), label);
 		}
 
-		return std::format(R"("favourites":{{"slots":[{}],"selected":{},"page":{},"pages":{},"pad":{},"keys":[{}],"equipped":{}}})",
-			list, slots.empty() ? 0 : selected - first, selected / kPerPage + 1, (slots.size() + kPerPage - 1) / kPerPage,
+		return std::format(R"("favourites":{{"model":{},"more":{},"slots":[{}],"selected":{},"page":{},"pages":{},"pad":{},"keys":[{}],"equipped":{}}})",
+			json::Bool(hasModel), more, list, slots.empty() ? 0 : selected - first, selected / kPerPage + 1, (slots.size() + kPerPage - 1) / kPerPage,
 			json::Bool(pad), keys, equipped);
 	}
 
@@ -539,6 +707,88 @@ namespace
 				timer->SetGlobalTimeMultiplier(1.0f, true);
 			}
 			slowedTo = 0.0f;
+		}
+	}
+
+	// The game's own item preview, placed in the middle of the wheel. It reads where to draw from these
+	// settings (SkyUI changes the same ones), so they are changed while the wheel is up and then put back.
+	std::vector<std::pair<RE::Setting*, float>> changed;
+
+	RE::Setting* Find(const char* a_name)
+	{
+		auto*        prefs = RE::INIPrefSettingCollection::GetSingleton();
+		auto*        ini = RE::INISettingCollection::GetSingleton();
+		RE::Setting* found = prefs ? prefs->GetSetting(a_name) : nullptr;
+		return found ? found : ini ? ini->GetSetting(a_name) : nullptr;
+	}
+
+	void Change(const char* a_name, float a_value, bool a_multiply = false)
+	{
+		if (auto* setting = Find(a_name)) {
+			changed.emplace_back(setting, setting->data.f);
+			setting->data.f = a_multiply ? setting->data.f * a_value : a_value;
+		}
+	}
+
+	void EndPreview()
+	{
+		if (!showing3D) {
+			return;
+		}
+		if (auto* preview = RE::Inventory3DManager::GetSingleton()) {
+			preview->UnloadInventoryItem();
+			preview->End3D();
+		}
+		for (auto& [setting, value] : changed) {
+			setting->data.f = value;
+		}
+		changed.clear();
+		showing3D = false;
+		shown3D = 0;
+		hasModel = false;
+	}
+
+	void Preview()
+	{
+		auto* preview = RE::Inventory3DManager::GetSingleton();
+		if (!preview || !Settings::Get().favModel || selected >= slots.size()) {
+			return;
+		}
+		if (!showing3D) {
+			const float size = static_cast<float>(Settings::Get().favModelSize) / 100.0f;
+			const float height = static_cast<float>(Settings::Get().favModelHeight);
+			for (const char* wide : { "", "Wide" }) {
+				Change(std::format("fInventory3DItemPosX{}:Interface", wide).c_str(), 0.0f);
+				Change(std::format("fInventory3DItemPosZ{}:Interface", wide).c_str(), height);
+				Change(std::format("fInventory3DItemPosScale{}:Interface", wide).c_str(), size, true);
+			}
+			preview->Begin3D(RE::INTERFACE_LIGHT_SCHEME::kInventory);
+			showing3D = true;
+		}
+		const auto& slot = slots[selected];
+		if (slot.form->GetFormID() == shown3D) {
+			return;
+		}
+		shown3D = slot.form->GetFormID();
+		preview->UnloadInventoryItem();
+
+		// Spells and shouts have a model made for the magic menu.
+		RE::TESBoundObject* object = nullptr;
+		RE::ExtraDataList*  extra = nullptr;
+		if (auto* shout = slot.form->As<RE::TESShout>()) {
+			object = static_cast<RE::BGSMenuDisplayObject*>(shout)->GetMenuDisplayObject();
+		} else if (auto* spell = slot.form->Is(RE::FormType::Spell) ? slot.form->As<RE::SpellItem>() : nullptr) {
+			object = spell->GetMenuDisplayObject();
+		} else {
+			object = slot.form->As<RE::TESBoundObject>();
+			extra = slot.extra;
+		}
+		if (object) {
+			preview->LoadInventoryItem(object, extra);
+		}
+		if (hasModel != (object != nullptr)) {
+			hasModel = object != nullptr;
+			stale = true;
 		}
 	}
 
@@ -632,6 +882,7 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
 			if (a_event && !a_event->opening && a_event->menuName == RE::FavoritesMenu::MENU_NAME) {
+				EndPreview();
 				Slow(false);
 				ours = false;
 				stale = true;
@@ -648,6 +899,34 @@ namespace
 			return RE::BSEventNotifyControl::kContinue;
 		}
 	};
+
+	// SkyUI's icon file, as text, for the view to draw from. Read from the player's own install.
+	std::string IconFile()
+	{
+		RE::BSResourceNiBinaryStream stream(kIconFile);
+		if (!stream.good()) {
+			logger::warn("{} was not found, so the wheel uses its own line icons.", kIconFile);
+			return {};
+		}
+		std::vector<std::uint8_t> bytes;
+		std::uint8_t              next{};
+		// The stream has its own buffer, so a byte at a time is fine for a file this small.
+		while (bytes.size() < 2 * 1024 * 1024 && stream.get(next)) {
+			bytes.push_back(next);
+		}
+		constexpr auto digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+		std::string    out;
+		out.reserve((bytes.size() + 2) / 3 * 4);
+		for (std::size_t i = 0; i < bytes.size(); i += 3) {
+			const std::size_t left = bytes.size() - i;
+			const std::uint32_t three = bytes[i] << 16 | (left > 1 ? bytes[i + 1] << 8 : 0) | (left > 2 ? bytes[i + 2] : 0);
+			out += digits[three >> 18 & 63];
+			out += digits[three >> 12 & 63];
+			out += left > 1 ? digits[three >> 6 & 63] : '=';
+			out += left > 2 ? digits[three & 63] : '=';
+		}
+		return out;
+	}
 
 	// Chooses, as the game makes the menu, whether this time it is the wheel.
 	RE::IMenu* (*makeMenu)() = nullptr;
@@ -690,6 +969,7 @@ namespace
 			original(a_menu, a_interval, a_time);
 			if (ours) {
 				Slow(true);
+				Preview();
 				// The player stops updating if the game is paused, so the wheel is driven from here too.
 				if (frame) {
 					frame();
@@ -705,6 +985,11 @@ namespace
 		{
 			if (!ours) {
 				original(a_menu);
+			} else if (showing3D) {
+				// Drawn under our page, which leaves the middle of the wheel clear.
+				if (auto* preview = RE::Inventory3DManager::GetSingleton()) {
+					preview->Render();
+				}
 			}
 		}
 		static inline REL::Relocation<decltype(Thunk)> original;
@@ -753,7 +1038,9 @@ namespace favourites
 
 	void Reset()
 	{
+		EndPreview();
 		Slow(false);
+		iconsSent = false;
 		ours = false;
 		reopen = false;
 		nextFull = false;
@@ -779,6 +1066,12 @@ namespace favourites
 		if (stale.exchange(false) || now - last >= 150ms) {
 			last = now;
 			cached = Build(a_player);
+		}
+		if (!iconsSent) {
+			iconsSent = true;
+			if (const auto icons = IconFile(); !icons.empty()) {
+				return std::format(R"("skyicons":"{}",{})", icons, cached);
+			}
 		}
 		return cached;
 	}
