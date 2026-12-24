@@ -158,7 +158,7 @@ namespace
 
 	bool Gamepad()
 	{
-		const auto* input = RE::BSInputDeviceManager::GetSingleton();
+		auto* input = RE::BSInputDeviceManager::GetSingleton();
 		return input && input->IsGamepadEnabled();
 	}
 
