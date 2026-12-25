@@ -16,6 +16,7 @@ namespace
 
 	// Instance names read from the game's hudmenu.swf. A HUD replacer can rename these.
 	Element elements[]{
+		{ "_root.HUDMovieBaseInstance.SubtitleTextHolder", &Settings::subtitleMode, true },
 		{ "_root.HUDMovieBaseInstance.Health", &Settings::health },
 		{ "_root.HUDMovieBaseInstance.Magica", &Settings::magicka },
 		{ "_root.HUDMovieBaseInstance.Stamina", &Settings::stamina },

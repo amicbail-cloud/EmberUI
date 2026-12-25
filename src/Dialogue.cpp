@@ -2,18 +2,21 @@
 
 #include "Json.h"
 #include "Settings.h"
+#include "Subtitles.h"
 
 namespace
 {
 	bool (*viewReady)() = nullptr;
 	void (*send)(const std::string&) = nullptr;
 
-	std::string last;  // what the view has; empty when it shows nothing
+	std::string last;    // what the view has; empty when it shows nothing
+	std::string lastAt;  // where the speaker's head was last sent
 
 	void Clear()
 	{
 		if (!last.empty()) {
 			last.clear();
+			lastAt.clear();
 			send(R"("dialogue":null)");
 		}
 	}
@@ -91,6 +94,16 @@ namespace
 			if (next != last) {
 				last = std::move(next);
 				send(last);
+			}
+			// Sent on its own, as the camera moves while the lines stay the same.
+			std::string at = R"("talkat":null)";
+			const auto* topics = RE::MenuTopicManager::GetSingleton();
+			if (topics && Settings::Get().talkPlace == Settings::kAboveSpeaker) {
+				at = R"("talkat":)" + subtitles::Above(topics->speaker.get().get());
+			}
+			if (at != lastAt) {
+				lastAt = std::move(at);
+				send(lastAt);
 			}
 		}
 		static inline REL::Relocation<decltype(Thunk)> original;

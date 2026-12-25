@@ -9,6 +9,7 @@
 #include "PrismaUI_API.h"
 #include "Quests.h"
 #include "Settings.h"
+#include "Subtitles.h"
 #include "Vanilla.h"
 
 namespace
@@ -20,7 +21,7 @@ namespace
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
-	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout, lastStealth, lastLoot, lastWheel;
+	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastLayout, lastStealth, lastLoot, lastWheel, lastSubtitle, lastType;
 
 	std::atomic_bool            drawing = false;
 	std::vector<std::string>    held;  // quest notices posted while the HUD was covered
@@ -154,6 +155,8 @@ namespace
 			lastLocks.clear();
 			lastLayout.clear();
 			lastWheel.clear();
+			lastSubtitle.clear();
+			lastType.clear();
 			body = R"("snapshot":true,"survival":false,"settings":{"fantasy":true})";
 		}
 
@@ -161,6 +164,9 @@ namespace
 			std::format(R"("compass":{{"details":{},"quest":{},"feet":{}}},"fx":{{"style":{},"weapons":{},"bars":{}}},"modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{},"sneak":{}}},"calm":{})",
 				json::Bool(settings.compassDetails), json::Bool(settings.compassQuest), json::Bool(settings.units == 1), settings.fxStyle, settings.fxWeapons, settings.fxBars, settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.sneak, settings.calmDelay),
 			body);
+		SendIfChanged(lastType,
+			std::format(R"("type":{{"font":{},"sub":{},"talk":{}}})", settings.font, settings.subtitlePlace, settings.talkPlace), body);
+		SendIfChanged(lastSubtitle, subtitles::Update(settings), body);
 		std::string layout;
 		for (const auto& place : settings.places) {
 			layout += std::format(R"({}"{}":[{},{}])", layout.empty() ? "" : ",", place.key, place.zone, place.order);

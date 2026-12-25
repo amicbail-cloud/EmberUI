@@ -174,6 +174,81 @@
       }
     },
     {
+      "id": "iSubtitles:Main",
+      "type": "enum",
+      "text": "EmberUI subtitles",
+      "help": "On: EmberUI draws all subtitles. Off: the game's own. The game's subtitle options still decide whether they show.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Off",
+          "On"
+        ]
+      }
+    },
+    {
+      "id": "iFont:Main",
+      "type": "enum",
+      "text": "Lettering",
+      "help": "Used for conversation choices and all subtitles.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Standard",
+          "Garamond",
+          "Cinzel",
+          "Almendra (fantasy)",
+          "IM Fell (old book)",
+          "MedievalSharp",
+          "Uncial (Celtic)",
+          "Pirata (gothic)",
+          "Dancing Script (cursive)",
+          "Great Vibes (flowing)",
+          "Caveat (handwritten)"
+        ]
+      }
+    },
+    {
+      "id": "iSubtitlePlace:Main",
+      "type": "enum",
+      "text": "Background subtitles",
+      "help": "Where lines spoken around you appear.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Top left",
+          "Top centre",
+          "Top right",
+          "Left centre",
+          "Right centre",
+          "Bottom left",
+          "Bottom centre",
+          "Bottom right",
+          "Above the speaker"
+        ]
+      }
+    },
+    {
+      "id": "iTalkSubtitlePlace:Main",
+      "type": "enum",
+      "text": "Conversation subtitles",
+      "help": "Where the other person's lines appear while talking. Positions on the same side as the choices can overlap them.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Top left",
+          "Top centre",
+          "Top right",
+          "Left centre",
+          "Right centre",
+          "Bottom left",
+          "Bottom centre",
+          "Bottom right",
+          "Above the speaker"
+        ]
+      }
+    },
+    {
       "type": "empty"
     },
     {

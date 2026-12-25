@@ -79,6 +79,10 @@ namespace
 		set("iDialogue", a_defaults.dialogue);
 		set("iDialogueSide", a_defaults.dialogueSide);
 		set("iDialogueName", a_defaults.dialogueName);
+		set("iSubtitles", a_defaults.subtitles);
+		set("iFont", a_defaults.font);
+		set("iSubtitlePlace", a_defaults.subtitlePlace);
+		set("iTalkSubtitlePlace", a_defaults.talkPlace);
 		set("iCompassEnemies", a_defaults.compassEnemies);
 		set("iQuestStyle", a_defaults.questStyle);
 		set("iQuestStarted", a_defaults.questStarted);
@@ -164,6 +168,11 @@ void Settings::Load()
 	dialogue = std::clamp(value("iDialogue", 1), 0, 1);
 	dialogueSide = std::clamp(value("iDialogueSide", 0), 0, 1);
 	dialogueName = std::clamp(value("iDialogueName", 1), 0, 1);
+	subtitles = std::clamp(value("iSubtitles", 1), 0, 1);
+	subtitleMode = subtitles ? kOn : kOff;
+	font = std::clamp(value("iFont", 0), 0, kFonts - 1);
+	subtitlePlace = std::clamp(value("iSubtitlePlace", 6), 0, kAboveSpeaker);
+	talkPlace = std::clamp(value("iTalkSubtitlePlace", 6), 0, kAboveSpeaker);
 	units = std::clamp(value("iUnits", 0), 0, 1);
 	undiscovered = std::clamp(value("iUndiscovered", 0), 0, 2);
 	fxStyle = std::clamp(value("iFxStyle", 1), 0, 1);

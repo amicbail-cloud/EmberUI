@@ -35,6 +35,11 @@ struct Settings
 	int dialogue{ 1 };           // EmberUI's conversation screen in place of the game's
 	int dialogueSide{ 0 };       // 0 right, 1 left
 	int dialogueName{ 1 };       // the speaker's name above the choices
+	int subtitles{ 1 };          // EmberUI's subtitles in place of the game's
+	int subtitleMode{ kOn };     // the same switch in the form the HUD hiding reads
+	int font{ 0 };               // conversation and subtitle lettering
+	int subtitlePlace{ 6 };      // lines spoken around you: a zone, or above the speaker
+	int talkPlace{ 6 };          // lines in a conversation: a zone, or above the speaker
 	int compassEnemies{ 1 };     // enemies on the compass in combat
 	int questStyle{ 0 };         // quest progress: 0 detailed panel, 1 simple notice
 	int questStarted{ 1 };       // 1: no panel for quests you never started
@@ -47,6 +52,8 @@ struct Settings
 	int fxStyle{ 1 };            // elemental effects: 0 none, 1 realistic
 	int fxWeapons{ kDynamic };   // on weapon, spell and ammo names
 	int fxBars{ kDynamic };      // on the bars when something hits you: kDynamic or kOff
+	static constexpr int kAboveSpeaker = 8;
+	static constexpr int kFonts = 11;
 	int calmDelay{ 5 };  // seconds a Dynamic part stays after it last mattered
 
 	// Where each movable part sits. Zones: 0 top left, 1 top centre, 2 top right, 3 left centre,

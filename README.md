@@ -2,7 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.13
+## Status: 0.1.14
+
+0.1.14: EmberUI draws all subtitles (the game's subtitle options still decide whether they show), with a choice of 11
+letterings for conversations and subtitles, and separate positions for background and conversation lines, including
+above the speaker. Lettering covers Latin characters; others fall back to the standard face. Not yet tried in game.
 
 0.1.13: EmberUI's own dialogue screen, with the choices sliding out from the right or left (MCM). The game's menu
 still takes the input. Without it: the barter tag (the game does not say which choice trades). Not yet tried in game.
