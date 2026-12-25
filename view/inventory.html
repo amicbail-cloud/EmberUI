@@ -258,7 +258,7 @@ document.addEventListener('keydown',function(e){var k=e.key,typing=document.acti
   if(k==='Escape'){e.preventDefault();if(viewing){viewing=false;render()}else if(typing)$('search').blur();else close();return}
   if(k==='F4'||k==='Tab'){e.preventDefault();close();return}
   if(typing){if(k==='Enter')$('search').blur();return}
-  if(faving()){var fk=k.toUpperCase();if(fk==='Q'){close();return}if(fk==='V'){send('towheel:0:0');return}if(fk==='D'){send('setdefault:0:0');return}}
+  if(faving()){var fk=k.toUpperCase();if(fk==='Q'){if(!e.repeat)close();return}if(fk==='V'){send('towheel:0:0');return}if(fk==='D'){send('setdefault:0:0');return}}
   if(k==='ArrowDown'){e.preventDefault();step(1)}else if(k==='ArrowUp'){e.preventDefault();step(-1)}
   else if(k==='ArrowRight'||k==='ArrowLeft'){e.preventDefault();var n=CATS.map(function(c){return c[0]}).indexOf(cat);cat=CATS[(n+(k==='ArrowRight'?1:-1)+CATS.length)%CATS.length][0];render()}
   else{var key=k.toUpperCase();if(key==='Q'&&looting()){swap();return}if(key==='T'&&carrying()){turn();return}if(key==='G'){send('vanilla');return}if(key==='V'){viewing=!viewing;render();return}
