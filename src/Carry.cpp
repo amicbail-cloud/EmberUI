@@ -35,7 +35,7 @@ namespace
 	std::atomic_bool          queued = false;
 	std::atomic_bool          suspended = false;
 
-	int Mode() { return Settings::Get().carryMode; }
+	int CarryMode() { return Settings::Get().carryMode; }
 
 	void Note(Event a_event)
 	{
@@ -66,8 +66,8 @@ namespace
 		const auto* race = a_player->GetRace();
 		return race && !race->GetPlayable();
 	}
-	int Width() { return Mode() == carry::kHardcore ? kPouchWidth : kPackWidth; }
-	int Height() { return Mode() == carry::kHardcore ? kPouchHeight : kPackHeight; }
+	int Width() { return CarryMode() == carry::kHardcore ? kPouchWidth : kPackWidth; }
+	int Height() { return CarryMode() == carry::kHardcore ? kPouchHeight : kPackHeight; }
 
 	rules::Kind KindOf(RE::TESBoundObject* a_object)
 	{
@@ -146,7 +146,7 @@ namespace
 	}
 
 	// In the grid at all: everything not worn in Grid; in Hardcore only the small things, in the pouch.
-	bool InGrid(const Have& a_have) { return Mode() == carry::kGrid || !(rules::IsGear(a_have.kind) || rules::IsArmour(a_have.kind)); }
+	bool InGrid(const Have& a_have) { return CarryMode() == carry::kGrid || !(rules::IsGear(a_have.kind) || rules::IsArmour(a_have.kind)); }
 
 	void Notify(const std::string& a_text) { RE::SendHUDMessage::ShowHUDMessage(a_text.c_str()); }
 
@@ -352,7 +352,7 @@ namespace
 	int Overflow(RE::PlayerCharacter* a_player, const std::vector<Have>& a_haves)
 	{
 		int out = 0;
-		if (Mode() == carry::kHardcore) {
+		if (CarryMode() == carry::kHardcore) {
 			const auto loadout = Assign(a_haves);
 			auto       hands = HandsNow(a_player);
 			for (const auto& [have, cameOff] : loadout.homeless) {
@@ -381,7 +381,7 @@ namespace
 		Drain();
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		auto* ui = RE::UI::GetSingleton();
-		if (suspended || Mode() == carry::kNormal || (player && Changed(player))) {
+		if (suspended || CarryMode() == carry::kNormal || (player && Changed(player))) {
 			arrived.clear();
 			removed.clear();
 			chosen.clear();
@@ -401,7 +401,7 @@ namespace
 			const auto id = have.object->GetFormID();
 			if (!chosen.contains(id) && !(rules::IsGear(have.kind) && (hands.right || hands.left))) removed.erase(id);
 		}
-		if (Mode() == carry::kHardcore) CheckGear(player, haves);
+		if (CarryMode() == carry::kHardcore) CheckGear(player, haves);
 		// Read again: the gear check may have dropped or put on things.
 		CheckGrid(player, Read(player));
 		arrived.clear();
@@ -414,7 +414,7 @@ namespace
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		auto* equip = RE::ActorEquipManager::GetSingleton();
-		if (suspended || Mode() != carry::kHardcore || !player || !equip || Changed(player)) return;
+		if (suspended || CarryMode() != carry::kHardcore || !player || !equip || Changed(player)) return;
 		Drain();
 		const auto haves = Read(player);
 		const auto loadout = Assign(haves);
@@ -439,7 +439,7 @@ namespace
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_event, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
 		{
-			if (a_event && !suspended && Mode() != carry::kNormal && a_event->newContainer == 0x14 && a_event->itemCount > 0) {
+			if (a_event && !suspended && CarryMode() != carry::kNormal && a_event->newContainer == 0x14 && a_event->itemCount > 0) {
 				Note({ a_event->baseObj, a_event->itemCount, false });
 			}
 			return RE::BSEventNotifyControl::kContinue;
@@ -447,7 +447,7 @@ namespace
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* a_event, RE::BSTEventSource<RE::TESEquipEvent>*) override
 		{
-			if (a_event && !suspended && Mode() != carry::kNormal && !a_event->equipped && a_event->actor && a_event->actor->IsPlayerRef()) {
+			if (a_event && !suspended && CarryMode() != carry::kNormal && !a_event->equipped && a_event->actor && a_event->actor->IsPlayerRef()) {
 				auto*       ui = RE::UI::GetSingleton();
 				const bool  byPlayer = ui && (ui->GameIsPaused() || ui->IsMenuOpen(RE::FavoritesMenu::MENU_NAME));
 				Note({ a_event->baseObject, 0, byPlayer });
@@ -457,7 +457,7 @@ namespace
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
-			if (a_event && !a_event->opening && Mode() != carry::kNormal) carry::Check();
+			if (a_event && !a_event->opening && CarryMode() != carry::kNormal) carry::Check();
 			return RE::BSEventNotifyControl::kContinue;
 		}
 
@@ -506,7 +506,7 @@ namespace carry
 
 	std::string Describe(RE::PlayerCharacter* a_player)
 	{
-		const int mode = Mode();
+		const int mode = CarryMode();
 		if (mode == kNormal) return {};
 		Drain();
 		const auto                           haves = Read(a_player);
@@ -552,7 +552,7 @@ namespace carry
 
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count)
 	{
-		if (Mode() == kNormal || Changed(a_player) || !a_object->GetPlayable()) return a_count;
+		if (CarryMode() == kNormal || Changed(a_player) || !a_object->GetPlayable()) return a_count;
 		const auto kind = KindOf(a_object);
 		if (kind == rules::Kind::kNoRoom) return a_count;
 		Drain();
@@ -590,7 +590,7 @@ namespace carry
 
 	bool Place(RE::PlayerCharacter* a_player, std::uint64_t a_key, int a_x, int a_y, bool a_turned)
 	{
-		if (Mode() == kNormal) return false;
+		if (CarryMode() == kNormal) return false;
 		const auto   haves = Read(a_player);
 		rules::Grid  grid(Width(), Height());
 		rules::Kind  kind{};

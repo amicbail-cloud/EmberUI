@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.29
+## Status: 0.1.30
+
+0.1.30: Grid and Hardcore now reach the inventory: the screen, the pickup limit and moving tiles all read the mode as
+Normal before. Not yet tried in game.
 
 0.1.29: the inventory page reports to the log what it drew, to find why Grid shows no change in game.
 
