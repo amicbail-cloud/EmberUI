@@ -577,7 +577,11 @@ namespace
 		a_book->Read(a_player);  // marks it read, and teaches what a skill book teaches
 		Close();
 		reading = true;
-		RE::BookMenu::OpenBookMenu(text, a_row.extra, nullptr, a_book, RE::NiPoint3{}, RE::NiMatrix3{}, 1.0f, true);
+		// The game's own "open this book", which the library declares but does not provide.
+		using OpenBook = void(const RE::BSString&, const RE::ExtraDataList*, RE::TESObjectREFR*, RE::TESObjectBOOK*,
+			const RE::NiPoint3&, const RE::NiMatrix3&, float, bool);
+		static REL::Relocation<OpenBook*> openBook{ RELOCATION_ID(50122, 51053) };
+		openBook(text, a_row.extra, nullptr, a_book, RE::NiPoint3{}, RE::NiMatrix3{}, 1.0f, true);
 	}
 
 	void Act(const std::string& a_command)

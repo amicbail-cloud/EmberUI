@@ -712,7 +712,7 @@ function ctx(c){
 window.hudUpdate=function(json){
  var m=JSON.parse(json);
  if(m.settings&&'fantasy' in m.settings)$('stage').classList.toggle('fx',m.settings.fantasy);
- if(m.settings&&m.settings.lootScale){lootScale=m.settings.lootScale;if(lootData)loot(lootData)}
+ if(m.lootScale){lootScale=m.lootScale/100;if(lootData)loot(lootData)}
  Object.keys(m).forEach(function(k){if(m[k]!==undefined)S[k]=m[k]});
  if(m.snapshot||['heading','markers'].some(function(k){return k in m}))compass();
  if(m.snapshot)goldWas=null;

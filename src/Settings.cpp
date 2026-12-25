@@ -71,6 +71,7 @@ namespace
 		set("iFxWeapons", a_defaults.fxWeapons);
 		set("iFxBars", 0);
 		set("iQuickLoot", a_defaults.quickLoot);
+		set("iLootScale", a_defaults.lootScale);
 		set("iInventory", a_defaults.inventory);
 		set("iInventorySlots", a_defaults.inventorySlots);
 		set("iCarryMode", a_defaults.carryMode);
@@ -171,6 +172,7 @@ void Settings::Load()
 	sneak = mode("iSneakShow");
 	calmDelay = std::clamp(value("iCalmDelay", 5), 1, 15);
 	quickLoot = std::clamp(value("iQuickLoot", 1), 0, 1);
+	lootScale = std::clamp(value("iLootScale", 100), 60, 180);
 	questStyle = std::clamp(value("iQuestStyle", 0), 0, 1);
 	questStarted = std::clamp(value("iQuestStarted", 1), 0, 1);
 	enemyLevel = std::clamp(value("iEnemyLevel", 1), 0, 1);

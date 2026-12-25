@@ -32,6 +32,7 @@ struct Settings
 	int containerMenu{ 1 };      // and for looting and followers; stealing stays with the game
 	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
 	int quickLoot{ 1 };          // container and body contents beside the crosshair
+	int lootScale{ 100 };        // and its size, percent
 	int favWheel{ 1 };           // the favourites wheel in place of the game's list
 	int favView{ 0 };            // favourites open as: 0 wheel, 1 list
 	int favSpeed{ 25 };          // game speed percent while the wheel is up; 0 pauses as the game does

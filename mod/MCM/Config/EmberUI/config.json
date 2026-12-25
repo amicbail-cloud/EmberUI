@@ -5,494 +5,501 @@
   "content": [
     {
       "type": "header",
-      "text": "All parts"
+      "text": "EmberUI"
     },
     {
-      "type": "header",
-      "text": "Fading"
-    },
-    {
-      "id": "iAll:Main",
-      "type": "enum",
-      "text": "Show everything",
-      "help": "Sets every part that is on 'Same as everything' below. Dynamic: parts appear when they matter. Always off: EmberUI's parts are hidden, and the game's own prompt and notifications come back.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iCalmDelay:Main",
-      "type": "slider",
-      "text": "Seconds before Dynamic parts fade",
-      "help": "How long a Dynamic part stays on screen after it last changed or was needed.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "min": 1,
-        "max": 15,
-        "step": 1
-      }
-    },
-    {
-      "id": "bReset:Main",
-      "type": "toggle",
-      "text": "Reset to defaults",
-      "help": "Turn on, then close the menu: everything goes back to Always on, in its starting position, with realistic, dynamic effects. The switch turns itself off again.",
-      "valueOptions": {
-        "sourceType": "ModSettingBool"
-      }
-    },
-    {
-      "type": "empty"
-    },
-    {
-      "type": "header",
-      "text": "Elemental effects"
-    },
-    {
-      "type": "header",
-      "text": ""
-    },
-    {
-      "id": "iFxStyle:Main",
-      "type": "enum",
-      "text": "Effect style",
-      "help": "Realistic effect: fire, frost, shock, poison and other magic show on weapon, spell and ammo names, and on your bars when you are hit. No effect: plain text and bars.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "No effect",
-          "Realistic effect"
-        ]
-      }
-    },
-    {
-      "id": "iFxWeapons:Main",
-      "type": "enum",
-      "text": "Weapon and spell effects",
-      "help": "Dynamic: plays for a few seconds when you equip or change weapons or spells, then plain text. Uses the seconds set above.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iFxBars:Main",
-      "type": "enum",
-      "text": "Status bar effects",
-      "help": "Dynamic: the health, magicka or stamina bar reacts for a moment when something magical hits it. Always off: bars never change.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Dynamic",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iEnemyLevel:Main",
-      "type": "enum",
-      "text": "Enemy level",
-      "help": "Shown: the enemy health bar has the enemy's level beside the name. Hidden: name and health only.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Hidden",
-          "Shown"
-        ]
-      }
-    },
-    {
-      "id": "iQuickLoot:Main",
-      "type": "enum",
-      "text": "Quick loot",
-      "help": "On: looking at a container or body lists its contents beside the crosshair, with take, take all and search. Off: the game's own prompt only. Hidden during combat.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Off",
-          "On"
-        ]
-      }
-    },
-    {
-      "type": "empty"
-    },
-    {
-      "type": "header",
-      "text": "Dialogue"
-    },
-    {
-      "type": "header",
-      "text": ""
-    },
-    {
-      "id": "iDialogue:Main",
-      "type": "enum",
-      "text": "EmberUI dialogue",
-      "help": "On: conversations use EmberUI's choices and subtitles. Off: the game's own screen.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Off",
-          "On"
-        ]
-      }
-    },
-    {
-      "id": "iDialogueSide:Main",
-      "type": "enum",
-      "text": "Choices on",
-      "help": "Which side of the screen the choices slide out from.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Right",
-          "Left"
-        ]
-      }
-    },
-    {
-      "id": "iDialogueName:Main",
-      "type": "enum",
-      "text": "Speaker's name",
-      "help": "Show who is speaking above the choices and the subtitle.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Off",
-          "On"
-        ]
-      }
-    },
-    {
-      "id": "iSubtitles:Main",
-      "type": "enum",
-      "text": "EmberUI subtitles",
-      "help": "On: EmberUI draws all subtitles. Off: the game's own. The game's subtitle options still decide whether they show.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Off",
-          "On"
-        ]
-      }
-    },
-    {
-      "id": "iFont:Main",
-      "type": "enum",
-      "text": "Lettering",
-      "help": "Used for conversation choices and all subtitles.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Standard",
-          "Garamond",
-          "Cinzel",
-          "Almendra (fantasy)",
-          "IM Fell (old book)",
-          "MedievalSharp",
-          "Uncial (Celtic)",
-          "Pirata (gothic)",
-          "Dancing Script (cursive)",
-          "Great Vibes (flowing)",
-          "Caveat (handwritten)"
-        ]
-      }
-    },
-    {
-      "id": "iSubtitleSize:Main",
-      "type": "slider",
-      "text": "Subtitle and dialogue size",
-      "help": "Size of subtitles and the conversation choices, as a percentage.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "min": 50,
-        "max": 200,
-        "step": 5
-      }
-    },
-    {
-      "id": "iSubtitlePlace:Main",
-      "type": "enum",
-      "text": "Background subtitles",
-      "help": "Where lines spoken around you appear.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Top left",
-          "Top centre",
-          "Top right",
-          "Left centre",
-          "Right centre",
-          "Bottom left",
-          "Bottom centre",
-          "Bottom right",
-          "Above the speaker"
-        ]
-      }
-    },
-    {
-      "id": "iTalkSubtitlePlace:Main",
-      "type": "enum",
-      "text": "Conversation subtitles",
-      "help": "Where the other person's lines appear while talking. Positions on the same side as the choices can overlap them.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Top left",
-          "Top centre",
-          "Top right",
-          "Left centre",
-          "Right centre",
-          "Bottom left",
-          "Bottom centre",
-          "Bottom right",
-          "Above the speaker"
-        ]
-      }
-    },
-    {
-      "type": "empty"
-    },
-    {
-      "type": "header",
-      "text": "Each part"
-    },
-    {
-      "type": "header",
-      "text": ""
-    },
-    {
-      "id": "iHealthShow:Main",
-      "type": "enum",
-      "text": "Health bar",
-      "help": "Dynamic: shows when you are hurt, in combat or when health changes. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iMagickaShow:Main",
-      "type": "enum",
-      "text": "Magicka bar",
-      "help": "Dynamic: shows when magicka is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iStaminaShow:Main",
-      "type": "enum",
-      "text": "Stamina bar",
-      "help": "Dynamic: shows when stamina is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iLevelShow:Main",
-      "type": "enum",
-      "text": "Level and experience",
-      "help": "Dynamic: shows when you gain experience or level up. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iCarryGoldShow:Main",
-      "type": "enum",
-      "text": "Carry weight and gold",
-      "help": "Dynamic: shows when either changes, and while you are over-encumbered. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iClockShow:Main",
-      "type": "enum",
-      "text": "Clock, date and moon",
-      "help": "Dynamic: shows when you arrive somewhere. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iLocationShow:Main",
-      "type": "enum",
-      "text": "Location",
-      "help": "Dynamic: shows when you arrive somewhere new. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iCompassShow:Main",
-      "type": "enum",
-      "text": "Compass",
-      "help": "Dynamic: shows in combat and when a marker appears or goes. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iCrosshairShow:Main",
-      "type": "enum",
-      "text": "Crosshair",
-      "help": "Dynamic: shows in combat, with a weapon out and at things you can use. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iEquipmentShow:Main",
-      "type": "enum",
-      "text": "Weapons, spells and shout",
-      "help": "Dynamic: shows for a few seconds when you equip or swap, and when your shout is used and ready again. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iPromptShow:Main",
-      "type": "enum",
-      "text": "Activation prompt and theft warning",
-      "help": "Dynamic: shows only when there is something to use, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iEnemyShow:Main",
-      "type": "enum",
-      "text": "Enemy health",
-      "help": "Dynamic: shows only when there is an enemy to show, the same as Always on. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iNotificationsShow:Main",
-      "type": "enum",
-      "text": "Notifications",
-      "help": "Dynamic: shows only when a message arrives, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iSneakShow:Main",
-      "type": "enum",
-      "text": "Sneak eye",
-      "help": "Dynamic: shows when you start sneaking and while anyone is noticing you. Always on: stays while you sneak. Always off: the game's own comes back.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
+      "type": "text",
+      "text": "Choose a section in the list."
     }
   ],
   "pages": [
     {
-      "pageDisplayName": "Compass and quests",
+      "pageDisplayName": "General",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "All parts"
+        },
+        {
+          "id": "iAll:Main",
+          "type": "enum",
+          "text": "Show everything",
+          "help": "Sets every part that is on 'Same as everything' below. Dynamic: parts appear when they matter. Always off: EmberUI's parts are hidden, and the game's own prompt and notifications come back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Fading"
+        },
+        {
+          "id": "iCalmDelay:Main",
+          "type": "slider",
+          "text": "Seconds before Dynamic parts fade",
+          "help": "How long a Dynamic part stays on screen after it last changed or was needed.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 15,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Defaults"
+        },
+        {
+          "id": "bReset:Main",
+          "type": "toggle",
+          "text": "Reset to defaults",
+          "help": "Turn on, then close the menu: everything goes back to Always on, in its starting position, with realistic, dynamic effects. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "HUD parts",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Each part"
+        },
+        {
+          "id": "iHealthShow:Main",
+          "type": "enum",
+          "text": "Health bar",
+          "help": "Dynamic: shows when you are hurt, in combat or when health changes. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iMagickaShow:Main",
+          "type": "enum",
+          "text": "Magicka bar",
+          "help": "Dynamic: shows when magicka is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iStaminaShow:Main",
+          "type": "enum",
+          "text": "Stamina bar",
+          "help": "Dynamic: shows when stamina is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iLevelShow:Main",
+          "type": "enum",
+          "text": "Level and experience",
+          "help": "Dynamic: shows when you gain experience or level up. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCarryGoldShow:Main",
+          "type": "enum",
+          "text": "Carry weight and gold",
+          "help": "Dynamic: shows when either changes, and while you are over-encumbered. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iClockShow:Main",
+          "type": "enum",
+          "text": "Clock, date and moon",
+          "help": "Dynamic: shows when you arrive somewhere. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iLocationShow:Main",
+          "type": "enum",
+          "text": "Location",
+          "help": "Dynamic: shows when you arrive somewhere new. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompassShow:Main",
+          "type": "enum",
+          "text": "Compass",
+          "help": "Dynamic: shows in combat and when a marker appears or goes. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCrosshairShow:Main",
+          "type": "enum",
+          "text": "Crosshair",
+          "help": "Dynamic: shows in combat, with a weapon out and at things you can use. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iEquipmentShow:Main",
+          "type": "enum",
+          "text": "Weapons, spells and shout",
+          "help": "Dynamic: shows for a few seconds when you equip or swap, and when your shout is used and ready again. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iPromptShow:Main",
+          "type": "enum",
+          "text": "Activation prompt and theft warning",
+          "help": "Dynamic: shows only when there is something to use, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iEnemyShow:Main",
+          "type": "enum",
+          "text": "Enemy health",
+          "help": "Dynamic: shows only when there is an enemy to show, the same as Always on. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iNotificationsShow:Main",
+          "type": "enum",
+          "text": "Notifications",
+          "help": "Dynamic: shows only when a message arrives, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iSneakShow:Main",
+          "type": "enum",
+          "text": "Sneak eye",
+          "help": "Dynamic: shows when you start sneaking and while anyone is noticing you. Always on: stays while you sneak. Always off: the game's own comes back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Enemies"
+        },
+        {
+          "id": "iEnemyLevel:Main",
+          "type": "enum",
+          "text": "Enemy level",
+          "help": "Shown: the enemy health bar has the enemy's level beside the name. Hidden: name and health only.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Hidden",
+              "Shown"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Effects",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Elemental effects"
+        },
+        {
+          "id": "iFxStyle:Main",
+          "type": "enum",
+          "text": "Effect style",
+          "help": "Realistic effect: fire, frost, shock, poison and other magic show on weapon, spell and ammo names, and on your bars when you are hit. No effect: plain text and bars.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "No effect",
+              "Realistic effect"
+            ]
+          }
+        },
+        {
+          "id": "iFxWeapons:Main",
+          "type": "enum",
+          "text": "Weapon and spell effects",
+          "help": "Dynamic: plays for a few seconds when you equip or change weapons or spells, then plain text. Uses the seconds set above.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iFxBars:Main",
+          "type": "enum",
+          "text": "Status bar effects",
+          "help": "Dynamic: the health, magicka or stamina bar reacts for a moment when something magical hits it. Always off: bars never change.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Dynamic",
+              "Always off"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Dialogue",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Conversations"
+        },
+        {
+          "id": "iDialogue:Main",
+          "type": "enum",
+          "text": "EmberUI dialogue",
+          "help": "On: conversations use EmberUI's choices and subtitles. Off: the game's own screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iDialogueSide:Main",
+          "type": "enum",
+          "text": "Choices on",
+          "help": "Which side of the screen the choices slide out from.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Right",
+              "Left"
+            ]
+          }
+        },
+        {
+          "id": "iDialogueName:Main",
+          "type": "enum",
+          "text": "Speaker's name",
+          "help": "Show who is speaking above the choices and the subtitle.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Subtitles"
+        },
+        {
+          "id": "iSubtitles:Main",
+          "type": "enum",
+          "text": "EmberUI subtitles",
+          "help": "On: EmberUI draws all subtitles. Off: the game's own. The game's subtitle options still decide whether they show.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iFont:Main",
+          "type": "enum",
+          "text": "Lettering",
+          "help": "Used for conversation choices and all subtitles.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Standard",
+              "Garamond",
+              "Cinzel",
+              "Almendra (fantasy)",
+              "IM Fell (old book)",
+              "MedievalSharp",
+              "Uncial (Celtic)",
+              "Pirata (gothic)",
+              "Dancing Script (cursive)",
+              "Great Vibes (flowing)",
+              "Caveat (handwritten)"
+            ]
+          }
+        },
+        {
+          "id": "iSubtitleSize:Main",
+          "type": "slider",
+          "text": "Subtitle and dialogue size",
+          "help": "Size of subtitles and the conversation choices, as a percentage.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 50,
+            "max": 200,
+            "step": 5
+          }
+        },
+        {
+          "id": "iSubtitlePlace:Main",
+          "type": "enum",
+          "text": "Background subtitles",
+          "help": "Where lines spoken around you appear.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right",
+              "Above the speaker"
+            ]
+          }
+        },
+        {
+          "id": "iTalkSubtitlePlace:Main",
+          "type": "enum",
+          "text": "Conversation subtitles",
+          "help": "Where the other person's lines appear while talking. Positions on the same side as the choices can overlap them.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right",
+              "Above the speaker"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Compass",
+      "cursorFillMode": "topToBottom",
       "content": [
         {
           "type": "header",
           "text": "Compass"
-        },
-        {
-          "type": "header",
-          "text": ""
         },
         {
           "id": "iCompassDetails:Main",
@@ -572,14 +579,16 @@
               "Shown"
             ]
           }
-        },
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Quests",
+      "cursorFillMode": "topToBottom",
+      "content": [
         {
           "type": "header",
           "text": "Quests"
-        },
-        {
-          "type": "header",
-          "text": ""
         },
         {
           "id": "iQuestStyle:Main",
@@ -610,15 +619,48 @@
       ]
     },
     {
-      "pageDisplayName": "Inventory",
+      "pageDisplayName": "Quick loot",
+      "cursorFillMode": "topToBottom",
       "content": [
         {
           "type": "header",
-          "text": "Inventory"
+          "text": "Quick loot"
         },
         {
+          "id": "iQuickLoot:Main",
+          "type": "enum",
+          "text": "Quick loot",
+          "help": "On: looking at a container or body lists its contents beside the crosshair, with take, take all and search. Off: the game's own prompt only. Hidden during combat.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iLootScale:Main",
+          "type": "slider",
+          "text": "Quick loot size",
+          "help": "How big the quick loot panel beside the crosshair is drawn.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 60,
+            "max": 180,
+            "step": 5,
+            "formatString": "{0}%"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Inventory",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
           "type": "header",
-          "text": ""
+          "text": "Screens"
         },
         {
           "id": "iInventory:Main",
@@ -630,20 +672,6 @@
             "options": [
               "Game's own",
               "EmberUI"
-            ]
-          }
-        },
-        {
-          "id": "iCarryMode:Main",
-          "type": "enum",
-          "text": "Carrying",
-          "help": "Normal: as the game. Grid: only what fits in the pack; the rest is set down. Hardcore: weapons and armour must be worn, hung in a slot or held. Keep a spare save before turning on.",
-          "valueOptions": {
-            "sourceType": "ModSettingInt",
-            "options": [
-              "Normal",
-              "Grid",
-              "Hardcore"
             ]
           }
         },
@@ -674,6 +702,24 @@
           }
         },
         {
+          "type": "header",
+          "text": "Carrying"
+        },
+        {
+          "id": "iCarryMode:Main",
+          "type": "enum",
+          "text": "Carrying",
+          "help": "Normal: as the game. Grid: only what fits in the pack; the rest is set down. Hardcore: weapons and armour must be worn, hung in a slot or held. Keep a spare save before turning on.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Normal",
+              "Grid",
+              "Hardcore"
+            ]
+          }
+        },
+        {
           "id": "iInventorySlots:Main",
           "type": "enum",
           "text": "Worn and readied",
@@ -689,15 +735,12 @@
       ]
     },
     {
-      "pageDisplayName": "Favourites wheel",
+      "pageDisplayName": "Favourites",
+      "cursorFillMode": "topToBottom",
       "content": [
         {
           "type": "header",
           "text": "Favourites"
-        },
-        {
-          "type": "header",
-          "text": ""
         },
         {
           "id": "iFavouritesView:Main",
@@ -737,6 +780,10 @@
             "step": 5,
             "formatString": "{0}%"
           }
+        },
+        {
+          "type": "header",
+          "text": "3D model (experimental)"
         },
         {
           "id": "iFavouritesModel:Main",
@@ -780,7 +827,7 @@
       ]
     },
     {
-      "pageDisplayName": "Layout",
+      "pageDisplayName": "Screen layout",
       "content": [
         {
           "type": "header",
