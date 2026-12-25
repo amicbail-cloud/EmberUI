@@ -232,8 +232,41 @@ svg.i:not(#hit){width:20px!important;height:20px!important}
 #clock{left:56px;top:40px;display:flex;gap:16px;align-items:center}
 #clock .tm{font-size:34px;font-weight:700;line-height:1}#clock .dt{font-size:20px;font-weight:600;margin-top:4px}#clock .ph{font-size:16px;color:var(--frost)}
 #message{top:156px}#alert{top:272px}#skill{top:272px;left:412px;width:310px}
+
+/* dialogue: choices slide out from one side; everything else clears */
+.stage.talking>:not(#talk){display:none!important}
+#talk{position:absolute;inset:0;display:none}
+.stage.talking>#talk{display:block}
+#talk .shade{position:absolute;inset:0;background:linear-gradient(90deg,transparent 46%,rgba(0,0,0,.6) 78%);transition:opacity .25s}
+#talk.left .shade{transform:scaleX(-1)}
+#talk .box{position:absolute;right:28px;top:40%;width:620px;text-align:right;transition:transform .35s ease-out,opacity .25s}
+#talk.quiet .box{transform:translateX(660px);opacity:0}
+#talk.quiet .shade{opacity:0}
+#talk .who{font-size:22px;color:var(--acc);font-weight:700;letter-spacing:.18em;margin:0 28px 12px 0;text-transform:uppercase}
+#talk .o{font-size:28px;line-height:1.2;padding:9px 26px 9px 0;color:var(--muted);border-right:2px solid var(--soft)}
+#talk .o.said{opacity:.45}
+#talk .o.on{opacity:1;color:var(--ink);border-color:var(--acc);background:linear-gradient(270deg,rgba(217,181,106,.16),transparent)}
+#talk .o i{font-style:normal;font-size:17px;color:var(--acc);margin-right:10px}
+#talk .more{height:22px;margin-right:26px;font-size:15px;color:var(--acc)}
+#talk .keys{margin:6px 28px 0 0;font-size:20px;letter-spacing:.1em;font-weight:600}
+#talk .keys b{color:var(--acc);margin:0 8px 0 24px}
+#talk.left .box{right:auto;left:28px;text-align:left}
+#talk.left.quiet .box{transform:translateX(-660px)}
+#talk.left .who{margin:0 0 12px 28px}
+#talk.left .o{padding:9px 0 9px 26px;border-right:0;border-left:2px solid var(--soft)}
+#talk.left .o.on{border-color:var(--acc);background:linear-gradient(90deg,rgba(217,181,106,.16),transparent)}
+#talk.left .o i{margin:0 0 0 10px}
+#talk.left .more{margin:0 0 0 26px}
+#talk.left .keys{margin:6px 0 0 4px}
+.fx #talk .who{font-family:"Cinzel",serif}
+.fx #talk .who::after{content:"";display:block;width:300px;height:16px;margin:6px 0 2px auto;background:var(--knot) center/100% 100% no-repeat}
+.fx #talk.left .who::after{margin-left:0}
+#talk .sub{position:absolute;left:460px;width:1000px;bottom:150px;text-align:center}
+#talk .sub b{display:block;font-size:19px;color:var(--muted);font-weight:600;text-transform:uppercase}
+#talk .sub p{font-size:30px}
 </style></head><body>
 <div class="stage" id="stage">
+ <div id="talk" class="quiet"><div class="shade"></div><div class="box"></div><div class="sub"></div></div>
  <div class="a" id="hurt"></div>
  <div class="a" id="world">
   <div class="a" id="compass"></div><div class="a" id="heading"></div>
@@ -1075,6 +1108,36 @@ window.hudUpdate=function(json){
  if(m.snapshot){queue=[];timers.forEach(clearTimeout);el.className='';busy=false}
  draw(json);
  if(m.quest&&queue.length<4){queue.push(m.quest);if(!busy)next()}
+};
+})();
+</script>
+<script>
+/* dialogue */
+(function(){
+var draw=window.hudUpdate,stage=document.getElementById('stage'),talk=document.getElementById('talk'),box=talk.querySelector('.box'),sub=talk.querySelector('.sub'),SHOWN=7;
+function row(c,on,left){
+ var m=c.t.match(/^(.*?)\s*\((Persuade|Intimidate|Bribe[^)]*)\)\s*$/),t=m?m[1]:c.t,tag=m?'<i>'+m[2]+'</i>':'';
+ return '<div class="o'+(on?' on':'')+(c.said?' said':'')+'">'+(left?t+tag:tag+t)+'</div>'
+}
+function show(d){
+ stage.classList.toggle('talking',!!d);
+ if(!d){talk.className='quiet';box.innerHTML=sub.innerHTML='';return}
+ var n=d.choices.length,sel=Math.max(0,Math.min(d.sel,n-1)),first=Math.max(0,Math.min(sel-3,n-SHOWN));
+ var was=talk.classList.contains('quiet');
+ talk.classList.toggle('left',d.left);
+ /* while the other person talks the last list stays put as it slides away */
+ if(n)box.innerHTML=(d.who?'<div class="who">'+d.who+'</div>':'')+'<div class="more">'+(first?'\u25B2':'')+'</div>'
+  +d.choices.slice(first,first+SHOWN).map(function(c,i){return row(c,first+i===sel,d.left)}).join('')
+  +'<div class="more">'+(first+SHOWN<n?'\u25BC':'')+'</div><div class="keys"><b>'+(d.pad?'A':'E')+'</b>Choose<b>'+(d.pad?'B':'TAB')+'</b>Leave</div>';
+ if(n&&was)void box.offsetWidth;
+ talk.classList.toggle('quiet',!n);
+ var line=d.line.trim();
+ sub.innerHTML=line?(d.who?'<b>'+d.who+'</b>':'')+'<p>'+line+'</p>':'';
+}
+window.hudUpdate=function(json){
+ var m=JSON.parse(json);
+ if('dialogue' in m)show(m.dialogue);
+ draw(json);
 };
 })();
 </script>

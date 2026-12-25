@@ -76,6 +76,9 @@ namespace
 		set("iFavouritesModel", a_defaults.favModel);
 		set("iFavouritesModelSize", a_defaults.favModelSize);
 		set("iFavouritesModelHeight", a_defaults.favModelHeight);
+		set("iDialogue", a_defaults.dialogue);
+		set("iDialogueSide", a_defaults.dialogueSide);
+		set("iDialogueName", a_defaults.dialogueName);
 		set("iCompassEnemies", a_defaults.compassEnemies);
 		set("iQuestStyle", a_defaults.questStyle);
 		set("iQuestStarted", a_defaults.questStarted);
@@ -158,6 +161,9 @@ void Settings::Load()
 	favModel = std::clamp(value("iFavouritesModel", 1), 0, 1);
 	favModelSize = std::clamp(value("iFavouritesModelSize", 100), 30, 200);
 	favModelHeight = std::clamp(value("iFavouritesModelHeight", 0), -40, 40);
+	dialogue = std::clamp(value("iDialogue", 1), 0, 1);
+	dialogueSide = std::clamp(value("iDialogueSide", 0), 0, 1);
+	dialogueName = std::clamp(value("iDialogueName", 1), 0, 1);
 	units = std::clamp(value("iUnits", 0), 0, 1);
 	undiscovered = std::clamp(value("iUndiscovered", 0), 0, 2);
 	fxStyle = std::clamp(value("iFxStyle", 1), 0, 1);

@@ -1,5 +1,6 @@
 #include "Hud.h"
 
+#include "Dialogue.h"
 #include "Effects.h"
 #include "Favourites.h"
 #include "Game.h"
@@ -130,7 +131,7 @@ namespace
 		const auto& settings = Settings::Get();
 		const bool  covered = Covered();
 		drawing = !covered;
-		SetShown(!covered);
+		SetShown(!covered || dialogue::Active());
 		if (covered) {
 			loot::Close();
 		}
@@ -275,7 +276,7 @@ namespace
 			SKSE::GetTaskInterface()->AddTask([]() {
 				if (Covered()) {
 					loot::Close();
-					SetShown(false);
+					SetShown(dialogue::Active());
 				}
 			});
 			return RE::BSEventNotifyControl::kContinue;
@@ -333,6 +334,7 @@ namespace hud
 		PlayerUpdate::Install();
 		loot::Install();
 		favourites::Install([]() { return ready.load(); }, Tick);
+		dialogue::Install([]() { return ready.load(); }, Send);
 		logger::info("EmberUI installed");
 	}
 

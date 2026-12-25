@@ -128,6 +128,56 @@
     },
     {
       "type": "header",
+      "text": "Dialogue"
+    },
+    {
+      "type": "header",
+      "text": ""
+    },
+    {
+      "id": "iDialogue:Main",
+      "type": "enum",
+      "text": "EmberUI dialogue",
+      "help": "On: conversations use EmberUI's choices and subtitles. Off: the game's own screen.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Off",
+          "On"
+        ]
+      }
+    },
+    {
+      "id": "iDialogueSide:Main",
+      "type": "enum",
+      "text": "Choices on",
+      "help": "Which side of the screen the choices slide out from.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Right",
+          "Left"
+        ]
+      }
+    },
+    {
+      "id": "iDialogueName:Main",
+      "type": "enum",
+      "text": "Speaker's name",
+      "help": "Show who is speaking above the choices and the subtitle.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "options": [
+          "Off",
+          "On"
+        ]
+      }
+    },
+    {
+      "type": "empty"
+    },
+    {
+      "type": "header",
       "text": "Each part"
     },
     {

@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.12
+## Status: 0.1.13
+
+0.1.13: EmberUI's own dialogue screen, with the choices sliding out from the right or left (MCM). The game's menu
+still takes the input. Without it: the barter tag (the game does not say which choice trades). Not yet tried in game.
 
 0.1.12: the model is now drawn from a small menu of its own, and the large icon stays in the middle until the
 game is seen to draw a model. In 0.1.11 the draw call changed no pixels. Not yet tried in game.

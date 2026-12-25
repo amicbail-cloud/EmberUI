@@ -32,6 +32,9 @@ struct Settings
 	int favModel{ 1 };           // the 3D model of the highlighted thing in the middle of the wheel
 	int favModelSize{ 100 };     // percent of the inventory's size
 	int favModelHeight{ 0 };     // up or down from the middle
+	int dialogue{ 1 };           // EmberUI's conversation screen in place of the game's
+	int dialogueSide{ 0 };       // 0 right, 1 left
+	int dialogueName{ 1 };       // the speaker's name above the choices
 	int compassEnemies{ 1 };     // enemies on the compass in combat
 	int questStyle{ 0 };         // quest progress: 0 detailed panel, 1 simple notice
 	int questStarted{ 1 };       // 1: no panel for quests you never started
