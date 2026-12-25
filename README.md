@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.26
+## Status: 0.1.27
+
+0.1.27: owned containers open the EmberUI screen too (taking is theft, no Take all; pickpocketing stays with the game), and
+looting shows the worn slots in their own column. Not yet tried in game.
 
 0.1.26: the row of buttons under the list is gone, and the keys along the bottom can be clicked instead; the favourites
 ring is quicker to appear; the log says why the magic or container screen was left to the game. Not yet tried in game.

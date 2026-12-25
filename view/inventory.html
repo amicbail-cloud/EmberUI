@@ -50,7 +50,8 @@ input:focus{border-color:var(--acc)}
   <div id="list" style="flex:1;overflow-y:auto"></div>
   <div id="msg" style="color:var(--acc);min-height:24px"></div>
 </div>
-<div class="pn" id="sheetpn" style="left:744px;top:96px;width:600px;height:930px;overflow-y:auto"><div style="display:flex;align-items:center;gap:8px"><span class="cz" id="sheettitle" style="font-size:23px;margin-right:auto">Worn and readied</span><button class="bt" data-sheet="classic">Classic</button><button class="bt" data-sheet="ied">IED</button></div><div id="worn"></div><div id="favs" style="display:none"></div><div id="mine" style="display:none;margin-top:8px"></div></div>
+<div class="pn" id="sheetpn" style="left:744px;top:96px;width:600px;height:930px;overflow-y:auto"><div style="display:flex;align-items:center;gap:8px"><span class="cz" id="sheettitle" style="font-size:23px;margin-right:auto">Worn and readied</span><span id="sheetbtns" style="display:flex;gap:8px"><button class="bt" data-sheet="classic">Classic</button><button class="bt" data-sheet="ied">IED</button></span></div><div id="worn"></div><div id="favs" style="display:none"></div><div id="mine" style="display:none;margin-top:8px"></div></div>
+<div class="pn" id="wornpn" style="left:1356px;top:96px;width:534px;display:none;overflow-y:auto"><div id="wornhead" style="display:flex;align-items:center;gap:8px"><span class="cz" style="font-size:23px;margin-right:auto">Worn and readied</span></div></div>
 <div class="pn" id="card" style="left:1550px;bottom:70px;width:340px;display:none"></div>
 <div id="hints" style="position:absolute;left:40px;top:1040px;display:flex;gap:22px;color:var(--muted)"></div>
 <div id="view" style="position:absolute;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center"></div>
@@ -103,8 +104,8 @@ function actions(i){var a=[];
     if(i){if(i.hands){a.push(['right','Right hand','E']);a.push(['left','Left hand','R'])}else if(!i.worn||i.use)a.push(['equip',i.use?'Use':'Equip','E']);else if(SCHOOLS.indexOf(i.cat)<0&&i.cat!=='shouts'&&i.cat!=='powers')a.push(['unequip','Unequip','E'])}
     if(!data.whynot)a.push(['pairset','Set pair','P']);
     if(i)a.push(['favourite','Unfavourite','F']);return a}
-  if(data.screen==='container'){if(i){a.push([side==='theirs'?'take':'store',side==='theirs'?'Take':'Give','E']);if(i.c>1)a.push([side==='theirs'?'takeone':'storeone',side==='theirs'?'Take one':'Give one','R'])}
-    if(side==='theirs'&&data.items.length)a.push(['takeall','Take all','F']);return a}
+  if(data.screen==='container'){if(i){var t=data.owned?'Steal':'Take';a.push([side==='theirs'?'take':'store',side==='theirs'?t:'Give','E']);if(i.c>1)a.push([side==='theirs'?'takeone':'storeone',side==='theirs'?t+' one':'Give one','R'])}
+    if(side==='theirs'&&data.items.length&&!data.owned)a.push(['takeall','Take all','F']);return a}
   if(!i)return a;
   if(data.screen==='magic'){if(i.hands){a.push(['right','Right hand','E']);a.push(['left','Left hand','Q'])}else if(!i.worn)a.push(['equip','Equip','E']);a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
   if(i.worn)a.push(['unequip','Unequip','E']);
@@ -127,7 +128,11 @@ function setup(){var m=data.screen==='magic',c=data.screen==='container';
   if(f)[].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display='none'});
   $('mine').style.display=c?'block':'none';
   $('sides').style.display=c?'flex':'none';
-  $('sides').innerHTML=c?'<span class="cz" style="font-size:23px">'+data.who+'</span>':'';
+  $('sides').innerHTML=c?'<span class="cz" style="font-size:23px">'+data.who+'</span>'+(data.owned?'<span style="color:var(--bad);margin-left:auto">Owned: taking is stealing</span>':''):'';
+  // Looting keeps your slots on screen, in a column of their own.
+  $('wornpn').style.display=c?'block':'none';
+  var at=c?$('wornpn'):$('sheetpn');
+  if($('worn').parentNode!==at){if(c){at.appendChild($('worn'));$('wornhead').appendChild($('sheetbtns'))}else{at.insertBefore($('worn'),$('favs'));$('sheettitle').parentNode.appendChild($('sheetbtns'))}}
   // The pack and pouch sit with your things: on the right when looting, on the left otherwise.
   var home=c?$('sheetpn'):$('leftpn'),mark=c?$('mine'):$('head');
   if($('gridbox').parentNode!==home){home.insertBefore($('gridbar'),mark);home.insertBefore($('gridbox'),mark)}}
@@ -153,6 +158,7 @@ function render(){
   // Whatever is picked out is kept in sight.
   var on=(looting()&&side==='mine'?$('mine'):$('list')).querySelector('.row.on');if(on)on.scrollIntoView({block:'nearest'});
   $('card').style.display=i?'block':'none';$('card').innerHTML=i?card(i):'';
+  if(looting())$('wornpn').style.maxHeight=(1010-96-(i?$('card').offsetHeight+12:0))+'px';
   $('view').style.display=viewing&&i?'flex':'none';
   $('view').innerHTML=viewing&&i?'<div class="pn" style="position:static;width:560px;text-align:center;background:#0e0f0e">'+'<div style="margin:14px">'+icon(P[i.i],120)+'</div><div style="text-align:left">'+card(i)+'</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">'+actions(i).map(function(a,n){return '<button class="bt'+(n?'':' main')+'" data-act="'+a[0]+'">'+a[1]+'</button>'}).join('')+'<button class="bt" data-shut="1">Close</button></div></div>':'';
   var acts=actions(i),mine=acts.map(function(a,n){return [data.pad?PADNAME[a[0]]:a[2],a[1],'data-act="'+a[0]+'"',!n]});
@@ -211,14 +217,12 @@ function worn(){
   function stow(k,label,ghost){return cell(label,ghost,auto[k],'',off)}
   var html=group('In your hands',[cell('Right hand','sword',inHand('R',data.rhand),data.rhand),cell('Left hand','shield',inHand('L',data.lhand),data.lhand)],2)
     +group('Head and torso',[cell('Helmet','armor',covers('head')),cell('Amulet','gem',covers('amulet')),cell('Body','armor',covers('body'))]);
-  [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display=hard||looting()?'none':''});
+  [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display=hard?'none':''});
   if(ied)html+=group('Back',[stow('back1','Great or staff','sword'),stow('back2','Great or staff','sword'),stow('bow','Bow or crossbow','bow'),stow('shield','Shield only','shield'),quiver])
     +group('Hips',[stow('hipL','Left hip','sword'),stow('hipR','Right hip or torch','sword'),stow('belt','Belt potion','potion'),stow('dagL','Left dagger','dagger'),stow('dagR','Right dagger','dagger')]);
   html+=group('Hands and feet',[cell('Gauntlets','armor',covers('hands')),cell('Ring','gem',covers('ring')),cell('Boots','armor',covers('feet'))]);
   if(!ied)html+=group('Ammunition',[quiver]);
   if(hard&&data.loose.length)html='<div style="color:var(--bad);margin-top:6px">No place to hang what you hold: it drops if you put it away.</div>'+html;
-  // Looting shows your slots only where they limit what you can take.
-  if(looting()&&!hard)html='';
   $('worn').innerHTML=html}
 function cycleCat(n){var at=CATS.map(function(c){return c[0]}).indexOf(cat);cat=CATS[(at+n+CATS.length)%CATS.length][0];render()}
 function cycleSort(n){var at=COLS.map(function(c){return c[0]}).indexOf(sort);sort=COLS[(at+n+COLS.length)%COLS.length][0];dir=1;render()}

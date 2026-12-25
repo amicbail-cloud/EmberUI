@@ -8,6 +8,7 @@
 #include "Settings.h"
 
 #include <REX/W32/KERNEL32.h>
+#include <unordered_map>
 
 namespace
 {
@@ -43,6 +44,7 @@ namespace
 	Screen                      wanted = Screen::kItems;  // the screen to open once the game's menu has closed
 	RE::ObjectRefHandle         target;                   // the container or follower being looked into
 	RE::ContainerMenu::ContainerMode containerMode = RE::ContainerMenu::ContainerMode::kLoot;
+	std::unordered_map<RE::TESBoundObject*, std::int32_t> given;  // put into an owned container on this visit
 	std::chrono::steady_clock::time_point opened{};
 
 	// Immersive Equipment Displays, by its file name.
@@ -363,7 +365,8 @@ namespace
 			Gather(player, holder.get(), true);
 			list = listed();
 			Gather(player, player);
-			extra = std::format(R"("screen":"container","who":{},"mine":[{}],)", json::Str(game::Clean(holder->GetDisplayFullName())), listed()) +
+			extra = std::format(R"("screen":"container","who":{},"owned":{},"mine":[{}],)", json::Str(game::Clean(holder->GetDisplayFullName())),
+				        json::Bool(containerMode == RE::ContainerMenu::ContainerMode::kSteal), listed()) +
 			        carry::Describe(player);
 		} else {
 			Gather(player, player);
@@ -483,12 +486,39 @@ namespace
 	}
 
 	// Moves a row between the player and the container.
+	// Takes from their side. From an owned container that is theft, reported to the game as its own menu does,
+	// except for what the player has only just put in.
+	void Lift(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, RE::TESBoundObject* a_object, std::int32_t a_count,
+		RE::ExtraDataList* a_extra)
+	{
+		if (containerMode != RE::ContainerMenu::ContainerMode::kSteal) {
+			a_holder->RemoveItem(a_object, a_count, RE::ITEM_REMOVE_REASON::kRemove, a_extra, a_player);
+			return;
+		}
+		auto&      mine = given[a_object];
+		const auto back = std::min(mine, a_count);
+		mine -= back;
+		if (back == a_count) {
+			a_holder->RemoveItem(a_object, a_count, RE::ITEM_REMOVE_REASON::kRemove, a_extra, a_player);
+			return;
+		}
+		RE::TESForm* owner = a_holder->GetOwner();
+		if (!owner) {
+			if (auto* cell = a_holder->GetParentCell()) owner = cell->GetOwner();
+		}
+		if (back > 0) a_holder->RemoveItem(a_object, back, RE::ITEM_REMOVE_REASON::kRemove, a_extra, a_player);
+		const auto taken = a_count - back;
+		a_holder->RemoveItem(a_object, taken, RE::ITEM_REMOVE_REASON::kSteal, a_extra, a_player);
+		a_player->PlayPickUpSound(a_object, true, false);
+		a_player->StealAlarm(a_holder, a_object, taken, a_object->GetGoldValue() * taken, owner, true);
+	}
+
 	void Move(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, const Row& a_row, std::int32_t a_count, bool a_take)
 	{
 		auto* object = a_row.object;
 		if (a_take) {
 			const auto room = Room(a_player, a_holder, object, a_count);
-			if (room > 0) a_holder->RemoveItem(object, room, RE::ITEM_REMOVE_REASON::kRemove, a_row.extra, a_player);
+			if (room > 0) Lift(a_player, a_holder, object, room, a_row.extra);
 			Send(room == a_count ? "" : room > 0 ? "You only had room for some." : "You have no room for that.");
 			return;
 		}
@@ -512,6 +542,7 @@ namespace
 		}
 		a_player->RemoveItem(object, a_count, follower ? RE::ITEM_REMOVE_REASON::kStoreInTeammate : RE::ITEM_REMOVE_REASON::kStoreInContainer,
 			a_row.extra, a_holder);
+		if (containerMode == RE::ContainerMenu::ContainerMode::kSteal) given[object] += a_count;
 		Send();
 	}
 
@@ -644,7 +675,10 @@ namespace
 			Gather(player, player);
 		}
 		if (verb == "takeall" && screen == Screen::kContainer) {
-			Send(TakeAll(player, holder.get()) ? "Taken." : "Taken what you had room for.");
+			// One press never commits a pile of thefts.
+			if (containerMode != RE::ContainerMenu::ContainerMode::kSteal) {
+				Send(TakeAll(player, holder.get()) ? "Taken." : "Taken what you had room for.");
+			}
 			return;
 		}
 		if (index >= rows.size() || rows[index].form->GetFormID() != form) {
@@ -775,15 +809,17 @@ namespace
 				// Only take over when our screen can really open; otherwise the game's is left alone.
 				if (on && prisma && ready && !open && !prisma->HasAnyActiveFocus()) {
 					if (which == Screen::kContainer) {
-						// Stealing and pickpocketing stay with the game, which handles the crime.
+						// Pickpocketing stays with the game, which rolls the chance for each item.
 						const auto mode = RE::ContainerMenu::GetContainerMode();
 						RE::NiPointer<RE::TESObjectREFR> ref;
-						if ((mode != RE::ContainerMenu::ContainerMode::kLoot && mode != RE::ContainerMenu::ContainerMode::kNPCMode) ||
+						if ((mode != RE::ContainerMenu::ContainerMode::kLoot && mode != RE::ContainerMenu::ContainerMode::kNPCMode &&
+								 mode != RE::ContainerMenu::ContainerMode::kSteal) ||
 							!RE::TESObjectREFR::LookupByHandle(RE::ContainerMenu::GetTargetRefHandle(), ref)) {
 							logger::info("{} left to the game: mode {}, target found {}", name, static_cast<int>(mode), static_cast<bool>(ref));
 							return RE::BSEventNotifyControl::kContinue;
 						}
 						containerMode = mode;
+						given.clear();
 						target = ref->GetHandle();
 					}
 					takeOver = true;
