@@ -35,7 +35,7 @@ struct Settings
 	int favWheel{ 1 };           // the favourites wheel in place of the game's list
 	int favView{ 0 };            // favourites open as: 0 wheel, 1 list
 	int favSpeed{ 25 };          // game speed percent while the wheel is up; 0 pauses as the game does
-	int favModel{ 1 };           // the 3D model of the highlighted thing in the middle of the wheel
+	int favModel{ 0 };           // a 3D model in place of the details in the middle of the wheel
 	int favModelSize{ 100 };     // percent of the inventory's size
 	int favModelHeight{ 0 };     // up or down from the middle
 	int dialogue{ 1 };           // EmberUI's conversation screen in place of the game's

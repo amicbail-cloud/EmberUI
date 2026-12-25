@@ -2,7 +2,12 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.22
+## Status: 0.1.23
+
+0.1.23: the middle of the favourites wheel shows the highlighted thing's icon, what it does and its magicka cost,
+ringed by its element's effect. A pair gets half a ring for each hand, and its damage added up where both land the
+same way. Figures are base effect strengths (weapon damage includes your skill); perks and resistances are not
+counted in spell and enchantment figures. The 3D model is now off by default. Not yet tried in game.
 
 0.1.22: favourites as a list as well as the wheel, and pairs. Switch with V or a right stick click; choose which
 opens in the menu (D, or a left stick click) or the MCM. In the list a click takes a thing in the right hand and a

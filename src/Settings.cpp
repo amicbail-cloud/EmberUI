@@ -186,7 +186,7 @@ void Settings::Load()
 	favWheel = std::clamp(value("iFavouritesWheel", 1), 0, 1);
 	favView = std::clamp(value("iFavouritesView", 0), 0, 1);
 	favSpeed = std::clamp(value("iFavouritesSpeed", 25), 0, 100);
-	favModel = std::clamp(value("iFavouritesModel", 1), 0, 1);
+	favModel = std::clamp(value("iFavouritesModel", 0), 0, 1);
 	favModelSize = std::clamp(value("iFavouritesModelSize", 100), 30, 200);
 	favModelHeight = std::clamp(value("iFavouritesModelHeight", 0), -40, 40);
 	dialogue = std::clamp(value("iDialogue", 1), 0, 1);

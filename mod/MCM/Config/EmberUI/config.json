@@ -742,7 +742,7 @@
           "id": "iFavouritesModel:Main",
           "type": "enum",
           "text": "3D model in the middle",
-          "help": "Show the highlighted item or spell in 3D, as the inventory does.",
+          "help": "Try to show the highlighted thing in 3D. Off shows its icon, what it does and its element's effect.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
