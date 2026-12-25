@@ -2,7 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.23
+## Status: 0.1.24
+
+0.1.24: from the first play test of 0.1.17. Books can be read (spell tomes are learned); the pointer is moved off
+screen while a controller is in use; the inventory no longer flashes up as the game starts; the View box is solid.
+Not yet tried in game.
 
 0.1.23: the middle of the favourites wheel shows the highlighted thing's icon, what it does and its magicka cost,
 ringed by its element's effect. A pair gets half a ring for each hand, and its damage added up where both land the

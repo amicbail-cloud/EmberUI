@@ -185,13 +185,13 @@ namespace
 		const auto index = rows.size();
 		const auto text = std::format(
 			R"({{"k":{},"id":"{:08X}","n":{},"i":"{}","cat":"{}","type":"{}","c":{},"w":{},"v":{},"stat":{},"kind":"{}","ench":{},"worn":"{}",)"
-			R"("fav":{},"stolen":{},"poisoned":{},"quest":{},"hands":{},"equip":{},"use":{},"sub":"{}","slot":"{}"}})",
+			R"("fav":{},"stolen":{},"poisoned":{},"quest":{},"hands":{},"equip":{},"use":{},"read":{},"sub":"{}","slot":"{}"}})",
 			index, a_object->GetFormID(), json::Str(game::Clean(name)), game::ItemIcon(a_object), Category(a_object), TypeName(a_object), a_count,
 			json::Num(a_object->GetWeight()), a_entry->GetValue(), static_cast<int>(stat), kind, json::Str(effect),
 			right ? (left ? "LR" : "R") : left ? "L" : "",
 			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kHotkey)), json::Bool(!a_entry->IsOwnedBy(a_player)),
 			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kPoison)), json::Bool(a_entry->IsQuestObject()),
-			json::Bool(OneHanded(a_object)), json::Bool(Equippable(a_object)), json::Bool(Consumable(a_object)),
+			json::Bool(OneHanded(a_object)), json::Bool(Equippable(a_object)), json::Bool(Consumable(a_object)), json::Bool(a_object->Is(RE::FormType::Book)),
 			Carry(a_object), Covers(a_object));
 		rows.push_back({ a_object, a_extra, a_count, text, a_object });
 	}
@@ -390,11 +390,38 @@ namespace
 		prisma->InteropCall(view, "inventoryData", body.c_str());
 	}
 
+	// PrismaUI draws its pointer wherever the game's cursor is while a screen has focus, controller or not.
+	// So on a controller the cursor is parked off the screen, and put back when the mouse moves.
+	void Pointer(bool a_show)
+	{
+		static bool  parked = false;
+		static float x = 0.0f, y = 0.0f;
+		auto*        cursor = RE::MenuCursor::GetSingleton();
+		if (!cursor) {
+			return;
+		}
+		auto& data = cursor->GetRuntimeData();
+		if (!a_show) {
+			if (!parked) {
+				x = data.cursorPosX;
+				y = data.cursorPosY;
+				parked = true;
+			}
+			data.cursorPosX = data.screenWidthX + 200.0f;
+			data.cursorPosY = data.screenWidthY + 200.0f;
+		} else if (parked) {
+			data.cursorPosX = x;
+			data.cursorPosY = y;
+			parked = false;
+		}
+	}
+
 	void Close()
 	{
 		if (!open.exchange(false) || !prisma) {
 			return;
 		}
+		Pointer(true);
 		prisma->Unfocus(view);
 		prisma->Hide(view);
 		rows.clear();
@@ -417,6 +444,9 @@ namespace
 			open = false;
 			prisma->Hide(view);
 			return;
+		}
+		if (auto* input = RE::BSInputDeviceManager::GetSingleton(); input && input->IsGamepadEnabled()) {
+			Pointer(false);
 		}
 		Send();
 	}
@@ -518,6 +548,38 @@ namespace
 	}
 
 	// "equip:12:00012EB7" from the view.
+	bool reading = false;  // the game's book is open over where our screen was
+
+	// A spell tome is learned and used up, as in the game. Anything else opens in the game's book.
+	void Read(RE::PlayerCharacter* a_player, RE::TESObjectBOOK* a_book, const Row& a_row)
+	{
+		if (a_book->TeachesSpell()) {
+			auto* spell = a_book->GetSpell();
+			if (!spell || a_player->HasSpell(spell)) {
+				Send("You already know that spell.");
+				return;
+			}
+			a_book->Read(a_player);
+			if (!a_player->HasSpell(spell)) {
+				a_player->AddSpell(spell);
+			}
+			if (!a_player->HasSpell(spell)) {
+				Send("You couldn't learn that.");
+				return;
+			}
+			const auto name = game::Clean(spell->GetName());
+			a_player->RemoveItem(a_book, 1, RE::ITEM_REMOVE_REASON::kRemove, a_row.extra, nullptr);
+			Send("Learned: " + name + ".");
+			return;
+		}
+		RE::BSString text;
+		static_cast<RE::TESDescription*>(a_book)->GetDescription(text, a_book);
+		a_book->Read(a_player);  // marks it read, and teaches what a skill book teaches
+		Close();
+		reading = true;
+		RE::BookMenu::OpenBookMenu(text, a_row.extra, nullptr, a_book, RE::NiPoint3{}, RE::NiMatrix3{}, 1.0f, true);
+	}
+
 	void Act(const std::string& a_command)
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
@@ -598,6 +660,10 @@ namespace
 		const bool left = row.extra && row.extra->HasType(RE::ExtraDataType::kWornLeft);
 		const auto slot = [](bool a_left) { return RE::TESForm::LookupByID<RE::BGSEquipSlot>(a_left ? 0x13F43 : 0x13F42); };
 
+		if (auto* book = verb == "read" ? object->As<RE::TESObjectBOOK>() : nullptr) {
+			Read(player, book, row);
+			return;
+		}
 		if ((verb == "equip" || verb == "right" || verb == "left") && (Equippable(object) || Consumable(object))) {
 			const RE::BGSEquipSlot* hand = verb == "right" ? slot(false) : verb == "left" ? slot(true) : nullptr;
 			// Applied at once, not queued: the game is paused.
@@ -685,6 +751,10 @@ namespace
 				on = settings.containerMenu;
 				name = RE::ContainerMenu::MENU_NAME;
 			} else {
+				// Back to the list once the book is put down.
+				if (a_event->menuName == RE::BookMenu::MENU_NAME && !a_event->opening && std::exchange(reading, false)) {
+					SKSE::GetTaskInterface()->AddTask([]() { Open(true, Screen::kItems); });
+				}
 				return RE::BSEventNotifyControl::kContinue;
 			}
 			if (a_event->opening) {
@@ -745,6 +815,11 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override
 		{
 			for (auto* event = a_events ? *a_events : nullptr; event; event = event->next) {
+				if (open && event->GetDevice() == RE::INPUT_DEVICE::kGamepad) {
+					Pointer(false);
+				} else if (open && event->GetDevice() == RE::INPUT_DEVICE::kMouse) {
+					Pointer(true);
+				}
 				if (const auto* button = event->AsButtonEvent()) {
 					Button(button);
 				} else if (const auto* stick = event->AsThumbstickEvent(); stick && stick->IsLeft() && open) {
@@ -879,6 +954,7 @@ namespace inventory
 
 	void Reset()
 	{
+		reading = false;
 		takeOver = skipNext = false;
 		Close();
 	}
