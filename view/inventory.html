@@ -40,7 +40,7 @@ input:focus{border-color:var(--acc)}
   <div style="height:12px;border:1px solid #8a8a80;background:#0b0b0a;margin-top:4px"><div id="bar" style="height:100%;background:linear-gradient(#f0d08a,#9a7a35)"></div></div>
 </div>
 <div style="position:absolute;left:1090px;top:18px;width:100px;text-align:right"><div style="color:var(--acc);letter-spacing:.12em">GOLD</div><div id="gold" style="font-size:30px;font-weight:700"></div></div>
-<div class="pn" style="left:40px;top:96px;width:690px;height:930px;display:flex;flex-direction:column;gap:8px">
+<div class="pn" id="leftpn" style="left:40px;top:96px;width:690px;height:930px;display:flex;flex-direction:column;gap:8px">
   <div id="sides" style="display:none;gap:8px"></div>
   <div id="cats" style="display:flex"></div>
   <div style="display:flex;gap:8px"><input id="search" placeholder="Search by name"><button class="bt" id="filter"></button></div>
@@ -51,7 +51,7 @@ input:focus{border-color:var(--acc)}
   <div id="actions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
   <div id="msg" style="color:var(--acc);min-height:24px"></div>
 </div>
-<div class="pn" id="sheetpn" style="left:744px;top:96px;width:600px;height:930px;overflow-y:auto"><div style="display:flex;align-items:center;gap:8px"><span class="cz" style="font-size:23px;margin-right:auto">Worn and readied</span><button class="bt" data-sheet="classic">Classic</button><button class="bt" data-sheet="ied">IED</button></div><div id="worn"></div></div>
+<div class="pn" id="sheetpn" style="left:744px;top:96px;width:600px;height:930px;overflow-y:auto"><div style="display:flex;align-items:center;gap:8px"><span class="cz" id="sheettitle" style="font-size:23px;margin-right:auto">Worn and readied</span><button class="bt" data-sheet="classic">Classic</button><button class="bt" data-sheet="ied">IED</button></div><div id="worn"></div><div id="mine" style="display:none;margin-top:8px"></div></div>
 <div class="pn" id="card" style="left:1550px;bottom:70px;width:340px;display:none"></div>
 <div id="hints" style="position:absolute;left:40px;top:1040px;display:flex;gap:22px;color:var(--muted)"></div>
 <div id="view" style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center"></div>
@@ -74,18 +74,21 @@ var FILTERS=[['','All items'],['worn','Equipped'],['stolen','Stolen'],['ench','E
 var ITEMCOLS=[['name','Name'],['type','Type'],['stat','Dmg / Arm'],['w','Weight'],['v','Value'],['vw','V / W']],ITEMCATS=CATS;
 var COLS=ITEMCOLS;
 var MAGICCATS=[['all','All',CATS[0][2]],['fav','Favourites',CATS[1][2]],['destruction','Destruction',P.flame],['restoration','Restoration',P.heal],['alteration','Alteration',P.shield],['conjuration','Conjuration',P.paw],['illusion','Illusion',P.eye],['shouts','Shouts',P.shout],['powers','Powers',P.moon],['other','Other',P.gem]];
-var data={items:[],rhand:'',lhand:'',sheet:'classic',ied:false,pad:false,carry:0,max:0,gold:0,msg:''},cat='all',filter=0,q='',sort='name',dir=1,sel=null,viewing=false;
+var data={items:[],rhand:'',lhand:'',sheet:'classic',ied:false,pad:false,carry:0,max:0,gold:0,msg:''},cat='all',filter=0,q='',sort='name',dir=1,sel=null,viewing=false,side='theirs';
 function $(id){return document.getElementById(id)}
 function icon(d,n){return '<svg class="ic" width="'+n+'" height="'+n+'" viewBox="0 0 24 24"><path d="'+(d||P.bag||P.gem)+'"></path></svg>'}
 function num(n){return Math.round(n*10)/10}
 function val(i,c){return c==='vw'?(i.w?i.v/i.w:i.v?1e9:0):c==='name'?i.n:i[c]}
-function shown(){var f=FILTERS[filter][0];return data.items.filter(function(i){return (cat==='all'||(cat==='fav'?i.fav:i.cat===cat))&&(!f||(f==='ench'?i.ench:i[f]))&&i.n.toLowerCase().indexOf(q.toLowerCase())>=0}).sort(function(a,b){var x=val(a,sort),y=val(b,sort);return ((x>y)-(x<y)||(a.n>b.n)-(a.n<b.n))*dir})}
-function selected(){return data.items.filter(function(i){return i.k===sel})[0]||null}
+function looting(){return data.screen==='container'}
+function own(){return looting()?data.mine||[]:data.items}
+function active(){return looting()&&side==='mine'?own():data.items}
+function shown(from){var f=FILTERS[filter][0];return (from||active()).filter(function(i){return (cat==='all'||(cat==='fav'?i.fav:i.cat===cat))&&(!f||(f==='ench'?i.ench:i[f]))&&i.n.toLowerCase().indexOf(q.toLowerCase())>=0}).sort(function(a,b){var x=val(a,sort),y=val(b,sort);return ((x>y)-(x<y)||(a.n>b.n)-(a.n<b.n))*dir})}
+function selected(){return active().filter(function(i){return i.k===sel})[0]||null}
 function send(s){if(window.inventoryAction)window.inventoryAction(s)}
 function act(verb){var i=selected();if(verb==='takeall'){viewing=false;send('takeall:0:0');return}if(!i)return;viewing=false;send(verb+':'+i.k+':'+i.id)}
 function actions(i){var a=[];
-  if(data.screen==='container'){if(i){a.push([data.side==='theirs'?'take':'store',data.side==='theirs'?'Take':'Give','E']);if(i.c>1)a.push([data.side==='theirs'?'takeone':'storeone',data.side==='theirs'?'Take one':'Give one','R'])}
-    if(data.side==='theirs'&&data.items.length)a.push(['takeall','Take all','F']);return a}
+  if(data.screen==='container'){if(i){a.push([side==='theirs'?'take':'store',side==='theirs'?'Take':'Give','E']);if(i.c>1)a.push([side==='theirs'?'takeone':'storeone',side==='theirs'?'Take one':'Give one','R'])}
+    if(side==='theirs'&&data.items.length)a.push(['takeall','Take all','F']);return a}
   if(!i)return a;
   if(data.screen==='magic'){if(i.hands){a.push(['right','Right hand','E']);a.push(['left','Left hand','Q'])}else if(!i.worn)a.push(['equip','Equip','E']);a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
   if(i.worn)a.push(['unequip','Unequip','E']);
@@ -99,13 +102,21 @@ function card(i){return '<div style="color:var(--acc);letter-spacing:.14em;font-
 function setup(){var m=data.screen==='magic',c=data.screen==='container';
   CATS=m?MAGICCATS:ITEMCATS;COLS=m?[['name','Name'],['type','Type'],['stat','Cost']]:ITEMCOLS;
   if(!CATS.some(function(x){return x[0]===cat}))cat='all';if(!COLS.some(function(x){return x[0]===sort})){sort='name';dir=1}
-  $('title').textContent=m?'MAGIC':c?(data.side==='theirs'?'CONTAINER':'YOUR PACK'):'INVENTORY';
-  $('sheetpn').style.display=m||c?'none':'';
+  $('title').textContent=m?'MAGIC':c?'CONTAINER':'INVENTORY';
+  $('sheetpn').style.display=m?'none':'';
+  $('sheettitle').textContent=c?'You':'Worn and readied';
+  $('mine').style.display=c?'block':'none';
   $('sides').style.display=c?'flex':'none';
-  $('sides').innerHTML=c?'<button class="bt'+(data.side==='theirs'?' main':'')+'" data-side="theirs">'+data.who+'</button><button class="bt'+(data.side==='mine'?' main':'')+'" data-side="mine">You</button>':''}
+  $('sides').innerHTML=c?'<span class="cz" style="font-size:23px">'+data.who+'</span>':'';
+  // The pack and pouch sit with your things: on the right when looting, on the left otherwise.
+  var home=c?$('sheetpn'):$('leftpn'),mark=c?$('mine'):$('head');
+  if($('gridbox').parentNode!==home){home.insertBefore($('gridbar'),mark);home.insertBefore($('gridbox'),mark)}}
+function row(x,s,full){var on=x.k===sel&&(!looting()||s===side);
+  return '<button class="row'+(on?' on':'')+'" data-k="'+x.k+'" data-side="'+s+'"><span class="med" style="color:'+COLOUR[x.cat]+'">'+icon(P[x.i],18)+'</span><span class="nm">'+x.n+(x.c>1?' ('+x.c+')':'')+(x.worn?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?' \u2605':'')+(x.stolen?' <span style="color:var(--bad)">stolen</span>':'')+'</span>'+(full?'<span class="col ty">'+x.type+'</span><span class="col">'+(x.kind?x.stat:'\u2013')+'</span>':'')+(data.screen==='magic'?'':'<span class="col">'+num(x.w)+'</span><span class="col">'+x.v+'</span>'+(full?'<span class="col">'+(x.w?Math.round(x.v/x.w):'\u2013')+'</span>':''))+'</button>'}
 var view='grid';
 function render(){
   setup();
+  if(!looting())side='theirs';
   var list=shown(),i=selected();
   if(!i||list.indexOf(i)<0){i=list[0]||null;sel=i?i.k:null}
   $('carry').textContent=data.carry+' / '+data.max;$('carry').style.color=data.carry>data.max?'var(--bad)':'';
@@ -113,36 +124,42 @@ function render(){
   $('cats').innerHTML=CATS.map(function(c){return '<button class="cat'+(cat===c[0]?' on':'')+'" data-cat="'+c[0]+'" title="'+c[1]+'">'+icon(c[2],22)+'</button>'}).join('');
   $('filter').textContent=FILTERS[filter][1];
   $('head').innerHTML=COLS.map(function(c,n){return '<button class="'+(n?(c[0]==='type'?'col ty':'col'):'nm')+'" data-sort="'+c[0]+'" style="'+(n?'':'text-align:left')+'">'+c[1].toUpperCase()+(sort===c[0]?(dir>0?' \u25B2':' \u25BC'):'')+'</button>'}).join('');
-  $('list').innerHTML=list.map(function(x){return '<button class="row'+(x.k===sel?' on':'')+'" data-k="'+x.k+'"><span class="med" style="color:'+COLOUR[x.cat]+'">'+icon(P[x.i],18)+'</span><span class="nm">'+x.n+(x.c>1?' ('+x.c+')':'')+(x.worn?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?' \u2605':'')+(x.stolen?' <span style="color:var(--bad)">stolen</span>':'')+'</span><span class="col ty">'+x.type+'</span><span class="col">'+(x.kind?x.stat:'\u2013')+'</span>'+(data.screen==='magic'?'':'<span class="col">'+num(x.w)+'</span><span class="col">'+x.v+'</span><span class="col">'+(x.w?Math.round(x.v/x.w):'\u2013')+'</span>')+'</button>'}).join('')||'<div style="color:var(--muted);padding:14px">Nothing here.</div>';
-  var on=$('list').querySelector('.row.on');if(on)on.scrollIntoView({block:'nearest'});
+  var none='<div style="color:var(--muted);padding:14px">Nothing here.</div>';
+  $('list').innerHTML=shown(data.items).map(function(x){return row(x,'theirs',true)}).join('')||none;
+  $('mine').innerHTML=looting()?'<div style="display:flex;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"><span class="nm">NAME</span><span class="col">WEIGHT</span><span class="col">VALUE</span></div>'+(shown(own()).map(function(x){return row(x,'mine',false)}).join('')||none):'';
   var buttons=actions(i).map(function(a,n){return '<button class="bt'+(n?'':' main')+'" data-act="'+a[0]+'">'+a[1]+'</button>'}).join('')+(i?'<button class="bt" data-open="1">View</button>':'');
   $('actions').innerHTML=buttons;$('msg').textContent=data.msg||'';
-  worn(); 
+  worn();
   grid();
+  // Whatever is picked out is kept in sight.
+  var on=(looting()&&side==='mine'?$('mine'):$('list')).querySelector('.row.on');if(on)on.scrollIntoView({block:'nearest'});
   $('card').style.display=i?'block':'none';$('card').innerHTML=i?card(i):'';
   $('view').style.display=viewing&&i?'flex':'none';
   $('view').innerHTML=viewing&&i?'<div class="pn" style="position:static;width:560px;text-align:center">'+'<div style="margin:14px">'+icon(P[i.i],120)+'</div><div style="text-align:left">'+card(i)+'</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">'+actions(i).map(function(a,n){return '<button class="bt'+(n?'':' main')+'" data-act="'+a[0]+'">'+a[1]+'</button>'}).join('')+'<button class="bt" data-shut="1">Close</button></div></div>':'';
-  $('hints').innerHTML=(data.pad?[['D-pad','Select, sort'],['LB RB','Category']].concat(actions(i).map(function(a){return [PADNAME[a[0]],a[1]]})).concat((data.screen==='container'?[['LT RT','Their side, yours']]:[]).concat([['RS','View'],['LS','Filter'],['Back',"Game's screen"],['B','Close']])):[['\u2191\u2193','Select'],['\u2190\u2192','Category']].concat(actions(i).map(function(a){return [a[2],a[1]]})).concat([['V','View'],['G',"Game's screen"],['Esc','Close']])).map(function(h){return '<span><b style="border:1px solid #6a685e;border-radius:3px;padding:0 6px;color:var(--ink)">'+h[0]+'</b> '+h[1]+'</span>'}).join('')}
+  $('hints').innerHTML=(data.pad?[['D-pad','Select, sort'],['LB RB','Category']].concat(actions(i).map(function(a){return [PADNAME[a[0]],a[1]]})).concat((looting()?[['LT RT','Their side, yours']]:[]).concat([['RS','View'],['LS','Filter'],['Back',"Game's screen"],['B','Close']])):[['\u2191\u2193','Select'],['\u2190\u2192','Category']].concat(actions(i).map(function(a){return [a[2],a[1]]})).concat(looting()?[['Q','Switch side']]:[]).concat([['V','View'],['G',"Game's screen"],['Esc','Close']])).map(function(h){return '<span><b style="border:1px solid #6a685e;border-radius:3px;padding:0 6px;color:var(--ink)">'+h[0]+'</b> '+h[1]+'</span>'}).join('')}
 var PADNAME={unequip:'A',equip:'A',right:'RT',left:'LT',drop:'X',favourite:'Y',take:'A',store:'A',takeone:'X',storeone:'X',takeall:'Y'};
 var CARRY={sword:['hipL','hipR'],axe:['hipL','hipR'],mace:['hipL','hipR'],torch:['hipR'],dagger:['dagL','dagR'],staff:['back1','back2'],gsword:['back1','back2'],gaxe:['back1','back2'],bow:['bow'],xbow:['bow'],shield:['shield'],potion:['belt']};
-function cell(label,ghost,item,text,off){var full=!off&&(item||text);return '<button class="cell'+(full?' full':'')+(off?' off':'')+(full&&item&&item.k===sel?' on':'')+'"'+(full&&item?' data-worn="'+item.k+'"':'')+'>'+icon(P[item&&!off?item.i:ghost],22)+'<span style="min-width:0"><small>'+label+'</small><b>'+(off?'Needs IED':item?item.n+(item.c>1&&item.worn?' ('+item.c+')':''):text||'Empty')+'</b></span></button>'}
+function cell(label,ghost,item,text,off){var full=!off&&(item||text);return '<button class="cell'+(full?' full':'')+(off?' off':'')+(full&&item&&picked(item)?' on':'')+'"'+(full&&item?' data-worn="'+item.k+'"':'')+'>'+icon(P[item&&!off?item.i:ghost],22)+'<span style="min-width:0"><small>'+label+'</small><b>'+(off?'Needs IED':item?item.n+(item.c>1&&item.worn?' ('+item.c+')':''):text||'Empty')+'</b></span></button>'}
 function group(title,cells,cols){return '<div class="sec">'+title+'</div><div class="grid"'+(cols?' style="grid-template-columns:repeat('+cols+',minmax(0,1fr))"':'')+'>'+cells.join('')+'</div>'}
-function carrying(){return data.screen!=='container'&&data.screen!=='magic'&&data.mode>0}
+function carrying(){return data.screen!=='magic'&&data.mode>0}
+function swap(){side=side==='theirs'?'mine':'theirs';sel=null;data.msg='';render()}
+function picked(i){return i.k===sel&&(!looting()||side==='mine')}
 function grid(){
   var on=carrying(),box=$('gridbox'),show=on&&(view==='grid'||data.mode===2);
   $('gridbar').style.display=on?'flex':'none';box.style.display=show?'block':'none';
   // Hardcore keeps the list of what is on you, with the pouch under it. Grid swaps one for the other.
-  $('head').style.display=show&&data.mode===1?'none':'flex';$('list').style.display=show&&data.mode===1?'none':'';
+  var swapped=show&&data.mode===1&&!looting();
+  $('head').style.display=swapped?'none':'flex';$('list').style.display=swapped?'none':'';
   if(!on)return;
   var used=data.tiles.reduce(function(a,t){return a+t.w*t.h},0);
-  $('gridbar').innerHTML=(data.mode===1?'<button class="bt" data-view="1">'+(view==='grid'?'List':'Pack')+'</button>':'<span class="sec" style="margin:0">Pouch</span>')+'<button class="bt" data-turn="1">Turn</button><span style="margin-left:auto;color:var(--muted)">'+used+' / '+data.gw*data.gh+' squares'+(data.over?' \u00B7 '+data.over+' will not fit':'')+'</span>';
+  $('gridbar').innerHTML=(data.mode===1&&!looting()?'<button class="bt" data-view="1">'+(view==='grid'?'List':'Pack')+'</button>':'<span class="sec" style="margin:0">'+(data.mode===1?'Pack':'Pouch')+'</span>')+'<button class="bt" data-turn="1">Turn</button><span style="margin-left:auto;color:var(--muted)">'+used+' / '+data.gw*data.gh+' squares'+(data.over?' \u00B7 '+data.over+' will not fit':'')+'</span>';
   if(!show)return;
-  var px=data.mode===2?46:50,cells='';
+  var px=looting()?(data.mode===2?36:38):data.mode===2?46:50,cells='';
   for(var y=0;y<data.gh;y++)for(var x=0;x<data.gw;x++)cells+='<div data-cellx="'+x+'" data-celly="'+y+'" style="position:absolute;left:'+x*px+'px;top:'+y*px+'px;width:'+px+'px;height:'+px+'px;border:1px solid rgba(232,230,223,.1)"></div>';
-  box.style.width=data.gw*px+'px';box.style.height=data.gh*px+'px';box.style.flex='none';
-  var match=shown();
-  box.innerHTML=cells+data.tiles.map(function(t){var i=data.items.filter(function(x){return x.id===t.id&&!x.worn})[0]||data.items.filter(function(x){return x.id===t.id})[0];if(!i)return '';
-    return '<button draggable="true" data-tile="'+t.key+'" data-k="'+i.k+'" title="'+i.n+'" style="position:absolute;left:'+(t.x*px+2)+'px;top:'+(t.y*px+2)+'px;width:'+(t.w*px-4)+'px;height:'+(t.h*px-4)+'px;display:flex;align-items:center;justify-content:center;border:1px solid '+(i.k===sel?'var(--acc)':'#4a4b42')+';background:'+(i.k===sel?'rgba(217,181,106,.26)':'rgba(30,31,27,.92)')+';color:'+COLOUR[i.cat]+';opacity:'+(match.indexOf(i)>=0?1:.18)+'">'+icon(P[i.i],Math.min(t.w,t.h)*px-18)+(t.n>1?'<b style="position:absolute;right:3px;bottom:1px;font-size:14px;color:var(--ink)">'+t.n+'</b>':'')+'</button>'}).join('')}
+  box.style.width=data.gw*px+'px';box.style.height=data.gh*px+'px';box.style.flex='none';box.style.margin=looting()?'0 auto':'';
+  var mine=own(),match=shown(mine);
+  box.innerHTML=cells+data.tiles.map(function(t){var i=mine.filter(function(x){return x.id===t.id&&!x.worn})[0]||mine.filter(function(x){return x.id===t.id})[0];if(!i)return '';
+    return '<button draggable="true" data-tile="'+t.key+'" data-k="'+i.k+'" data-side="'+(looting()?'mine':'theirs')+'" title="'+i.n+'" style="position:absolute;left:'+(t.x*px+2)+'px;top:'+(t.y*px+2)+'px;width:'+(t.w*px-4)+'px;height:'+(t.h*px-4)+'px;display:flex;align-items:center;justify-content:center;border:1px solid '+(picked(i)?'var(--acc)':'#4a4b42')+';background:'+(picked(i)?'rgba(217,181,106,.26)':'rgba(30,31,27,.92)')+';color:'+COLOUR[i.cat]+';opacity:'+(match.indexOf(i)>=0?1:.18)+'">'+icon(P[i.i],Math.min(t.w,t.h)*px-18)+(t.n>1?'<b style="position:absolute;right:3px;bottom:1px;font-size:14px;color:var(--ink)">'+t.n+'</b>':'')+'</button>'}).join('')}
 function turn(){var i=selected(),t=i&&data.tiles.filter(function(t){return t.id===i.id})[0];if(t)send('place:'+t.key+':'+t.x+','+t.y+','+(t.turned?0:1))}
 var dragged=null;
 document.addEventListener('dragstart',function(e){var b=e.target.closest&&e.target.closest('[data-tile]');if(b){dragged=b.dataset.tile;e.dataTransfer.setData('text/plain',dragged)}});
@@ -151,23 +168,25 @@ document.addEventListener('drop',function(e){var box=$('gridbox');if(!dragged||!
   var r=box.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*data.gw),y=Math.floor((e.clientY-r.top)/r.height*data.gh);
   var t=data.tiles.filter(function(t){return String(t.key)===dragged})[0];dragged=null;if(t)send('place:'+t.key+':'+x+','+y+','+(t.turned?1:0))});
 function worn(){
-  var hard=data.mode===2,on=data.items.filter(function(x){return x.worn}),ied=hard||data.sheet==='ied',off=!hard&&ied&&!data.ied,auto={};
-  if(hard)Object.keys(data.slots).forEach(function(k){auto[k]=data.items.filter(function(x){return x.id===data.slots[k]})[0]});
+  var hard=data.mode===2,mine=own(),on=mine.filter(function(x){return x.worn}),ied=hard||data.sheet==='ied',off=!hard&&ied&&!data.ied,auto={};
+  if(hard)Object.keys(data.slots).forEach(function(k){auto[k]=mine.filter(function(x){return x.id===data.slots[k]})[0]});
   [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.className='bt'+(b.dataset.sheet===data.sheet?' main':'')});
   function covers(k){return on.filter(function(x){return x.slot.split(' ').indexOf(k)>=0})[0]}
   function inHand(h,name){return on.filter(function(x){return !x.slot&&x.type!=='Ammunition'&&x.worn.indexOf(h)>=0&&x.n===name})[0]||on.filter(function(x){return !x.slot&&x.type!=='Ammunition'&&x.worn.indexOf(h)>=0})[0]}
   var quiver=cell('Quiver','arrow',on.filter(function(x){return x.type==='Ammunition'})[0]);
   // Stow slots are worked out from what is carried, favourites first.
-  if(ied&&!off&&!hard)data.items.filter(function(x){return !x.worn&&CARRY[x.sub]}).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)}).forEach(function(x){for(var n=0;n<Math.min(x.c,2);n++){var k=CARRY[x.sub].filter(function(k){return !auto[k]})[0];if(k)auto[k]=x}});
+  if(ied&&!off&&!hard)mine.filter(function(x){return !x.worn&&CARRY[x.sub]}).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)}).forEach(function(x){for(var n=0;n<Math.min(x.c,2);n++){var k=CARRY[x.sub].filter(function(k){return !auto[k]})[0];if(k)auto[k]=x}});
   function stow(k,label,ghost){return cell(label,ghost,auto[k],'',off)}
   var html=group('In your hands',[cell('Right hand','sword',inHand('R',data.rhand),data.rhand),cell('Left hand','shield',inHand('L',data.lhand),data.lhand)],2)
     +group('Head and torso',[cell('Helmet','armor',covers('head')),cell('Amulet','gem',covers('amulet')),cell('Body','armor',covers('body'))]);
-  [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display=hard?'none':''});
+  [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display=hard||looting()?'none':''});
   if(ied)html+=group('Back',[stow('back1','Great or staff','sword'),stow('back2','Great or staff','sword'),stow('bow','Bow or crossbow','bow'),stow('shield','Shield only','shield'),quiver])
     +group('Hips',[stow('hipL','Left hip','sword'),stow('hipR','Right hip or torch','sword'),stow('belt','Belt potion','potion'),stow('dagL','Left dagger','dagger'),stow('dagR','Right dagger','dagger')]);
   html+=group('Hands and feet',[cell('Gauntlets','armor',covers('hands')),cell('Ring','gem',covers('ring')),cell('Boots','armor',covers('feet'))]);
   if(!ied)html+=group('Ammunition',[quiver]);
   if(hard&&data.loose.length)html='<div style="color:var(--bad);margin-top:6px">No place to hang what you hold: it drops if you put it away.</div>'+html;
+  // Looting shows your slots only where they limit what you can take.
+  if(looting()&&!hard)html='';
   $('worn').innerHTML=html}
 function cycleCat(n){var at=CATS.map(function(c){return c[0]}).indexOf(cat);cat=CATS[(at+n+CATS.length)%CATS.length][0];render()}
 function cycleSort(n){var at=COLS.map(function(c){return c[0]}).indexOf(sort);sort=COLS[(at+n+COLS.length)%COLS.length][0];dir=1;render()}
@@ -175,21 +194,22 @@ window.inventoryPad=function(b){data.pad=true;var a=actions(selected()),has=func
   if(b==='up')step(-1);else if(b==='down')step(1);
   else if(b==='b'){if(viewing){viewing=false;render()}else close()}
   else if(b==='rs'){viewing=!viewing;render()}
-  else if(data.screen==='container'&&(b==='lt'||b==='rt'))send('side:0:0');
+  else if(looting()&&(b==='lt'||b==='rt'))swap();
   else if(b==='x'){var x=has('drop')||has('takeone')||has('storeone');if(x)act(x[0])}else if(b==='y'){if(has('takeall'))send('takeall:0:0');else if(has('favourite'))act('favourite')}
   else if(b==='rt'){if(has('right'))act('right')}else if(b==='lt'){if(has('left'))act('left')}
   else if(b==='a'){var v=has('take')||has('store')||has('unequip')||has('equip')||has('right');if(v)act(v[0])}
   else if(viewing)return;
   else if(b==='lb')cycleCat(-1);else if(b==='rb')cycleCat(1);else if(b==='left')cycleSort(-1);else if(b==='right')cycleSort(1);
   else if(b==='ls'){filter=(filter+1)%FILTERS.length;render()}};
-window.inventoryData=function(s){var was=selected();data=typeof s==='string'?JSON.parse(s):s;
-  if(was){var same=data.items.filter(function(x){return x.id===was.id}).sort(function(a,b){return Math.abs(a.k-was.k)-Math.abs(b.k-was.k)})[0];sel=same?same.k:null}
+window.inventoryData=function(s){var was=selected(),before=data.screen;data=typeof s==='string'?JSON.parse(s):s;
+  if(data.screen!==before)side='theirs';
+  if(was){var same=active().filter(function(x){return x.id===was.id}).sort(function(a,b){return Math.abs(a.k-was.k)-Math.abs(b.k-was.k)})[0];sel=same?same.k:null}
   render()};
 function close(){viewing=false;q='';$('search').value='';$('search').blur();data.msg='';send('close')}
 function step(n){var l=shown();if(!l.length)return;var at=l.indexOf(selected());sel=l[(at+n+l.length)%l.length].k;render()}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
   if(d.cat){cat=d.cat;render()}else if(d.sort){dir=sort===d.sort?-dir:1;sort=d.sort;render()}else if(b.id==='filter'){filter=(filter+1)%FILTERS.length;render()}
-  else if(d.view){view=view==='grid'?'list':'grid';render()}else if(d.turn){turn()}else if(d.side){if(d.side!==data.side)send('side:0:0')}else if(d.sheet){send('slots:'+d.sheet)}else if(d.k!==undefined){sel=+d.k;data.msg='';render()}else if(d.worn!==undefined){cat='all';filter=0;q='';$('search').value='';sel=+d.worn;render()}
+  else if(d.view){view=view==='grid'?'list':'grid';render()}else if(d.turn){turn()}else if(d.sheet){send('slots:'+d.sheet)}else if(d.k!==undefined){side=d.side;sel=+d.k;data.msg='';render()}else if(d.worn!==undefined){cat='all';filter=0;q='';$('search').value='';if(looting())side='mine';sel=+d.worn;render()}
   else if(d.act)act(d.act);else if(d.open){viewing=true;render()}else if(d.shut){viewing=false;render()}});
 $('search').addEventListener('input',function(e){q=e.target.value;render()});
 document.addEventListener('keydown',function(e){var k=e.key,typing=document.activeElement===$('search');
@@ -198,7 +218,7 @@ document.addEventListener('keydown',function(e){var k=e.key,typing=document.acti
   if(typing){if(k==='Enter')$('search').blur();return}
   if(k==='ArrowDown'){e.preventDefault();step(1)}else if(k==='ArrowUp'){e.preventDefault();step(-1)}
   else if(k==='ArrowRight'||k==='ArrowLeft'){e.preventDefault();var n=CATS.map(function(c){return c[0]}).indexOf(cat);cat=CATS[(n+(k==='ArrowRight'?1:-1)+CATS.length)%CATS.length][0];render()}
-  else{var key=k.toUpperCase();if(key==='T'&&carrying()){turn();return}if(key==='G'){send('vanilla');return}if(key==='V'){viewing=!viewing;render();return}
+  else{var key=k.toUpperCase();if(key==='Q'&&looting()){swap();return}if(key==='T'&&carrying()){turn();return}if(key==='G'){send('vanilla');return}if(key==='V'){viewing=!viewing;render();return}
     var a=actions(selected()).filter(function(a){return a[2]===key})[0];if(a&&!e.repeat)act(a[0])}});
 function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform='scale('+k+')'}
 addEventListener('resize',fit);fit();render();

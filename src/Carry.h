@@ -19,6 +19,8 @@ namespace carry
 
 	// "mode":..,"gw":..,"tiles":[..],"slots":{..}, for the view. Empty in Normal.
 	std::string Describe(RE::PlayerCharacter* a_player);
+	// How many of these, out of a_count, there is room to pick up.
+	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count);
 	// Whether a weapon in hand has somewhere to hang.
 	bool CanStow(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object);
 	// Move a thing in the grid. False if it does not fit there.

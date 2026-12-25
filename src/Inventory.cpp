@@ -40,7 +40,6 @@ namespace
 	Screen                      wanted = Screen::kItems;  // the screen to open once the game's menu has closed
 	RE::ObjectRefHandle         target;                   // the container or follower being looked into
 	RE::ContainerMenu::ContainerMode containerMode = RE::ContainerMenu::ContainerMode::kLoot;
-	bool                        theirSide = true;
 	std::chrono::steady_clock::time_point opened{};
 
 	// Immersive Equipment Displays, by its file name.
@@ -312,21 +311,30 @@ namespace
 		}
 		const auto holder = target.get();
 		std::string extra;
+		const auto  listed = []() {
+			std::string out;
+			for (const auto& row : rows) {
+				out += (out.empty() ? "" : ",") + row.json;
+			}
+			return out;
+		};
+		std::string list;
 		if (screen == Screen::kMagic) {
 			GatherMagic(player);
 			extra = R"("screen":"magic",)";
+			list = listed();
 		} else if (screen == Screen::kContainer) {
 			if (!holder) return;
-			Gather(player, theirSide ? holder.get() : static_cast<RE::TESObjectREFR*>(player), theirSide);
-			extra = std::format(R"("screen":"container","side":"{}","who":{},)", theirSide ? "theirs" : "mine",
-				json::Str(game::Clean(holder->GetDisplayFullName())));
+			// Both sides at once: theirs as the items, the player's beside them.
+			Gather(player, holder.get(), true);
+			list = listed();
+			Gather(player, player);
+			extra = std::format(R"("screen":"container","who":{},"mine":[{}],)", json::Str(game::Clean(holder->GetDisplayFullName())), listed()) +
+			        carry::Describe(player);
 		} else {
 			Gather(player, player);
 			extra = R"("screen":"items",)" + carry::Describe(player);
-		}
-		std::string list;
-		for (const auto& row : rows) {
-			list += (list.empty() ? "" : ",") + row.json;
+			list = listed();
 		}
 		const int setting = Settings::Get().inventorySlots;
 		if (setting != sheetSetting) {
@@ -369,7 +377,6 @@ namespace
 		}
 		open = true;
 		screen = a_screen;
-		theirSide = true;
 		opened = std::chrono::steady_clock::now();
 		prisma->Show(view);
 		if (!prisma->Focus(view, true)) {
@@ -398,13 +405,23 @@ namespace
 		}
 	}
 
-	// Moves a row between the player and the container, on the side being shown.
-	void Move(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, const Row& a_row, std::int32_t a_count)
+	// How many of one of their things the player has room for. Quest items always go.
+	std::int32_t Room(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, RE::TESBoundObject* a_object, std::int32_t a_count)
+	{
+		auto       inventory = a_holder->GetInventory([&](RE::TESBoundObject& a_other) { return &a_other == a_object; });
+		const auto found = inventory.find(a_object);
+		if (found != inventory.end() && found->second.second && found->second.second->IsQuestObject()) return a_count;
+		return carry::Room(a_player, a_object, a_count);
+	}
+
+	// Moves a row between the player and the container.
+	void Move(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, const Row& a_row, std::int32_t a_count, bool a_take)
 	{
 		auto* object = a_row.object;
-		if (theirSide) {
-			a_holder->RemoveItem(object, a_count, RE::ITEM_REMOVE_REASON::kRemove, a_row.extra, a_player);
-			Send();
+		if (a_take) {
+			const auto room = Room(a_player, a_holder, object, a_count);
+			if (room > 0) a_holder->RemoveItem(object, room, RE::ITEM_REMOVE_REASON::kRemove, a_row.extra, a_player);
+			Send(room == a_count ? "" : room > 0 ? "You only had room for some." : "You have no room for that.");
 			return;
 		}
 		auto       inventory = a_player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == object; });
@@ -431,11 +448,15 @@ namespace
 	}
 
 	// Everything on their side. Rows are read once: each removal leaves the others' own data in place.
-	void TakeAll(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder)
+	bool TakeAll(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder)
 	{
+		bool all = true;
 		for (const auto& row : rows) {
-			a_holder->RemoveItem(row.object, row.count, RE::ITEM_REMOVE_REASON::kRemove, row.extra, a_player);
+			const auto room = Room(a_player, a_holder, row.object, row.count);
+			all = all && room == row.count;
+			if (room > 0) a_holder->RemoveItem(row.object, room, RE::ITEM_REMOVE_REASON::kRemove, row.extra, a_player);
 		}
+		return all;
 	}
 
 	void Cast(RE::PlayerCharacter* a_player, RE::ActorEquipManager* a_equip, const std::string& a_verb, RE::TESForm* a_form)
@@ -485,18 +506,13 @@ namespace
 				Close();
 				return;
 			}
-			if (verb == "side") {
-				theirSide = !theirSide;
-				Send();
-				return;
-			}
-			Gather(player, theirSide ? holder.get() : static_cast<RE::TESObjectREFR*>(player), theirSide);
+			const bool take = verb.starts_with("take");
+			Gather(player, take ? holder.get() : static_cast<RE::TESObjectREFR*>(player), take);
 		} else {
 			Gather(player, player);
 		}
-		if (verb == "takeall" && screen == Screen::kContainer && theirSide) {
-			TakeAll(player, holder.get());
-			Send("Taken.");
+		if (verb == "takeall" && screen == Screen::kContainer) {
+			Send(TakeAll(player, holder.get()) ? "Taken." : "Taken what you had room for.");
 			return;
 		}
 		if (index >= rows.size() || rows[index].form->GetFormID() != form) {
@@ -511,7 +527,7 @@ namespace
 		}
 		if (screen == Screen::kContainer) {
 			if (verb == "take" || verb == "takeone" || verb == "store" || verb == "storeone") {
-				Move(player, holder.get(), row, verb == "takeone" || verb == "storeone" ? 1 : row.count);
+				Move(player, holder.get(), row, verb == "takeone" || verb == "storeone" ? 1 : row.count, verb.starts_with("take"));
 			}
 			return;
 		}

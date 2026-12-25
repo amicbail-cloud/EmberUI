@@ -4,6 +4,8 @@
 #include "Rules.h"
 #include "Settings.h"
 
+#include <mutex>
+
 namespace
 {
 	constexpr int kPackWidth = 12, kPackHeight = 13;
@@ -22,10 +24,41 @@ namespace
 	std::map<RE::FormID, int> removed;  // taken off since the last check
 	std::set<RE::FormID>      chosen;   // of those, taken off by the player in a menu
 	rules::Spots              spots;    // where things sit in the grid, for this session
+	struct Event
+	{
+		RE::FormID id;
+		int        count;  // arrived, or 0 for a thing taken off
+		bool       byPlayer;
+	};
+	std::mutex                lock;
+	std::vector<Event>        incoming;  // noted by the game's events, on whatever thread they come
 	std::atomic_bool          queued = false;
 	std::atomic_bool          suspended = false;
 
 	int Mode() { return Settings::Get().carryMode; }
+
+	void Note(Event a_event)
+	{
+		{
+			std::scoped_lock guard(lock);
+			incoming.push_back(a_event);
+		}
+		carry::Check();
+	}
+
+	void Drain()
+	{
+		std::scoped_lock guard(lock);
+		for (const auto& event : incoming) {
+			if (event.count > 0) {
+				arrived[event.id] += event.count;
+			} else {
+				removed[event.id] += 1;
+				if (event.byPlayer) chosen.insert(event.id);
+			}
+		}
+		incoming.clear();
+	}
 
 	// A werewolf or a vampire lord: the change strips and re-arms the player, so leave everything be.
 	bool Changed(RE::PlayerCharacter* a_player)
@@ -139,9 +172,10 @@ namespace
 
 	// ---------- Grid, and the pouch of Hardcore ----------
 
-	void CheckGrid(RE::PlayerCharacter* a_player, const std::vector<Have>& a_haves)
+	// Which of what goes in the grid would be turned away, and whose each is.
+	std::map<RE::TESBoundObject*, int> Refused(const std::vector<Have>& a_haves, rules::Spots& a_spots)
 	{
-		std::vector<rules::Tile>              old, fresh;
+		std::vector<rules::Tile>             old, fresh;
 		std::map<std::uint64_t, const Have*> whose;
 		for (const auto& have : a_haves) {
 			if (!InGrid(have)) continue;
@@ -157,11 +191,16 @@ namespace
 			}
 		}
 		std::map<RE::TESBoundObject*, int> refused;
-		for (const auto key : rules::Arrive(old, fresh, Width(), Height(), spots)) {
+		for (const auto key : rules::Arrive(old, fresh, Width(), Height(), a_spots)) {
 			const auto* have = whose[key];
 			refused[have->object] += rules::Stacks(have->kind) ? have->count - have->worn : 1;
 		}
-		for (const auto& [object, count] : refused) {
+		return refused;
+	}
+
+	void CheckGrid(RE::PlayerCharacter* a_player, const std::vector<Have>& a_haves)
+	{
+		for (const auto& [object, count] : Refused(a_haves, spots)) {
 			SetDown(a_player, object, count, "No room. Set down: ");
 		}
 	}
@@ -178,33 +217,39 @@ namespace
 		return { a_player->GetEquippedObject(false) != nullptr, a_player->GetEquippedObject(true) != nullptr };
 	}
 
-	// Takes it up in a free hand. False if it needs more hands than are free.
-	bool TakeUp(RE::PlayerCharacter* a_player, const Have& a_have, Hands& a_hands)
+	// The hands a thing would take, if they are free. False if they are not.
+	bool Claim(rules::Kind a_kind, Hands& a_hands)
 	{
-		auto* equip = RE::ActorEquipManager::GetSingleton();
-		if (!equip) return false;
 		using rules::Kind;
-		const auto slot = [](bool a_left) { return RE::TESForm::LookupByID<RE::BGSEquipSlot>(a_left ? 0x13F43 : 0x13F42); };
-		const bool both = a_have.kind == Kind::kGreatsword || a_have.kind == Kind::kBattleaxe || a_have.kind == Kind::kBow || a_have.kind == Kind::kCrossbow;
-		if (both) {
+		if (a_kind == Kind::kGreatsword || a_kind == Kind::kBattleaxe || a_kind == Kind::kBow || a_kind == Kind::kCrossbow) {
 			if (a_hands.right || a_hands.left) return false;
-			equip->EquipObject(a_player, a_have.object);
 			a_hands = { true, true };
-		} else if (a_have.kind == Kind::kShield || a_have.kind == Kind::kTorch) {
+		} else if (a_kind == Kind::kShield || a_kind == Kind::kTorch) {
 			if (a_hands.left) return false;
-			equip->EquipObject(a_player, a_have.object);
 			a_hands.left = true;
-		} else if (a_have.kind == Kind::kAmmo) {
+		} else if (a_kind == Kind::kAmmo) {
 			return false;
 		} else if (!a_hands.right) {
-			equip->EquipObject(a_player, a_have.object, nullptr, 1, slot(false));
 			a_hands.right = true;
 		} else if (!a_hands.left) {
-			equip->EquipObject(a_player, a_have.object, nullptr, 1, slot(true));
 			a_hands.left = true;
 		} else {
 			return false;
 		}
+		return true;
+	}
+
+	// Takes it up in a free hand. False if it needs more hands than are free.
+	bool TakeUp(RE::PlayerCharacter* a_player, const Have& a_have, Hands& a_hands)
+	{
+		auto* equip = RE::ActorEquipManager::GetSingleton();
+		const auto before = a_hands;
+		if (!equip || !Claim(a_have.kind, a_hands)) return false;
+		using rules::Kind;
+		const bool oneHanded = a_have.kind == Kind::kDagger || a_have.kind == Kind::kSword || a_have.kind == Kind::kAxe ||
+		                       a_have.kind == Kind::kMace || a_have.kind == Kind::kStaff;
+		const RE::BGSEquipSlot* slot = oneHanded ? RE::TESForm::LookupByID<RE::BGSEquipSlot>(before.right ? 0x13F43 : 0x13F42) : nullptr;
+		equip->EquipObject(a_player, a_have.object, nullptr, 1, slot);
 		return true;
 	}
 
@@ -303,9 +348,37 @@ namespace
 		}
 	}
 
+	// How many things would be set down if the game ran the check now. Changes nothing.
+	int Overflow(RE::PlayerCharacter* a_player, const std::vector<Have>& a_haves)
+	{
+		int out = 0;
+		if (Mode() == carry::kHardcore) {
+			const auto loadout = Assign(a_haves);
+			auto       hands = HandsNow(a_player);
+			for (const auto& [have, cameOff] : loadout.homeless) {
+				if (!Claim(have->kind, hands)) ++out;
+			}
+			std::uint32_t claimed = 0;
+			for (const auto& have : a_haves) {
+				if (!rules::IsArmour(have.kind)) continue;
+				const auto id = have.object->GetFormID();
+				const int  came = std::min(arrived.contains(id) ? arrived[id] : 0, Tiles(have));
+				if (came <= 0) continue;
+				const auto* armor = have.object->As<RE::TESObjectARMO>();
+				const bool  wear = armor && PlacesFree(a_player, armor, claimed);
+				if (wear) claimed |= armor->GetSlotMask().underlying();
+				out += came - (wear ? 1 : 0);
+			}
+		}
+		auto trial = spots;
+		for (const auto& [object, count] : Refused(a_haves, trial)) out += count;
+		return out;
+	}
+
 	void Run()
 	{
 		queued = false;
+		Drain();
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		auto* ui = RE::UI::GetSingleton();
 		if (suspended || Mode() == carry::kNormal || (player && Changed(player))) {
@@ -342,6 +415,7 @@ namespace
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		auto* equip = RE::ActorEquipManager::GetSingleton();
 		if (suspended || Mode() != carry::kHardcore || !player || !equip || Changed(player)) return;
+		Drain();
 		const auto haves = Read(player);
 		const auto loadout = Assign(haves);
 		for (const auto* have : loadout.held) {
@@ -366,10 +440,7 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESContainerChangedEvent* a_event, RE::BSTEventSource<RE::TESContainerChangedEvent>*) override
 		{
 			if (a_event && !suspended && Mode() != carry::kNormal && a_event->newContainer == 0x14 && a_event->itemCount > 0) {
-				SKSE::GetTaskInterface()->AddTask([id = a_event->baseObj, count = a_event->itemCount]() {
-					arrived[id] += count;
-					carry::Check();
-				});
+				Note({ a_event->baseObj, a_event->itemCount, false });
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -379,11 +450,7 @@ namespace
 			if (a_event && !suspended && Mode() != carry::kNormal && !a_event->equipped && a_event->actor && a_event->actor->IsPlayerRef()) {
 				auto*       ui = RE::UI::GetSingleton();
 				const bool  byPlayer = ui && (ui->GameIsPaused() || ui->IsMenuOpen(RE::FavoritesMenu::MENU_NAME));
-				SKSE::GetTaskInterface()->AddTask([id = a_event->baseObject, byPlayer]() {
-					removed[id] += 1;
-					if (byPlayer) chosen.insert(id);
-					carry::Check();
-				});
+				Note({ a_event->baseObject, 0, byPlayer });
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -421,6 +488,10 @@ namespace carry
 
 	void Reset()
 	{
+		{
+			std::scoped_lock guard(lock);
+			incoming.clear();
+		}
 		arrived.clear();
 		removed.clear();
 		chosen.clear();
@@ -437,6 +508,7 @@ namespace carry
 	{
 		const int mode = Mode();
 		if (mode == kNormal) return {};
+		Drain();
 		const auto                           haves = Read(a_player);
 		std::vector<rules::Tile>             tiles;
 		std::map<std::uint64_t, const Have*> whose;
@@ -476,6 +548,32 @@ namespace carry
 		}
 		return std::format(R"("mode":{},"gw":{},"gh":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],)", mode, Width(), Height(),
 			over.size(), list, slots, loose);
+	}
+
+	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count)
+	{
+		if (Mode() == kNormal || Changed(a_player) || !a_object->GetPlayable()) return a_count;
+		const auto kind = KindOf(a_object);
+		if (kind == rules::Kind::kNoRoom) return a_count;
+		Drain();
+		const auto haves = Read(a_player);
+		const int  before = Overflow(a_player, haves);
+		const auto id = a_object->GetFormID();
+		for (int take = a_count; take > 0; --take) {
+			auto       trial = haves;
+			const auto found = std::find_if(trial.begin(), trial.end(), [&](const Have& a_have) { return a_have.object == a_object; });
+			if (found != trial.end()) {
+				found->count += take;
+			} else {
+				trial.push_back({ a_object, kind, take });
+			}
+			const auto saved = arrived;
+			arrived[id] += take;
+			const bool fits = Overflow(a_player, trial) <= before;
+			arrived = saved;
+			if (fits) return take;
+		}
+		return 0;
 	}
 
 	bool CanStow(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object)
