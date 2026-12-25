@@ -610,6 +610,45 @@
       ]
     },
     {
+      "pageDisplayName": "Inventory",
+      "content": [
+        {
+          "type": "header",
+          "text": "Inventory"
+        },
+        {
+          "type": "header",
+          "text": ""
+        },
+        {
+          "id": "iInventory:Main",
+          "type": "enum",
+          "text": "Items menu",
+          "help": "EmberUI: its own screen opens when you choose Items. Game's own: the menu as before.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Game's own",
+              "EmberUI"
+            ]
+          }
+        },
+        {
+          "id": "iInventorySlots:Main",
+          "type": "enum",
+          "text": "Worn and readied",
+          "help": "Classic: the game's own slots. IED: adds the back, hip and dagger slots, which need Immersive Equipment Displays.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Classic",
+              "IED"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "pageDisplayName": "Favourites wheel",
       "content": [
         {

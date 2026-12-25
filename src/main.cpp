@@ -1,4 +1,5 @@
 #include "Hud.h"
+#include "Inventory.h"
 
 namespace
 {
@@ -7,10 +8,12 @@ namespace
 		switch (a_message->type) {
 		case SKSE::MessagingInterface::kDataLoaded:
 			hud::Install();
+			inventory::Install(static_cast<PRISMA_UI_API::IVPrismaUI1*>(PRISMA_UI_API::RequestPluginAPI(PRISMA_UI_API::InterfaceVersion::V1)));
 			break;
 		case SKSE::MessagingInterface::kPostLoadGame:
 		case SKSE::MessagingInterface::kNewGame:
 			hud::Reset();
+			inventory::Reset();
 			break;
 		default:
 			break;

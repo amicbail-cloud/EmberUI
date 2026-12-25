@@ -1,0 +1,10 @@
+#pragma once
+
+#include "PrismaUI_API.h"
+
+// EmberUI's own inventory screen, opened with a key. It pauses the game while open and leaves the game's menu alone.
+namespace inventory
+{
+	void Install(PRISMA_UI_API::IVPrismaUI1* a_prisma);  // once, at kDataLoaded
+	void Reset();                                        // after a load or a new game: close it
+}

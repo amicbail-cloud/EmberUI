@@ -71,6 +71,8 @@ namespace
 		set("iFxWeapons", a_defaults.fxWeapons);
 		set("iFxBars", 0);
 		set("iQuickLoot", a_defaults.quickLoot);
+		set("iInventory", a_defaults.inventory);
+		set("iInventorySlots", a_defaults.inventorySlots);
 		set("iFavouritesWheel", a_defaults.favWheel);
 		set("iFavouritesSpeed", a_defaults.favSpeed);
 		set("iFavouritesModel", a_defaults.favModel);
@@ -161,6 +163,8 @@ void Settings::Load()
 	compassHeight = std::clamp(value("iCompassHeight", 1), 0, 1);
 	compassQuest = std::clamp(value("iCompassQuest", 1), 0, 1);
 	compassEnemies = std::clamp(value("iCompassEnemies", 1), 0, 1);
+	inventory = std::clamp(value("iInventory", 1), 0, 1);
+	inventorySlots = std::clamp(value("iInventorySlots", 0), 0, 1);
 	favWheel = std::clamp(value("iFavouritesWheel", 1), 0, 1);
 	favSpeed = std::clamp(value("iFavouritesSpeed", 25), 0, 100);
 	favModel = std::clamp(value("iFavouritesModel", 1), 0, 1);

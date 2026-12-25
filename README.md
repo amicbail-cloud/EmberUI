@@ -2,7 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.16
+## Status: 0.1.17
+
+0.1.17: EmberUI's own inventory screen in place of the game's Items menu (a setting turns this off), with keyboard,
+mouse and controller, and a Worn and readied panel in Classic or IED layout. No magic, barter, containers, crafting or
+grid yet. Not yet compiled or tried in game.
 
 0.1.16: lettering shipped as TrueType; the size setting covers conversation choices; the game's HUD is hidden every frame. Not yet tried in game.
 

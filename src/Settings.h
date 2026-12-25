@@ -26,6 +26,8 @@ struct Settings
 	int enemy{ kOn };
 	int notifications{ kOn };
 	int sneak{ kOn };
+	int inventory{ 1 };          // EmberUI's inventory in place of the game's Items menu
+	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
 	int quickLoot{ 1 };          // container and body contents beside the crosshair
 	int favWheel{ 1 };           // the favourites wheel in place of the game's list
 	int favSpeed{ 25 };          // game speed percent while the wheel is up; 0 pauses as the game does
