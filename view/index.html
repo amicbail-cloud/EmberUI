@@ -148,7 +148,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .wheeling #cross,.wheeling #hit{display:none!important}
 #fav svg.w{position:absolute;left:576px;top:156px}
 #fav text{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;fill:var(--ink)}
-#favName{position:absolute;left:560px;width:800px;top:988px;text-align:center;font-size:34px;font-weight:600}
+#favName{position:absolute;left:560px;width:800px;top:976px;text-align:center;font-size:34px;font-weight:600}
 #favName small{display:block;font-size:19px;color:var(--muted);margin-top:4px}
 .fx #favName .up{font-family:"Cinzel",serif}
 #favSel{position:absolute;left:1440px;top:300px;width:310px;padding-bottom:20px}
@@ -159,7 +159,7 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 .fs{display:flex;gap:14px;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:15px;letter-spacing:.14em;color:var(--muted);font-weight:600}
 .fs b{font-size:21px;color:var(--ink);letter-spacing:0;text-align:right}
 .fs+i{display:block;height:2px;background:var(--acc);margin-top:3px}
-#favHint{position:absolute;left:0;right:0;justify-content:center;bottom:48px;display:flex;gap:30px;font-size:20px;letter-spacing:.1em;font-weight:600}
+#favHint{position:absolute;left:0;right:0;justify-content:center;bottom:8px;display:flex;gap:30px;font-size:20px;letter-spacing:.1em;font-weight:600}
 #favHint b{color:var(--acc);margin-right:8px}
 #favNone{position:absolute;left:0;right:0;top:500px;text-align:center;font-size:36px;font-weight:600}
 #favNone small{display:block;font-size:19px;color:var(--muted);margin-top:8px}
@@ -615,7 +615,9 @@ function fav(f){
   ln.forEach(function(t,li){var mid=404,off=ln.length>1?(li===0?1:-1)*10:0,r=flip?mid-off+5:mid+off-5,A=pt(r,flip?c+half:c-half),B=pt(r,flip?c-half:c+half),id='n'+i+'_'+li;
    o+='<path id="'+id+'" d="M'+A+'A'+r+' '+r+' 0 0 '+(flip?0:1)+' '+B+'" fill="none"/><text class="hd" font-size="'+size.toFixed(1)+'" style="fill:'+(on?'var(--acc)':'var(--ink)')+'"><textPath href="#'+id+'" startOffset="50%" text-anchor="middle">'+t.toUpperCase()+'</textPath></text>'});
   if(on)o+='<path d="M'+pt(R1+66,c-half+.3)+'A'+(R1+66)+' '+(R1+66)+' 0 '+(half>90?1:0)+' 1 '+pt(R1+66,c+half-.3)+'" fill="none" stroke="var(--acc)" stroke-width="4"/>';
-  o+=ico(s,m[0],m[1]-(tight?10:11),tight?36:44,on?'var(--acc)':'var(--ink)');
+  var iy=m[1]-(tight?10:11),col=on?'var(--acc)':'var(--ink)';
+  if(s.i2){var two=tight?24:28;o+=ico(s,m[0]-two*.55,iy,two,col)+ico({i:s.i2,sk:s.sk2,tint:s.tint2},m[0]+two*.55,iy,two,col)}
+  else o+=ico(s,m[0],iy,tight?36:44,col);
   var cap=s.c!=null?s.c:(s.hand||'');
   o+='<text x="'+m[0]+'" y="'+(m[1]+32)+'" text-anchor="middle" font-size="'+(tight?15:17)+'" style="fill:'+(on?'var(--acc)':'var(--ink)')+'">'+cap+'</text>';
   o+='<text x="'+num[0]+'" y="'+(num[1]+5)+'" text-anchor="middle" font-size="15" style="fill:var(--muted)">'+(s.k||'')+'</text>'});

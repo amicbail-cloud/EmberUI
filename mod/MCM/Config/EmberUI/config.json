@@ -700,6 +700,19 @@
           "text": ""
         },
         {
+          "id": "iFavouritesView:Main",
+          "type": "enum",
+          "text": "Favourites open as",
+          "help": "The wheel or the list. You can switch between them while open (V, or click the right stick), and make either the default there too.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Wheel",
+              "List"
+            ]
+          }
+        },
+        {
           "id": "iFavouritesWheel:Main",
           "type": "enum",
           "text": "Favourites wheel",

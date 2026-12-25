@@ -2,7 +2,13 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.21
+## Status: 0.1.22
+
+0.1.22: favourites as a list as well as the wheel, and pairs. Switch with V or a right stick click; choose which
+opens in the menu (D, or a left stick click) or the MCM. In the list a click takes a thing in the right hand and a
+right click in the left, as in the game. Set pair (P, or X on a controller) saves both hands as one favourite, shown
+in the list and as a segment of the wheel. A pair is kept with the save and stays until you remove it, even if you
+unfavourite or lose what is in it. Not yet tried in game.
 
 Looting shows the container and your own side together. In Grid and Hardcore, what you have no room for stays in the
 container.

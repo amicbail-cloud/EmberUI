@@ -1,6 +1,7 @@
 #include "Hud.h"
 #include "Carry.h"
 #include "Inventory.h"
+#include "Pairs.h"
 
 namespace
 {
@@ -31,5 +32,6 @@ extern "C" DLLEXPORT bool SKSEPlugin_Load(const SKSE::LoadInterface* a_skse)
 {
 	REL::Module::reset();
 	SKSE::Init(a_skse);
+	pairs::Register();
 	return SKSE::GetMessagingInterface()->RegisterListener("SKSE", OnMessage);
 }

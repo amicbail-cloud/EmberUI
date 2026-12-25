@@ -1,6 +1,8 @@
 #include "Inventory.h"
 
 #include "Carry.h"
+#include "Favourites.h"
+#include "Pairs.h"
 #include "Game.h"
 #include "Json.h"
 #include "Settings.h"
@@ -14,6 +16,7 @@ namespace
 	enum class Screen
 	{
 		kItems,
+		kFavourites,
 		kContainer,
 		kMagic
 	};
@@ -274,9 +277,9 @@ namespace
 		}
 	}
 
-	void GatherMagic(RE::PlayerCharacter* a_player)
+	void GatherMagic(RE::PlayerCharacter* a_player, bool a_keep = false)
 	{
-		rows.clear();
+		if (!a_keep) rows.clear();
 		struct Visitor : RE::Actor::ForEachSpellVisitor
 		{
 			RE::PlayerCharacter* player;
@@ -303,6 +306,33 @@ namespace
 		if (const auto* race = a_player->GetRace()) shouts(race->actorEffects);
 	}
 
+	// Carried things and magic together; the view shows the favourites among them.
+	void GatherFavourites(RE::PlayerCharacter* a_player)
+	{
+		Gather(a_player, a_player);
+		GatherMagic(a_player, true);
+	}
+
+	std::string Pairs(RE::PlayerCharacter* a_player)
+	{
+		const auto icon = [](RE::FormID a_form) -> const char* {
+			auto* form = RE::TESForm::LookupByID(a_form);
+			if (auto* spell = form && form->Is(RE::FormType::Spell) ? form->As<RE::SpellItem>() : nullptr) {
+				const auto school = spell->GetAssociatedSkill();
+				return school == RE::ActorValue::kDestruction ? "flame" : school == RE::ActorValue::kRestoration ? "heal" : "gem";
+			}
+			auto* object = form ? form->As<RE::TESBoundObject>() : nullptr;
+			return object ? game::ItemIcon(object) : "bag";
+		};
+		std::string out;
+		for (const auto& pair : pairs::All()) {
+			out += std::format(R"({}{{"id":{},"l":{},"r":{},"li":"{}","ri":"{}","missing":{}}})", out.empty() ? "" : ",", pair.id,
+				json::Str(pair.leftName), json::Str(pair.rightName), icon(pair.left), icon(pair.right), json::Str(pairs::Missing(a_player, pair)));
+		}
+		return std::format(R"("pairs":[{}],"onpair":{},"whynot":{},"favview":{},)", out, pairs::InHands(a_player),
+			json::Str(pairs::WhyNot(a_player)), Settings::Get().favView);
+	}
+
 	void Send(const std::string& a_message = {})
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
@@ -319,7 +349,11 @@ namespace
 			return out;
 		};
 		std::string list;
-		if (screen == Screen::kMagic) {
+		if (screen == Screen::kFavourites) {
+			GatherFavourites(player);
+			extra = R"("screen":"favourites",)" + Pairs(player);
+			list = listed();
+		} else if (screen == Screen::kMagic) {
 			GatherMagic(player);
 			extra = R"("screen":"magic",)";
 			list = listed();
@@ -497,9 +531,37 @@ namespace
 		const auto index = std::strtoul(a_command.c_str() + first + 1, nullptr, 10);
 		const auto form = static_cast<RE::FormID>(std::strtoul(a_command.c_str() + second + 1, nullptr, 16));
 
+		if (screen == Screen::kFavourites) {
+			if (verb == "pairset") {
+				Send(pairs::Set(player));
+				return;
+			}
+			if (verb == "pairuse") {
+				Send(pairs::Use(player, static_cast<std::uint32_t>(index), true));
+				return;
+			}
+			if (verb == "pairdel") {
+				pairs::Remove(static_cast<std::uint32_t>(index));
+				Send("Pair removed.");
+				return;
+			}
+			if (verb == "towheel") {
+				Close();
+				favourites::ShowWheel();
+				return;
+			}
+			if (verb == "setdefault") {
+				Settings::Get().SetFavView(Settings::Get().favView == 1 ? 0 : 1);
+				Send();
+				return;
+			}
+		}
+
 		// Read afresh, and act only if that row is still the thing the player chose.
 		const auto holder = target.get();
-		if (screen == Screen::kMagic) {
+		if (screen == Screen::kFavourites) {
+			GatherFavourites(player);
+		} else if (screen == Screen::kMagic) {
 			GatherMagic(player);
 		} else if (screen == Screen::kContainer) {
 			if (!holder) {
@@ -520,7 +582,7 @@ namespace
 			return;
 		}
 		const Row row = rows[index];
-		if (screen == Screen::kMagic) {
+		if (screen == Screen::kMagic || (screen == Screen::kFavourites && !row.object)) {
 			Cast(player, equip, verb, row.form);
 			Send();
 			return;
@@ -578,6 +640,10 @@ namespace
 	{
 		const auto which = open ? screen : wanted;
 		Close();
+		if (which == Screen::kFavourites) {
+			favourites::ShowGameList();
+			return;
+		}
 		skipNext = true;
 		if (which == Screen::kContainer) {
 			if (const auto holder = target.get()) {
@@ -801,6 +867,14 @@ namespace inventory
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(Menus::Get());
 		}
+	}
+
+	bool CanOpenFavourites() { return prisma && ready && !open && !prisma->HasAnyActiveFocus(); }
+
+	bool OpenFavourites()
+	{
+		if (CanOpenFavourites()) Open(true, Screen::kFavourites);
+		return open && screen == Screen::kFavourites;
 	}
 
 	void Reset()

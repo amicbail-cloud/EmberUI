@@ -77,6 +77,7 @@ namespace
 		set("iMagicMenu", a_defaults.magicMenu);
 		set("iContainerMenu", a_defaults.containerMenu);
 		set("iFavouritesWheel", a_defaults.favWheel);
+		set("iFavouritesView", a_defaults.favView);
 		set("iFavouritesSpeed", a_defaults.favSpeed);
 		set("iFavouritesModel", a_defaults.favModel);
 		set("iFavouritesModelSize", a_defaults.favModelSize);
@@ -113,6 +114,17 @@ Settings& Settings::Get()
 {
 	static Settings instance;
 	return instance;
+}
+
+void Settings::SetFavView(int a_view)
+{
+	favView = a_view;
+	auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+	if (vm) {
+		auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString("iFavouritesView:Main"), std::int32_t{ a_view });
+		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+		vm->DispatchStaticCall("MCM", "SetModSettingInt", args, callback);
+	}
 }
 
 void Settings::Load()
@@ -172,6 +184,7 @@ void Settings::Load()
 	magicMenu = std::clamp(value("iMagicMenu", 1), 0, 1);
 	containerMenu = std::clamp(value("iContainerMenu", 1), 0, 1);
 	favWheel = std::clamp(value("iFavouritesWheel", 1), 0, 1);
+	favView = std::clamp(value("iFavouritesView", 0), 0, 1);
 	favSpeed = std::clamp(value("iFavouritesSpeed", 25), 0, 100);
 	favModel = std::clamp(value("iFavouritesModel", 1), 0, 1);
 	favModelSize = std::clamp(value("iFavouritesModelSize", 100), 30, 200);

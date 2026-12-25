@@ -2,7 +2,9 @@
 
 #include "Draw3D.h"
 #include "Game.h"
+#include "Inventory.h"
 #include "Json.h"
+#include "Pairs.h"
 #include "Settings.h"
 
 namespace
@@ -26,19 +28,32 @@ namespace
 		int                 key = 0;  // the quick key, 1 to 8, or 0
 		std::int32_t        count = 0;
 		float               rating = 0.0f;  // damage or armour, for the bar
+		std::uint32_t       pair = 0;       // a saved pair of hands; form is then what goes in the right
+		std::string         second;         // and the other icon: ,"i2":..
 	};
 
-	constexpr const char* kGroups[] = { "Weapons", "Magic", "Shouts", "Items", "Apparel" };
+	constexpr int kPairs = 5;  // their group, shown first
+
+	std::uint64_t IdOf(const Slot& a_slot)
+	{
+		return a_slot.pair ? (1ull << 32) | a_slot.pair : a_slot.form ? a_slot.form->GetFormID() : 0;
+	}
+
+	constexpr const char* kGroups[] = { "Weapons", "Magic", "Shouts", "Items", "Apparel", "Pairs" };
 
 	bool (*viewReady)() = nullptr;
 	void (*frame)() = nullptr;
 
 	bool             ours = false;     // this opening of the menu is shown as the wheel
+	bool             standIn = false;  // this opening only stands for ours while the list takes its place
+	bool             nextWheel = false;  // open the next one as the wheel, whatever the default
+	bool             toList = false;     // the wheel is closing in favour of the list
+	std::uint32_t    armed = 0;          // the pair a first press has marked for removal
 	bool             nextFull = false;  // open the next one as the game's own list
 	bool             reopen = false;
 	std::atomic_bool stale = true;
 	std::size_t      selected = 0;
-	RE::FormID       chosen = 0;
+	std::uint64_t    chosen = 0;
 	std::vector<Slot> slots;
 	std::size_t       more = 0;       // favourites past the limit
 	bool              iconsSent = false;
@@ -440,20 +455,65 @@ namespace
 		}
 	}
 
+	// The view's line icon and SkyUI's, for one hand of a pair.
+	void Look(RE::TESForm* a_form, const char*& a_icon, std::string& a_sky, const char*& a_tint)
+	{
+		a_icon = "bag";
+		a_sky.clear();
+		a_tint = "";
+		if (auto* spell = a_form && a_form->Is(RE::FormType::Spell) ? a_form->As<RE::SpellItem>() : nullptr) {
+			const auto school = spell->GetAssociatedSkill();
+			a_icon = school == RE::ActorValue::kDestruction ? "flame" : school == RE::ActorValue::kRestoration ? "heal" : "gem";
+			a_sky = SchoolIcon(spell, a_tint);
+		} else if (auto* object = a_form ? a_form->As<RE::TESBoundObject>() : nullptr) {
+			a_icon = game::ItemIcon(object);
+			a_sky = ObjectIcon(object, a_tint);
+		}
+	}
+
+	void Pairs(RE::PlayerCharacter* a_player)
+	{
+		const auto on = pairs::InHands(a_player);
+		for (const auto& pair : pairs::All()) {
+			Slot slot;
+			slot.pair = pair.id;
+			slot.group = kPairs;
+			slot.form = RE::TESForm::LookupByID(pair.right);
+			slot.name = pair.leftName + " + " + pair.rightName;
+			slot.hand = pair.id == on ? "LR" : "";
+			slot.verb = "Equip pair";
+			const auto missing = pairs::Missing(a_player, pair);
+			slot.detail = missing.empty() ? "Pair" : missing;
+			Stat(slot, "LEFT", pair.leftName);
+			Stat(slot, "RIGHT", pair.rightName);
+			// The left hand's icon first, as they are held.
+			const char* icon = "bag";
+			const char* tint = "";
+			std::string sky;
+			Look(RE::TESForm::LookupByID(pair.left), slot.icon, slot.sky, slot.tint);
+			Look(slot.form, icon, sky, tint);
+			slot.second = std::format(R"(,"i2":"{}","sk2":"{}","tint2":"{}")", icon, sky, tint);
+			slots.push_back(std::move(slot));
+		}
+	}
+
 	void Gather(RE::PlayerCharacter* a_player)
 	{
 		slots.clear();
 		Items(a_player);
 		Magic(a_player);
+		Pairs(a_player);
 		// Past the limit, the ones with a quick key stay.
 		more = 0;
 		if (slots.size() > kPerPage) {
-			std::ranges::stable_partition(slots, [](const Slot& a_slot) { return a_slot.key != 0; });
+			std::ranges::stable_partition(slots, [](const Slot& a_slot) { return a_slot.key != 0 || a_slot.pair != 0; });
 			more = slots.size() - kPerPage;
 			slots.erase(slots.begin() + kPerPage, slots.end());
 		}
 		std::ranges::sort(slots, [](const Slot& a_left, const Slot& a_right) {
-			if (a_left.group != a_right.group) return a_left.group < a_right.group;
+			const int first = a_left.group == kPairs ? -1 : a_left.group, second = a_right.group == kPairs ? -1 : a_right.group;
+			if (first != second) return first < second;
+			if (a_left.pair || a_right.pair) return a_left.pair < a_right.pair;
 			const int l = a_left.key ? a_left.key : 9, r = a_right.key ? a_right.key : 9;
 			if (l != r) return l < r;
 			if (a_left.name != a_right.name) return a_left.name < a_right.name;
@@ -461,20 +521,21 @@ namespace
 		});
 		// Keep the same thing highlighted while the list changes around it.
 		for (std::size_t i = 0; i < slots.size(); ++i) {
-			if (slots[i].form->GetFormID() == chosen) {
+			if (IdOf(slots[i]) == chosen) {
 				selected = i;
 				break;
 			}
 		}
 		selected = slots.empty() ? 0 : std::min(selected, slots.size() - 1);
-		chosen = slots.empty() ? 0 : slots[selected].form->GetFormID();
+		chosen = slots.empty() ? 0 : IdOf(slots[selected]);
 	}
 
 	void Select(std::size_t a_index)
 	{
 		if (a_index < slots.size() && a_index != selected) {
 			selected = a_index;
-			chosen = slots[selected].form->GetFormID();
+			chosen = IdOf(slots[selected]);
+			armed = 0;
 			stale = true;
 			RE::PlaySound("UIMenuFocus");
 		}
@@ -534,6 +595,15 @@ namespace
 		const auto* hand = RE::TESForm::LookupByID<RE::BGSEquipSlot>(a_left ? 0x13F43 : 0x13F42);
 		stale = true;
 
+		if (slot.pair) {
+			if (const auto why = pairs::Use(player, slot.pair, Settings::Get().favSpeed == 0); !why.empty()) {
+				RE::SendHUDMessage::ShowHUDMessage(why.c_str());
+			}
+			return;
+		}
+		if (!slot.form) {
+			return;
+		}
 		if (auto* shout = slot.form->As<RE::TESShout>()) {
 			if (slot.hand.empty()) {
 				equip->EquipShout(player, shout);
@@ -615,6 +685,30 @@ namespace
 		return Mapped(a_left ? "LeftEquip" : "RightEquip", a_device, RE::ControlMap::InputContextID::kItemMenu, usual);
 	}
 
+	// Save what is in the hands, or take the highlighted pair away. Removing takes two presses.
+	void PairButton(bool a_remove, bool a_set)
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		if (!player) {
+			return;
+		}
+		Gather(player);
+		const auto pair = selected < slots.size() ? slots[selected].pair : 0;
+		if (pair && a_remove) {
+			if (armed == pair) {
+				pairs::Remove(pair);
+				armed = 0;
+				RE::PlaySound("UIMenuOK");
+			} else {
+				armed = pair;
+				RE::PlaySound("UIMenuFocus");
+			}
+		} else if (!pair && a_set) {
+			RE::SendHUDMessage::ShowHUDMessage(pairs::Set(player).c_str());
+		}
+		stale = true;
+	}
+
 	std::string Build(RE::PlayerCharacter* a_player)
 	{
 		Gather(a_player);
@@ -628,7 +722,10 @@ namespace
 		const auto device = pad ? RE::INPUT_DEVICE::kGamepad : RE::INPUT_DEVICE::kKeyboard;
 		if (!slots.empty()) {
 			const std::string verb = slots[selected].verb;
-			if (verb == "hand") {
+			if (slots[selected].pair) {
+				key(game::ButtonName(device, Mapped("Accept", device, Context::kFavorites, pad ? 0x1000 : 0x12)), verb);
+				key(pad ? game::ButtonName(device, 0x4000) : "DEL", armed == slots[selected].pair ? "Press again to remove" : "Remove pair");
+			} else if (verb == "hand") {
 				const auto hands = pad ? device : RE::INPUT_DEVICE::kMouse;
 				key(game::ButtonName(hands, HandButton(true, hands)), "Left hand");
 				key(game::ButtonName(hands, HandButton(false, hands)), "Right hand");
@@ -638,12 +735,19 @@ namespace
 					slots[selected].hand.empty() || slots[selected].group == 3 ? verb : "Unequip");
 			}
 		}
+		if ((slots.empty() || !slots[selected].pair) && pairs::WhyNot(a_player).empty()) {
+			key(pad ? game::ButtonName(device, 0x4000) : "P", "Set pair");
+		}
+		key(pad ? game::ButtonName(device, 0x0080) : "V", "List");
+		if (Settings::Get().favView != 0) {
+			key(pad ? game::ButtonName(device, 0x0040) : "D", "Make wheel default");
+		}
 		key(pad ? game::ButtonName(device, 0x0002) : "F", "Game's list");
 		key(game::ButtonName(device, Mapped("Cancel", device, Context::kFavorites, pad ? 0x2000 : 0x0F)), "Close");
 
 		const std::size_t first = selected / kPerPage * kPerPage;
 		const std::size_t last = std::min(first + kPerPage, slots.size());
-		float             top[5]{};
+		float             top[6]{};
 		for (const auto& slot : slots) {
 			top[slot.group] = std::max(top[slot.group], slot.rating);
 		}
@@ -659,6 +763,7 @@ namespace
 			list += std::format(R"({}{{"n":{},"i":"{}","g":"{}","hand":"{}","k":{},"a":{},"d":{},"s":[{}])", list.empty() ? "" : ",",
 				json::Str(slot.name), slot.icon, kGroups[slot.group], slot.hand, slot.key, json::Str(slot.verb), json::Str(slot.detail), slot.stats);
 			list += std::format(R"(,"sk":"{}","tint":"{}")", slot.sky, slot.tint);
+			list += slot.second;
 			if (slot.count > 1) {
 				list += std::format(R"(,"c":"x{}")", slot.count);
 			}
@@ -752,7 +857,7 @@ namespace
 		hasModel = false;
 	}
 
-	void Message(RE::UI_MESSAGE_TYPE a_type);
+	void Message(RE::UI_MESSAGE_TYPE a_type, std::string_view a_menu = {});
 
 	void HidePreview()
 	{
@@ -795,7 +900,7 @@ namespace
 			return;
 		}
 		const auto& slot = slots[selected];
-		if (slot.form->GetFormID() == shown3D) {
+		if (!slot.form || slot.form->GetFormID() == shown3D) {
 			return;
 		}
 		shown3D = slot.form->GetFormID();
@@ -883,10 +988,10 @@ namespace
 		}
 	};
 
-	void Message(RE::UI_MESSAGE_TYPE a_type)
+	void Message(RE::UI_MESSAGE_TYPE a_type, std::string_view a_menu)
 	{
 		if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
-			queue->AddMessage(RE::BSFixedString(PreviewMenu::NAME), a_type, nullptr);
+			queue->AddMessage(RE::BSFixedString(a_menu.empty() ? PreviewMenu::NAME : a_menu), a_type, nullptr);
 		}
 	}
 
@@ -920,6 +1025,20 @@ namespace
 		}
 		if ((keyboard && code == 0x21) || (pad && code == 0x0002)) {  // F or d-pad down: the game's own list
 			Close(true);
+		} else if ((pad && code == 0x0080) || (keyboard && code == 0x2F)) {  // right stick or V: the list
+			toList = true;
+			Close(false);
+		} else if ((pad && code == 0x0040) || (keyboard && code == 0x20)) {  // left stick or D
+			SKSE::GetTaskInterface()->AddTask([]() {
+				Settings::Get().SetFavView(0);
+				stale = true;
+			});
+		} else if (pad && code == 0x4000) {
+			SKSE::GetTaskInterface()->AddTask([]() { PairButton(true, true); });
+		} else if (keyboard && code == 0x19) {  // P
+			SKSE::GetTaskInterface()->AddTask([]() { PairButton(false, true); });
+		} else if (keyboard && code == 0xD3) {  // Delete
+			SKSE::GetTaskInterface()->AddTask([]() { PairButton(true, false); });
 		} else if (code == HandButton(true, device)) {
 			UseSoon(true);
 		} else if (code == HandButton(false, device)) {
@@ -979,7 +1098,18 @@ namespace
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
+			if (a_event && a_event->opening && standIn && a_event->menuName == RE::FavoritesMenu::MENU_NAME) {
+				Message(RE::UI_MESSAGE_TYPE::kHide, RE::FavoritesMenu::MENU_NAME);
+			}
 			if (a_event && !a_event->opening && a_event->menuName == RE::FavoritesMenu::MENU_NAME) {
+				armed = 0;
+				if (std::exchange(standIn, false) || std::exchange(toList, false)) {
+					SKSE::GetTaskInterface()->AddTask([]() {
+						if (!inventory::OpenFavourites()) {
+							favourites::ShowGameList();
+						}
+					});
+				}
 				HidePreview();
 				Slow(false);
 				ours = false;
@@ -1034,7 +1164,10 @@ namespace
 		auto* menu = makeMenu();
 		const auto* ui = RE::UI::GetSingleton();
 		const bool  full = std::exchange(nextFull, false);
-		ours = menu && !full && Settings::Get().favWheel && viewReady && viewReady() && ui && ui->IsShowingMenus();
+		const bool  wheel = std::exchange(nextWheel, false);
+		const bool  mine = menu && !full && Settings::Get().favWheel && ui && ui->IsShowingMenus();
+		standIn = mine && !wheel && Settings::Get().favView == 1 && inventory::CanOpenFavourites();
+		ours = mine && !standIn && viewReady && viewReady();
 		if (ours) {
 			// Left unpaused so the world can carry on slowly. At 0% the game stays paused, as normal.
 			if (Settings::Get().favSpeed > 0) {
@@ -1052,7 +1185,7 @@ namespace
 		static RE::UI_MESSAGE_RESULTS Thunk(RE::FavoritesMenu* a_menu, RE::UIMessage& a_message)
 		{
 			const auto type = a_message.type.get();
-			if (ours && (type == RE::UI_MESSAGE_TYPE::kScaleformEvent || type == RE::UI_MESSAGE_TYPE::kUserEvent)) {
+			if ((ours || standIn) && (type == RE::UI_MESSAGE_TYPE::kScaleformEvent || type == RE::UI_MESSAGE_TYPE::kUserEvent)) {
 				return RE::UI_MESSAGE_RESULTS::kHandled;
 			}
 			return original(a_menu, a_message);
@@ -1081,7 +1214,7 @@ namespace
 	{
 		static void Thunk(RE::FavoritesMenu* a_menu)
 		{
-			if (!ours) {
+			if (!ours && !standIn) {
 				original(a_menu);
 			}
 		}
@@ -1092,7 +1225,7 @@ namespace
 	{
 		static bool Thunk(RE::MenuEventHandler* a_handler, RE::InputEvent* a_event)
 		{
-			return !ours && original(a_handler, a_event);
+			return !ours && !standIn && original(a_handler, a_event);
 		}
 		static inline REL::Relocation<decltype(Thunk)> original;
 	};
@@ -1139,10 +1272,30 @@ namespace favourites
 		ours = false;
 		reopen = false;
 		nextFull = false;
+		nextWheel = false;
+		standIn = false;
+		toList = false;
+		armed = 0;
 		stale = true;
 		chosen = 0;
 		selected = 0;
 		slots.clear();
+	}
+
+	void ShowWheel()
+	{
+		nextWheel = true;
+		if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
+			queue->AddMessage(RE::BSFixedString(RE::FavoritesMenu::MENU_NAME), RE::UI_MESSAGE_TYPE::kShow, nullptr);
+		}
+	}
+
+	void ShowGameList()
+	{
+		nextFull = true;
+		if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
+			queue->AddMessage(RE::BSFixedString(RE::FavoritesMenu::MENU_NAME), RE::UI_MESSAGE_TYPE::kShow, nullptr);
+		}
 	}
 
 	bool Open()

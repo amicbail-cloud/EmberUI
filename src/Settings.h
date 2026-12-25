@@ -33,6 +33,7 @@ struct Settings
 	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
 	int quickLoot{ 1 };          // container and body contents beside the crosshair
 	int favWheel{ 1 };           // the favourites wheel in place of the game's list
+	int favView{ 0 };            // favourites open as: 0 wheel, 1 list
 	int favSpeed{ 25 };          // game speed percent while the wheel is up; 0 pauses as the game does
 	int favModel{ 1 };           // the 3D model of the highlighted thing in the middle of the wheel
 	int favModelSize{ 100 };     // percent of the inventory's size
@@ -78,4 +79,5 @@ struct Settings
 
 	static Settings& Get();
 	void             Load();
+	void             SetFavView(int a_view);  // chosen in the menu itself, and kept by the MCM
 };

@@ -7,4 +7,6 @@ namespace inventory
 {
 	void Install(PRISMA_UI_API::IVPrismaUI1* a_prisma);  // once, at kDataLoaded
 	void Reset();                                        // after a load or a new game: close it
+	bool CanOpenFavourites();                            // the favourites list is able to open
+	bool OpenFavourites();
 }
