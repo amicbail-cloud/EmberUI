@@ -199,6 +199,48 @@ namespace
 	}
 
 	// What a_holder carries: the player, or the container being looked into.
+	bool Picking()
+	{
+		return containerMode == RE::ContainerMenu::ContainerMode::kPickpocket;
+	}
+
+	// What someone is wearing can only be lifted with the perk that allows that very thing.
+	bool OutOfReach(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, RE::TESBoundObject* a_object, RE::ExtraDataList* a_extra)
+	{
+		if (screen != Screen::kContainer || !Picking() || a_holder == a_player || !a_extra ||
+			(!a_extra->HasType(RE::ExtraDataType::kWorn) && !a_extra->HasType(RE::ExtraDataType::kWornLeft))) {
+			return false;
+		}
+		float allowed = 0.0f;
+		RE::BGSEntryPoint::HandleEntryPoint(RE::BGSEntryPoint::ENTRY_POINT::kCanPickpocketEquippedItem,
+			static_cast<RE::Actor*>(a_player), static_cast<RE::TESForm*>(a_holder), static_cast<RE::TESForm*>(a_object), &allowed);
+		return allowed == 0.0f;
+	}
+
+	// The game's own odds for lifting these from them, or slipping these to them.
+	int Odds(RE::PlayerCharacter* a_player, RE::Actor* a_victim, const Row& a_row, std::int32_t a_count, bool a_take)
+	{
+		RE::TESObjectREFR* from = a_take ? static_cast<RE::TESObjectREFR*>(a_victim) : a_player;
+		auto       inventory = from->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == a_row.object; });
+		const auto found = inventory.find(a_row.object);
+		if (found == inventory.end() || !found->second.second) return 0;
+		const auto value = a_victim->GetStealValue(found->second.second.get(), static_cast<std::uint32_t>(a_count), a_take);
+		const bool noticed = a_victim->RequestDetectionLevel(a_player) > 0;
+		return RE::AIFormulas::ComputePickpocketSuccess(a_player->AsActorValueOwner()->GetClampedActorValue(RE::ActorValue::kPickpocket),
+			a_victim->AsActorValueOwner()->GetActorValue(RE::ActorValue::kPickpocket), value,
+			a_row.object->GetWeight() * static_cast<float>(a_count), a_player, a_victim, noticed, a_row.object);
+	}
+
+	void AddOdds(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, bool a_take)
+	{
+		auto* victim = a_holder->As<RE::Actor>();
+		if (!victim) return;
+		for (auto& row : rows) {
+			row.json.insert(row.json.size() - 1, std::format(R"(,"chance":{},"chance1":{})", Odds(a_player, victim, row, row.count, a_take),
+				Odds(a_player, victim, row, 1, a_take)));
+		}
+	}
+
 	void Gather(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, bool a_gold = false)
 	{
 		rows.clear();
@@ -212,7 +254,7 @@ namespace
 				for (auto* list : *entry->extraLists) {
 					if (list && left > 0 && Distinct(list)) {
 						const auto amount = std::min<std::int32_t>(std::max<std::int32_t>(list->GetCount(), 1), left);
-						Add(a_player, object, entry.get(), list, amount);
+						if (!OutOfReach(a_player, a_holder, object, list)) Add(a_player, object, entry.get(), list, amount);
 						left -= amount;
 					}
 				}
@@ -363,10 +405,12 @@ namespace
 			if (!holder) return;
 			// Both sides at once: theirs as the items, the player's beside them.
 			Gather(player, holder.get(), true);
+			if (Picking()) AddOdds(player, holder.get(), true);
 			list = listed();
 			Gather(player, player);
-			extra = std::format(R"("screen":"container","who":{},"owned":{},"mine":[{}],)", json::Str(game::Clean(holder->GetDisplayFullName())),
-				        json::Bool(containerMode == RE::ContainerMenu::ContainerMode::kSteal), listed()) +
+			if (Picking()) AddOdds(player, holder.get(), false);
+			extra = std::format(R"("screen":"container","who":{},"owned":{},"pick":{},"mine":[{}],)", json::Str(game::Clean(holder->GetDisplayFullName())),
+				        json::Bool(containerMode == RE::ContainerMenu::ContainerMode::kSteal), json::Bool(Picking()), listed()) +
 			        carry::Describe(player);
 		} else {
 			Gather(player, player);
@@ -513,13 +557,69 @@ namespace
 		a_player->StealAlarm(a_holder, a_object, taken, a_object->GetGoldValue() * taken, owner, true);
 	}
 
+	// One try at their pockets, rolled by the game. It hands out the skill and, on a failure, the message and the
+	// consequences; all that is left here is to move the thing, or to shut the screen.
+	void Pick(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, const Row& a_row, std::int32_t a_count, bool a_take)
+	{
+		auto*              object = a_row.object;
+		RE::TESObjectREFR* from = a_take ? a_holder : static_cast<RE::TESObjectREFR*>(a_player);
+		auto       inventory = from->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == object; });
+		const auto found = inventory.find(object);
+		auto*      victim = a_holder->As<RE::Actor>();
+		if (!victim || found == inventory.end() || !found->second.second) {
+			Send("That item has changed. Try again.");
+			return;
+		}
+		auto* entry = found->second.second.get();
+		if (!a_take && (entry->IsQuestObject() || (a_row.extra && (a_row.extra->HasType(RE::ExtraDataType::kWorn) ||
+															   a_row.extra->HasType(RE::ExtraDataType::kWornLeft))))) {
+			Send(entry->IsQuestObject() ? "You can't give away a quest item." : "Unequip it first.");
+			return;
+		}
+		const auto value = victim->GetStealValue(entry, static_cast<std::uint32_t>(a_count), a_take);
+		if (!a_player->AttemptPickpocket(a_holder, entry, a_count, a_take)) {
+			Close();
+			return;
+		}
+		if (a_take) {
+			auto* owner = victim->GetOwner();
+			a_player->PlayPickUpSound(object, true, false);
+			a_holder->RemoveItem(object, a_count, RE::ITEM_REMOVE_REASON::kSteal, a_row.extra, a_player);
+			object->HandleRemoveItemFromContainer(a_holder);
+			if (object->Is(RE::FormType::Ammo)) victim->ClearExtraArrows();
+			a_player->StealAlarm(a_holder, object, a_count, static_cast<std::int32_t>(value), owner, true);
+		} else {
+			a_player->RemoveItem(object, a_count, RE::ITEM_REMOVE_REASON::kStoreInContainer, a_row.extra, a_holder);
+			object->HandleRemoveItemFromContainer(a_player);
+			// Poisoned: a poison slipped into a pocket takes effect there and then.
+			auto* poison = object->As<RE::AlchemyItem>();
+			auto* perk = RE::TESForm::LookupByID<RE::BGSPerk>(0x105F28);
+			if (poison && poison->IsPoison() && perk && a_player->HasPerk(perk)) {
+				if (auto* caster = a_player->GetMagicCaster(RE::MagicSystem::CastingSource::kInstant)) {
+					caster->CastSpellImmediate(poison, false, victim, 1.0f, false, 0.0f, a_player);
+					a_holder->RemoveItem(object, a_count, RE::ITEM_REMOVE_REASON::kRemove, nullptr, nullptr);
+				}
+			}
+		}
+		Send();
+	}
+
 	void Move(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, const Row& a_row, std::int32_t a_count, bool a_take)
 	{
 		auto* object = a_row.object;
 		if (a_take) {
 			const auto room = Room(a_player, a_holder, object, a_count);
+			if (Picking()) {
+				if (room > 0) Pick(a_player, a_holder, a_row, room, true);
+				else Send("You have no room for that.");
+				return;
+			}
 			if (room > 0) Lift(a_player, a_holder, object, room, a_row.extra);
 			Send(room == a_count ? "" : room > 0 ? "You only had room for some." : "You have no room for that.");
+			return;
+		}
+		if (Picking()) {
+			Pick(a_player, a_holder, a_row, a_count, false);
 			return;
 		}
 		auto       inventory = a_player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == object; });
@@ -676,7 +776,7 @@ namespace
 		}
 		if (verb == "takeall" && screen == Screen::kContainer) {
 			// One press never commits a pile of thefts.
-			if (containerMode != RE::ContainerMenu::ContainerMode::kSteal) {
+			if (containerMode != RE::ContainerMenu::ContainerMode::kSteal && !Picking()) {
 				Send(TakeAll(player, holder.get()) ? "Taken." : "Taken what you had room for.");
 			}
 			return;
@@ -809,13 +909,10 @@ namespace
 				// Only take over when our screen can really open; otherwise the game's is left alone.
 				if (on && prisma && ready && !open && !prisma->HasAnyActiveFocus()) {
 					if (which == Screen::kContainer) {
-						// Pickpocketing stays with the game, which rolls the chance for each item.
 						const auto mode = RE::ContainerMenu::GetContainerMode();
 						RE::NiPointer<RE::TESObjectREFR> ref;
-						if ((mode != RE::ContainerMenu::ContainerMode::kLoot && mode != RE::ContainerMenu::ContainerMode::kNPCMode &&
-								 mode != RE::ContainerMenu::ContainerMode::kSteal) ||
-							!RE::TESObjectREFR::LookupByHandle(RE::ContainerMenu::GetTargetRefHandle(), ref)) {
-							logger::info("{} left to the game: mode {}, target found {}", name, static_cast<int>(mode), static_cast<bool>(ref));
+						if (!RE::TESObjectREFR::LookupByHandle(RE::ContainerMenu::GetTargetRefHandle(), ref)) {
+							logger::info("{} left to the game: mode {}, no target found", name, static_cast<int>(mode));
 							return RE::BSEventNotifyControl::kContinue;
 						}
 						containerMode = mode;

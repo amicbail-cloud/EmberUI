@@ -78,7 +78,7 @@ var data={items:[],rhand:'',lhand:'',sheet:'classic',ied:false,pad:false,carry:0
 function $(id){return document.getElementById(id)}
 function icon(d,n){return '<svg class="ic" width="'+n+'" height="'+n+'" viewBox="0 0 24 24"><path d="'+(d||P.bag||P.gem)+'"></path></svg>'}
 function num(n){return Math.round(n*10)/10}
-function val(i,c){return c==='vw'?(i.w?i.v/i.w:i.v?1e9:0):c==='name'?i.n:i[c]}
+function val(i,c){return c==='vw'&&data.pick?i.chance:c==='vw'?(i.w?i.v/i.w:i.v?1e9:0):c==='name'?i.n:i[c]}
 function faving(){return data.screen==='favourites'}
 var FAVCATS=[['all','All',CATS[0][2]],['pairs','Pairs','M8 7a5 5 0 1 0 .1 0zM16 7a5 5 0 1 0 .1 0z'],['weapons','Weapons',P.sword],['magic','Magic',P.flame],['voice','Shouts and powers',P.shout],['items','Items',P.potion],['apparel','Apparel',P.armor]];
 var SCHOOLS=['destruction','restoration','alteration','conjuration','illusion','other'];
@@ -104,8 +104,8 @@ function actions(i){var a=[];
     if(i){if(i.hands){a.push(['right','Right hand','E']);a.push(['left','Left hand','R'])}else if(!i.worn||i.use)a.push(['equip',i.use?'Use':'Equip','E']);else if(SCHOOLS.indexOf(i.cat)<0&&i.cat!=='shouts'&&i.cat!=='powers')a.push(['unequip','Unequip','E'])}
     if(!data.whynot)a.push(['pairset','Set pair','P']);
     if(i)a.push(['favourite','Unfavourite','F']);return a}
-  if(data.screen==='container'){if(i){var t=data.owned?'Steal':'Take';a.push([side==='theirs'?'take':'store',side==='theirs'?t:'Give','E']);if(i.c>1)a.push([side==='theirs'?'takeone':'storeone',side==='theirs'?t+' one':'Give one','R'])}
-    if(side==='theirs'&&data.items.length&&!data.owned)a.push(['takeall','Take all','F']);return a}
+  if(data.screen==='container'){if(i){var t=data.owned||data.pick?'Steal':'Take',g=data.pick?'Plant':'Give';a.push([side==='theirs'?'take':'store',side==='theirs'?t:g,'E']);if(i.c>1)a.push([side==='theirs'?'takeone':'storeone',side==='theirs'?t+' one':g+' one','R'])}
+    if(side==='theirs'&&data.items.length&&!data.owned&&!data.pick)a.push(['takeall','Take all','F']);return a}
   if(!i)return a;
   if(data.screen==='magic'){if(i.hands){a.push(['right','Right hand','E']);a.push(['left','Left hand','Q'])}else if(!i.worn)a.push(['equip','Equip','E']);a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
   if(i.worn)a.push(['unequip','Unequip','E']);
@@ -115,7 +115,7 @@ function actions(i){var a=[];
   if(i.read)a.push(['read','Read','E']);
   if(!i.quest)a.push(['drop','Drop','R']);
   a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
-function stats(i){var s=[];if(i.pair){return [['Left hand',i.l],['Right hand',i.r]].concat(i.missing?[['',i.missing]]:[])}if(i.kind)s.push([i.kind,i.stat]);if(data.screen!=='magic'){s.push(['Weight',num(i.w)]);s.push(['Value',i.v])}return s}
+function stats(i){var s=[];if(i.pair){return [['Left hand',i.l],['Right hand',i.r]].concat(i.missing?[['',i.missing]]:[])}if(i.kind)s.push([i.kind,i.stat]);if(data.screen!=='magic'){s.push(['Weight',num(i.w)]);s.push(['Value',i.v])}if(data.pick&&i.chance!==undefined){var v=side==='theirs'?'Chance to steal':'Chance to plant';s.push([v,i.chance+'%']);if(i.c>1)s.push([v+' one',i.chance1+'%'])}return s}
 function card(i){return '<div style="color:var(--acc);letter-spacing:.14em;font-size:16px">'+i.type.toUpperCase()+'</div><div class="cz" style="font-size:26px">'+i.n+'</div><div class="knot"></div>'+stats(i).map(function(s){return '<div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(232,230,223,.14);padding:3px 0"><span style="color:var(--muted)">'+s[0]+'</span><b>'+s[1]+'</b></div>'}).join('')+(i.ench?'<div style="color:var(--frost);margin-top:6px">'+i.ench+'</div>':'')+(i.stolen?'<div style="color:var(--bad)">Stolen</div>':'')+(i.poisoned?'<div style="color:#8fc07a">Poisoned</div>':'')+(i.quest?'<div style="color:var(--acc)">Quest item</div>':'')}
 function setup(){var m=data.screen==='magic',c=data.screen==='container';
   var f=faving();
@@ -128,7 +128,7 @@ function setup(){var m=data.screen==='magic',c=data.screen==='container';
   if(f)[].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display='none'});
   $('mine').style.display=c?'block':'none';
   $('sides').style.display=c?'flex':'none';
-  $('sides').innerHTML=c?'<span class="cz" style="font-size:23px">'+data.who+'</span>'+(data.owned?'<span style="color:var(--bad);margin-left:auto">Owned: taking is stealing</span>':''):'';
+  $('sides').innerHTML=c?'<span class="cz" style="font-size:23px">'+data.who+'</span>'+(data.owned?'<span style="color:var(--bad);margin-left:auto">Owned: taking is stealing</span>':data.pick?'<span style="color:var(--bad);margin-left:auto">Pickpocketing: get caught and they notice</span>':''):'';
   // Looting keeps your slots on screen, in a column of their own.
   $('wornpn').style.display=c?'block':'none';
   var at=c?$('wornpn'):$('sheetpn');
@@ -137,7 +137,7 @@ function setup(){var m=data.screen==='magic',c=data.screen==='container';
   var home=c?$('sheetpn'):$('leftpn'),mark=c?$('mine'):$('head');
   if($('gridbox').parentNode!==home){home.insertBefore($('gridbar'),mark);home.insertBefore($('gridbox'),mark)}}
 function row(x,s,full){var on=x.k===sel&&(!looting()||s===side);
-  return '<button class="row'+(on?' on':'')+'" data-k="'+x.k+'" data-side="'+s+'"><span class="med" style="color:'+COLOUR[x.cat]+'">'+icon(P[x.i],18)+'</span><span class="nm">'+x.n+(x.c>1?' ('+x.c+')':'')+(x.worn?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?' \u2605':'')+(x.stolen?' <span style="color:var(--bad)">stolen</span>':'')+'</span>'+(full?'<span class="col ty">'+x.type+'</span>'+(faving()?'':'<span class="col">'+(x.kind?x.stat:'\u2013')+'</span>'):'')+(data.screen==='magic'||faving()?'':'<span class="col">'+num(x.w)+'</span><span class="col">'+x.v+'</span>'+(full?'<span class="col">'+(x.w?Math.round(x.v/x.w):'\u2013')+'</span>':''))+'</button>'}
+  return '<button class="row'+(on?' on':'')+'" data-k="'+x.k+'" data-side="'+s+'"><span class="med" style="color:'+COLOUR[x.cat]+'">'+icon(P[x.i],18)+'</span><span class="nm">'+x.n+(x.c>1?' ('+x.c+')':'')+(x.worn?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?' \u2605':'')+(x.stolen?' <span style="color:var(--bad)">stolen</span>':'')+'</span>'+(full?'<span class="col ty">'+x.type+'</span>'+(faving()?'':'<span class="col">'+(x.kind?x.stat:'\u2013')+'</span>'):'')+(data.screen==='magic'||faving()?'':'<span class="col">'+num(x.w)+'</span><span class="col">'+x.v+'</span>'+(data.pick&&!full?'<span class="col">'+x.chance+'%</span>':'')+(full?'<span class="col">'+(data.pick?x.chance+'%':x.w?Math.round(x.v/x.w):'\u2013')+'</span>':''))+'</button>'}
 var view='grid';
 function render(){
   setup();
@@ -148,10 +148,10 @@ function render(){
   $('bar').style.width=Math.min(100,data.carry/(data.max||1)*100)+'%';$('gold').textContent=data.gold;
   $('cats').innerHTML=CATS.map(function(c){return '<button class="cat'+(cat===c[0]?' on':'')+'" data-cat="'+c[0]+'" title="'+c[1]+'">'+icon(c[2],22)+'</button>'}).join('');
   $('filter').textContent=FILTERS[filter][1];
-  $('head').innerHTML=COLS.map(function(c,n){return '<button class="'+(n?(c[0]==='type'?'col ty':'col'):'nm')+'" data-sort="'+c[0]+'" style="'+(n?'':'text-align:left')+'">'+c[1].toUpperCase()+(sort===c[0]?(dir>0?' \u25B2':' \u25BC'):'')+'</button>'}).join('');
+  $('head').innerHTML=COLS.map(function(c,n){var t=data.pick&&c[0]==='vw'?'Chance':c[1];return '<button class="'+(n?(c[0]==='type'?'col ty':'col'):'nm')+'" data-sort="'+c[0]+'" style="'+(n?'':'text-align:left')+'">'+t.toUpperCase()+(sort===c[0]?(dir>0?' \u25B2':' \u25BC'):'')+'</button>'}).join('');
   var none='<div style="color:var(--muted);padding:14px">Nothing here.</div>';
   $('list').innerHTML=shown(data.items).map(function(x){return row(x,'theirs',true)}).join('')||none;
-  $('mine').innerHTML=looting()?'<div style="display:flex;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"><span class="nm">NAME</span><span class="col">WEIGHT</span><span class="col">VALUE</span></div>'+(shown(own()).map(function(x){return row(x,'mine',false)}).join('')||none):'';
+  $('mine').innerHTML=looting()?'<div style="display:flex;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"><span class="nm">NAME</span><span class="col">WEIGHT</span><span class="col">VALUE</span>'+(data.pick?'<span class="col">CHANCE</span>':'')+'</div>'+(shown(own()).map(function(x){return row(x,'mine',false)}).join('')||none):'';
   $('msg').textContent=data.msg||'';
   if(faving())hands();else worn();
   grid();
