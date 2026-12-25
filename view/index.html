@@ -986,8 +986,9 @@ function make(o){
   var k,x,y;
   for(k=0;k<top.length;k++){var q=top[k];if(o.ring||q[1]<highY+(lowY-highY)*.75)heat[(q[1]>>1)*fw+(q[0]>>1)]=(vn(q[0]*.09+T*.11,T*.23)>.38?.75+R()*.55:.15)*power*(isBar?.78:1)}
   for(y=0;y<fh-1;y++)for(x=1;x<fw-1;x++){var below=(y+1)*fw+x,v=(heat[below-1]+heat[below]*2+heat[below+1]+heat[below+fw])/5;
-   v-=(isBar?.05:.11)+.15*Math.pow(vn(x*.22,y*.16+T*.55),2);heat[y*fw+x+(R()<.25?(vn(y*.07,T*.09)>.5?1:-1):0)]=v>0?v:0}
-  var d=img.data;for(k=0;k<fw*fh;k++){var h=Math.min(1,heat[k]*1.25),j=k*4;d[j]=Math.min(255,h*620);d[j+1]=Math.max(0,Math.min(255,h*h*330-20));d[j+2]=Math.max(0,h*h*h*h*230-40);d[j+3]=Math.min(255,Math.max(0,h-.05)*330)}
+   /* the noise is the costly part, so cold empty space skips it */
+   if(v>(isBar?.05:.11))v-=(isBar?.05:.11)+.15*Math.pow(vn(x*.22,y*.16+T*.55),2);else v=0;heat[y*fw+x+(R()<.25?(vn(y*.07,T*.09)>.5?1:-1):0)]=v>0?v:0}
+  var d=img.data;for(k=0;k<fw*fh;k++){var j=k*4;if(!heat[k]){d[j+3]=0;continue}var h=Math.min(1,heat[k]*1.25);d[j]=Math.min(255,h*620);d[j+1]=Math.max(0,Math.min(255,h*h*330-20));d[j+2]=Math.max(0,h*h*h*h*230-40);d[j+3]=Math.min(255,Math.max(0,h-.05)*330)}
   fg.putImageData(img,0,0);
  }
  function line(pts,w,c){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(var k=1;k<pts.length;k++)g.lineTo(pts[k][0],pts[k][1]);g.stroke()}
@@ -1056,7 +1057,7 @@ function make(o){
   g.globalCompositeOperation='source-over';
   if(drips.length)dripping();
  }
- for(i=0;i<24;i++)step();
+ for(i=0;i<(o.ring?6:24);i++)step();
  return {el:cv,step:step,power:function(v){power=v}};
 }
 
@@ -1139,7 +1140,7 @@ window.hudUpdate=function(json){
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){made={};wake()});
 /* The middle of the favourites wheel is ringed by what is highlighted: all one effect, or a half for each hand of a pair.
    The canvas is kept between redraws of the wheel so that the effect carries on. */
-var ring=document.createElement('div'),ringKey='',ringFx=[],ringTimer=0;
+var ring=document.createElement('div'),ringKey='',ringFx=[],ringTimer=0,ringWait=0,ringMade={};
 ring.id='favRing';stage.appendChild(ring);
 function halo(f){
  var s=f&&f.slots&&f.slots[f.selected],h=s&&s.h,looks=[];
@@ -1149,15 +1150,20 @@ function halo(f){
  }
  var key=looks.join('|');
  if(key===ringKey)return;
- ringKey=key;ring.innerHTML='';
- /* a pair: left hand's on the left half, right hand's on the right */
- var halves=looks.length===2?[[Math.PI+.04,2*Math.PI-.04],[.04,Math.PI-.04]]:[[0,2*Math.PI]];
- ringFx=looks.map(function(look,i){
-  if(!look)return null;
-  var fx=make({fx:look,ring:[164,8,halves[i][0],halves[i][1]],w:460,h:460,x:230,y:230,seed:23+i*31+look.length});
-  ring.appendChild(fx.el);return fx}).filter(Boolean);
- if(ringFx.length&&!ringTimer)ringTimer=setInterval(function(){ringFx.forEach(function(x){x.step()})},70);
- if(!ringFx.length&&ringTimer){clearInterval(ringTimer);ringTimer=0}
+ ringKey=key;ringFx=[];ring.innerHTML='';clearTimeout(ringWait);
+ if(ringTimer){clearInterval(ringTimer);ringTimer=0}
+ if(!key)return;
+ /* after the wheel has drawn, and only once the highlight has rested there; each ring is then kept */
+ ringWait=setTimeout(function(){
+  /* a pair: left hand's on the left half, right hand's on the right */
+  var halves=looks.length===2?[[Math.PI+.04,2*Math.PI-.04],[.04,Math.PI-.04]]:[[0,2*Math.PI]];
+  ringFx=looks.map(function(look,i){
+   if(!look)return null;
+   var id=look+'/'+looks.length+'/'+i;
+   var fx=ringMade[id]||(ringMade[id]=make({fx:look,ring:[164,8,halves[i][0],halves[i][1]],w:460,h:460,x:230,y:230,seed:23+i*31+look.length}));
+   ring.appendChild(fx.el);return fx}).filter(Boolean);
+  if(ringFx.length)ringTimer=setInterval(function(){ringFx.forEach(function(x){x.step()})},90);
+ },140);
 }
 var under=window.hudUpdate;
 window.hudUpdate=function(json){

@@ -48,7 +48,6 @@ input:focus{border-color:var(--acc)}
   <div id="gridbox" style="display:none;position:relative;align-self:center"></div>
   <div id="head" style="display:flex;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"></div>
   <div id="list" style="flex:1;overflow-y:auto"></div>
-  <div id="actions" style="display:flex;gap:8px;flex-wrap:wrap"></div>
   <div id="msg" style="color:var(--acc);min-height:24px"></div>
 </div>
 <div class="pn" id="sheetpn" style="left:744px;top:96px;width:600px;height:930px;overflow-y:auto"><div style="display:flex;align-items:center;gap:8px"><span class="cz" id="sheettitle" style="font-size:23px;margin-right:auto">Worn and readied</span><button class="bt" data-sheet="classic">Classic</button><button class="bt" data-sheet="ied">IED</button></div><div id="worn"></div><div id="favs" style="display:none"></div><div id="mine" style="display:none;margin-top:8px"></div></div>
@@ -148,8 +147,7 @@ function render(){
   var none='<div style="color:var(--muted);padding:14px">Nothing here.</div>';
   $('list').innerHTML=shown(data.items).map(function(x){return row(x,'theirs',true)}).join('')||none;
   $('mine').innerHTML=looting()?'<div style="display:flex;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"><span class="nm">NAME</span><span class="col">WEIGHT</span><span class="col">VALUE</span></div>'+(shown(own()).map(function(x){return row(x,'mine',false)}).join('')||none):'';
-  var buttons=actions(i).map(function(a,n){return '<button class="bt'+(n?'':' main')+'" data-act="'+a[0]+'">'+a[1]+'</button>'}).join('')+(i?'<button class="bt" data-open="1">View</button>':'');
-  $('actions').innerHTML=buttons;$('msg').textContent=data.msg||'';
+  $('msg').textContent=data.msg||'';
   if(faving())hands();else worn();
   grid();
   // Whatever is picked out is kept in sight.
@@ -157,7 +155,13 @@ function render(){
   $('card').style.display=i?'block':'none';$('card').innerHTML=i?card(i):'';
   $('view').style.display=viewing&&i?'flex':'none';
   $('view').innerHTML=viewing&&i?'<div class="pn" style="position:static;width:560px;text-align:center;background:#0e0f0e">'+'<div style="margin:14px">'+icon(P[i.i],120)+'</div><div style="text-align:left">'+card(i)+'</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">'+actions(i).map(function(a,n){return '<button class="bt'+(n?'':' main')+'" data-act="'+a[0]+'">'+a[1]+'</button>'}).join('')+'<button class="bt" data-shut="1">Close</button></div></div>':'';
-  $('hints').innerHTML=(data.pad?[['D-pad','Select, sort'],['LB RB','Category']].concat(actions(i).map(function(a){return [PADNAME[a[0]],a[1]]})).concat((looting()?[['LT RT','Their side, yours']]:[]).concat(faving()?[['RS','Wheel'],['LS','Default'],['Back',"Game's list"],['B','Close']]:[['RS','View'],['LS','Filter'],['Back',"Game's screen"],['B','Close']])):[['\u2191\u2193','Select'],['\u2190\u2192','Category']].concat(actions(i).map(function(a){return [a[2],a[1]]})).concat(looting()?[['Q','Switch side']]:[]).concat(faving()?[['Click','Right hand'],['Right click','Left hand'],['V','Wheel'],['D','Default'],['G',"Game's list"],['Esc','Close']]:[['V','View'],['G',"Game's screen"],['Esc','Close']])).map(function(h){return '<span><b style="border:1px solid #6a685e;border-radius:3px;padding:0 6px;color:var(--ink)">'+h[0]+'</b> '+h[1]+'</span>'}).join('')}
+  var acts=actions(i),mine=acts.map(function(a,n){return [data.pad?PADNAME[a[0]]:a[2],a[1],'data-act="'+a[0]+'"',!n]});
+  var look=i&&!faving()?[[data.pad?'RS':'V','View','data-open="1"']]:[],leave=['',"",'data-hint="vanilla"'];
+  var keys=(data.pad?[['D-pad','Select, sort'],['LB RB','Category']]:[['\u2191\u2193','Select'],['\u2190\u2192','Category']]).concat(mine,look,
+    looting()?[[data.pad?'LT RT':'Q',data.pad?'Their side, yours':'Switch side','data-hint="swap"']]:[],
+    faving()?(data.pad?[['RS','Wheel','data-wheel="1"'],['LS','Default','data-default="1"']]:[['Click','Right hand'],['Right click','Left hand'],['V','Wheel','data-wheel="1"'],['D','Default','data-default="1"']]):(data.pad?[['LS','Filter','data-hint="filter"']]:[]),
+    [[data.pad?'Back':'G',faving()?"Game's list":"Game's screen",'data-hint="vanilla"'],[data.pad?'B':'Esc','Close','data-hint="close"']]);
+  $('hints').innerHTML=keys.map(function(h){var tag=h[2]?'button':'span';return '<'+tag+' '+(h[2]||'')+' style="white-space:nowrap'+(h[3]?';color:var(--ink)':'')+'"><b style="border:1px solid '+(h[3]?'var(--acc);background:var(--acc);color:#14130f;text-shadow:none':'#6a685e;color:var(--ink)')+';border-radius:3px;padding:0 6px">'+h[0]+'</b> '+h[1]+'</'+tag+'>'}).join('');}
 var PADNAME={read:'A',pairuse:'A',pairdel:'X',pairset:'X',unequip:'A',equip:'A',right:'RT',left:'LT',drop:'X',favourite:'Y',take:'A',store:'A',takeone:'X',storeone:'X',takeall:'Y'};
 var CARRY={sword:['hipL','hipR'],axe:['hipL','hipR'],mace:['hipL','hipR'],torch:['hipR'],dagger:['dagL','dagR'],staff:['back1','back2'],gsword:['back1','back2'],gaxe:['back1','back2'],bow:['bow'],xbow:['bow'],shield:['shield'],potion:['belt']};
 function cell(label,ghost,item,text,off){var full=!off&&(item||text);return '<button class="cell'+(full?' full':'')+(off?' off':'')+(full&&item&&picked(item)?' on':'')+'"'+(full&&item?' data-worn="'+item.k+'"':'')+'>'+icon(P[item&&!off?item.i:ghost],22)+'<span style="min-width:0"><small>'+label+'</small><b>'+(off?'Needs IED':item?item.n+(item.c>1&&item.worn?' ('+item.c+')':''):text||'Empty')+'</b></span></button>'}
@@ -251,6 +255,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
     if(d.k!==undefined){sel=+d.k;sure=0;data.msg='';render();var i=selected();if(i)act(i.pair?'pairuse':i.hands?'right':'equip');return}}
   if(d.cat){cat=d.cat;render()}else if(d.sort){dir=sort===d.sort?-dir:1;sort=d.sort;render()}else if(b.id==='filter'){filter=(filter+1)%FILTERS.length;render()}
   else if(d.view){view=view==='grid'?'list':'grid';render()}else if(d.turn){turn()}else if(d.sheet){send('slots:'+d.sheet)}else if(d.k!==undefined){side=d.side;sel=+d.k;data.msg='';render()}else if(d.worn!==undefined){cat='all';filter=0;q='';$('search').value='';if(looting())side='mine';sel=+d.worn;render()}
+  else if(d.hint){if(d.hint==='close')close();else if(d.hint==='swap')swap();else if(d.hint==='filter'){filter=(filter+1)%FILTERS.length;render()}else send('vanilla')}
   else if(d.act)act(d.act);else if(d.open){viewing=true;render()}else if(d.shut){viewing=false;render()}});
 document.addEventListener('contextmenu',function(e){e.preventDefault();var b=e.target.closest('button');
   if(!faving()||!b||b.dataset.k===undefined)return;sel=+b.dataset.k;sure=0;data.msg='';render();var i=selected();if(i)act(i.pair?'pairuse':i.hands?'left':'equip')});

@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.25
+## Status: 0.1.26
+
+0.1.26: the row of buttons under the list is gone, and the keys along the bottom can be clicked instead; the favourites
+ring is quicker to appear; the log says why the magic or container screen was left to the game. Not yet tried in game.
 
 0.1.25: settings split into sections, each its own page, and a size setting for quick loot. Not yet tried in game.
 

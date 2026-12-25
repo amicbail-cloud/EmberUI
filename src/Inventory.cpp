@@ -434,6 +434,8 @@ namespace
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		if (open || !prisma || !ready || !ui || !player || !player->Is3DLoaded() || (!a_fromMenu && ui->GameIsPaused()) || prisma->HasAnyActiveFocus() ||
 			ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
+			logger::info("Screen {} not opened: ours open {}, view ready {}, paused {}, another view focused {}", static_cast<int>(a_screen),
+				open.load(), ready.load(), ui && ui->GameIsPaused(), prisma && prisma->HasAnyActiveFocus());
 			return;
 		}
 		open = true;
@@ -443,8 +445,10 @@ namespace
 		if (!prisma->Focus(view, true)) {
 			open = false;
 			prisma->Hide(view);
+			logger::info("Screen {} not opened: PrismaUI would not give it focus", static_cast<int>(a_screen));
 			return;
 		}
+		logger::info("Screen {} opened", static_cast<int>(a_screen));
 		if (auto* input = RE::BSInputDeviceManager::GetSingleton(); input && input->IsGamepadEnabled()) {
 			Pointer(false);
 		}
@@ -761,8 +765,11 @@ namespace
 				}
 				return RE::BSEventNotifyControl::kContinue;
 			}
+			logger::info("{} {}: wanted {}, view ready {}, ours open {}, another view focused {}, taking over {}", name,
+				a_event->opening ? "opening" : "closed", on, ready.load(), open.load(), prisma && prisma->HasAnyActiveFocus(), takeOver);
 			if (a_event->opening) {
 				if (std::exchange(skipNext, false)) {
+					logger::info("{} left to the game, as asked", name);
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				// Only take over when our screen can really open; otherwise the game's is left alone.
@@ -773,6 +780,7 @@ namespace
 						RE::NiPointer<RE::TESObjectREFR> ref;
 						if ((mode != RE::ContainerMenu::ContainerMode::kLoot && mode != RE::ContainerMenu::ContainerMode::kNPCMode) ||
 							!RE::TESObjectREFR::LookupByHandle(RE::ContainerMenu::GetTargetRefHandle(), ref)) {
+							logger::info("{} left to the game: mode {}, target found {}", name, static_cast<int>(mode), static_cast<bool>(ref));
 							return RE::BSEventNotifyControl::kContinue;
 						}
 						containerMode = mode;
