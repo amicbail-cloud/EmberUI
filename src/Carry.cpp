@@ -20,11 +20,19 @@ namespace
 
 	std::map<RE::FormID, int> arrived;  // new to the player since the last check
 	std::map<RE::FormID, int> removed;  // taken off since the last check
+	std::set<RE::FormID>      chosen;   // of those, taken off by the player in a menu
 	rules::Spots              spots;    // where things sit in the grid, for this session
 	std::atomic_bool          queued = false;
 	std::atomic_bool          suspended = false;
 
 	int Mode() { return Settings::Get().carryMode; }
+
+	// A werewolf or a vampire lord: the change strips and re-arms the player, so leave everything be.
+	bool Changed(RE::PlayerCharacter* a_player)
+	{
+		const auto* race = a_player->GetRace();
+		return race && !race->GetPlayable();
+	}
 	int Width() { return Mode() == carry::kHardcore ? kPouchWidth : kPackWidth; }
 	int Height() { return Mode() == carry::kHardcore ? kPouchHeight : kPackHeight; }
 
@@ -300,9 +308,10 @@ namespace
 		queued = false;
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		auto* ui = RE::UI::GetSingleton();
-		if (suspended || Mode() == carry::kNormal) {
+		if (suspended || Mode() == carry::kNormal || (player && Changed(player))) {
 			arrived.clear();
 			removed.clear();
+			chosen.clear();
 			return;
 		}
 		// Wait for the menus that move things about. Closing one asks again.
@@ -311,12 +320,20 @@ namespace
 			return;
 		}
 		if (arrived.empty() && removed.empty()) return;
-		const auto haves = Read(player);
+		auto haves = Read(player);
+		// Stripped by the game and not by the player: it stays in the inventory. A weapon that something
+		// else has taken the hand of is still dealt with.
+		const auto hands = HandsNow(player);
+		for (const auto& have : haves) {
+			const auto id = have.object->GetFormID();
+			if (!chosen.contains(id) && !(rules::IsGear(have.kind) && (hands.right || hands.left))) removed.erase(id);
+		}
 		if (Mode() == carry::kHardcore) CheckGear(player, haves);
 		// Read again: the gear check may have dropped or put on things.
 		CheckGrid(player, Read(player));
 		arrived.clear();
 		removed.clear();
+		chosen.clear();
 	}
 
 	// Weapons put away: anything in hand with nowhere to hang is let go.
@@ -324,7 +341,7 @@ namespace
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		auto* equip = RE::ActorEquipManager::GetSingleton();
-		if (suspended || Mode() != carry::kHardcore || !player || !equip) return;
+		if (suspended || Mode() != carry::kHardcore || !player || !equip || Changed(player)) return;
 		const auto haves = Read(player);
 		const auto loadout = Assign(haves);
 		for (const auto* have : loadout.held) {
@@ -360,8 +377,11 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* a_event, RE::BSTEventSource<RE::TESEquipEvent>*) override
 		{
 			if (a_event && !suspended && Mode() != carry::kNormal && !a_event->equipped && a_event->actor && a_event->actor->IsPlayerRef()) {
-				SKSE::GetTaskInterface()->AddTask([id = a_event->baseObject]() {
+				const auto* ui = RE::UI::GetSingleton();
+				const bool  byPlayer = ui && (ui->GameIsPaused() || ui->IsMenuOpen(RE::FavoritesMenu::MENU_NAME));
+				SKSE::GetTaskInterface()->AddTask([id = a_event->baseObject, byPlayer]() {
 					removed[id] += 1;
+					if (byPlayer) chosen.insert(id);
 					carry::Check();
 				});
 			}
@@ -403,6 +423,7 @@ namespace carry
 	{
 		arrived.clear();
 		removed.clear();
+		chosen.clear();
 		spots.clear();
 		suspended = false;
 	}

@@ -9,7 +9,8 @@ Keep a spare save before turning either on: they set things down on the ground. 
 pack stays with you. In Hardcore weapons and armour are worn, hung in a stow slot or held, small things go in a 12 by
 5 pouch, and a held weapon with nowhere to hang drops when you put it away. Only things that arrive or come off are
 affected; what you already carry is left alone. Quest items take no room. Things a quest or script hands you follow
-the same rules.
+the same rules, including gear handed back after jail or a quest that took it. Nothing is set
+down while you are a werewolf or vampire lord, or when the game strips you and puts nothing else in your hands.
 
 0.1.18: own screens for magic and for containers and followers (stealing and pickpocketing stay with the game), with
 settings for each; value per weight column. Not yet tried in game.
