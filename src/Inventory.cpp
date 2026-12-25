@@ -1063,7 +1063,9 @@ namespace inventory
 		prisma->RegisterJSListener(view, "inventoryAction", [](const char* a_argument) {
 			std::string command = a_argument ? a_argument : "";
 			SKSE::GetTaskInterface()->AddTask([command]() {
-				if (command == "close") {
+				if (command.starts_with("log:")) {
+					logger::info("Page: {}", command.substr(4));
+				} else if (command == "close") {
 					Close();
 				} else if (command == "vanilla") {
 					ShowGameMenu();

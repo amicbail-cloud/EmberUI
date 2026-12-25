@@ -2,7 +2,9 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.28
+## Status: 0.1.29
+
+0.1.29: the inventory page reports to the log what it drew, to find why Grid shows no change in game.
 
 0.1.28: the HUD hides at crafting stations; the log records the carrying mode. Grid and Hardcore showed no change in
 play, cause not yet known.
