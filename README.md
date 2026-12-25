@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.17
+## Status: 0.1.18
+
+0.1.18: own screens for magic and for containers and followers (stealing and pickpocketing stay with the game), with
+settings for each; value per weight column. Not yet tried in game.
 
 0.1.17: EmberUI's own inventory screen in place of the game's Items menu (a setting turns this off), with keyboard,
 mouse and controller, and a Worn and readied panel in Classic or IED layout. No magic, barter, containers, crafting or

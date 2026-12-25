@@ -10,12 +10,20 @@ namespace
 {
 	constexpr std::uint32_t kOpenKey = 0x3E;  // F4
 
+	enum class Screen
+	{
+		kItems,
+		kContainer,
+		kMagic
+	};
+
 	struct Row
 	{
-		RE::TESBoundObject* object{};
+		RE::TESBoundObject* object{};  // none for a spell or shout
 		RE::ExtraDataList*  extra{};  // set for a copy with its own history: tempered, enchanted, worn, favourited
 		std::int32_t        count{};
 		std::string         json;
+		RE::TESForm*        form{};  // what the view names back to us
 	};
 
 	PRISMA_UI_API::IVPrismaUI1* prisma = nullptr;
@@ -27,6 +35,11 @@ namespace
 	bool                        skipNext = false;   // the player asked for the game's own screen
 	int                         sheet = -1;         // layout chosen on the screen, until the setting is changed
 	int                         sheetSetting = -1;
+	Screen                      screen = Screen::kItems;
+	Screen                      wanted = Screen::kItems;  // the screen to open once the game's menu has closed
+	RE::ObjectRefHandle         target;                   // the container or follower being looked into
+	RE::ContainerMenu::ContainerMode containerMode = RE::ContainerMenu::ContainerMode::kLoot;
+	bool                        theirSide = true;
 	std::chrono::steady_clock::time_point opened{};
 
 	// Immersive Equipment Displays, by its file name.
@@ -177,15 +190,16 @@ namespace
 			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kPoison)), json::Bool(a_entry->IsQuestObject()),
 			json::Bool(OneHanded(a_object)), json::Bool(Equippable(a_object)), json::Bool(Consumable(a_object)),
 			Carry(a_object), Covers(a_object));
-		rows.push_back({ a_object, a_extra, a_count, text });
+		rows.push_back({ a_object, a_extra, a_count, text, a_object });
 	}
 
-	void Gather(RE::PlayerCharacter* a_player)
+	// What a_holder carries: the player, or the container being looked into.
+	void Gather(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, bool a_gold = false)
 	{
 		rows.clear();
-		for (auto& [object, data] : a_player->GetInventory()) {
+		for (auto& [object, data] : a_holder->GetInventory()) {
 			auto& [count, entry] = data;
-			if (count <= 0 || !object || !entry || !object->GetPlayable() || object->IsGold() || object->Is(RE::FormType::LeveledItem)) {
+			if (count <= 0 || !object || !entry || !object->GetPlayable() || (!a_gold && object->IsGold()) || object->Is(RE::FormType::LeveledItem)) {
 				continue;
 			}
 			std::int32_t left = count;
@@ -204,13 +218,111 @@ namespace
 		}
 	}
 
+	const char* School(RE::ActorValue a_skill)
+	{
+		switch (a_skill) {
+		case RE::ActorValue::kDestruction:
+			return "destruction";
+		case RE::ActorValue::kRestoration:
+			return "restoration";
+		case RE::ActorValue::kAlteration:
+			return "alteration";
+		case RE::ActorValue::kConjuration:
+			return "conjuration";
+		case RE::ActorValue::kIllusion:
+			return "illusion";
+		default:
+			return "other";
+		}
+	}
+
+	void AddMagic(RE::TESForm* a_form, const char* a_cat, const char* a_type, const char* a_icon, float a_cost, const std::string& a_worn, bool a_hands)
+	{
+		const auto name = game::Clean(a_form->GetName());
+		if (name.empty()) return;
+		for (const auto& row : rows) {
+			if (row.form == a_form) return;
+		}
+		bool favourite = false;
+		if (auto* favourites = RE::MagicFavorites::GetSingleton()) {
+			for (auto* form : favourites->spells) {
+				favourite = favourite || form == a_form;
+			}
+		}
+		const auto text = std::format(
+			R"({{"k":{},"id":"{:08X}","n":{},"i":"{}","cat":"{}","type":"{}","c":1,"w":0,"v":0,"stat":{},"kind":"{}","ench":"","worn":"{}",)"
+			R"("fav":{},"stolen":false,"poisoned":false,"quest":false,"hands":{},"equip":true,"use":false,"sub":"","slot":""}})",
+			rows.size(), a_form->GetFormID(), json::Str(name), a_icon, a_cat, a_type, std::lround(a_cost), a_cost > 0.0f ? "Magicka" : "", a_worn,
+			json::Bool(favourite), json::Bool(a_hands));
+		rows.push_back({ nullptr, nullptr, 1, text, a_form });
+	}
+
+	void AddSpell(RE::PlayerCharacter* a_player, RE::SpellItem* a_spell)
+	{
+		using Type = RE::MagicSystem::SpellType;
+		const auto type = a_spell->GetSpellType();
+		if (type == Type::kPower || type == Type::kLesserPower) {
+			const bool on = a_player->GetActorRuntimeData().selectedPower == a_spell;
+			AddMagic(a_spell, "powers", "Power", "shout", 0.0f, on ? "V" : "", false);
+		} else if (type == Type::kSpell) {
+			const bool  right = a_player->GetEquippedObject(false) == a_spell;
+			const bool  left = a_player->GetEquippedObject(true) == a_spell;
+			const auto  school = a_spell->GetAssociatedSkill();
+			const char* icon = school == RE::ActorValue::kDestruction ? "flame" : school == RE::ActorValue::kRestoration ? "heal" : "gem";
+			AddMagic(a_spell, School(school), "Spell", icon, a_spell->CalculateMagickaCost(a_player),
+				right ? (left ? "LR" : "R") : left ? "L" : "", true);
+		}
+	}
+
+	void GatherMagic(RE::PlayerCharacter* a_player)
+	{
+		rows.clear();
+		struct Visitor : RE::Actor::ForEachSpellVisitor
+		{
+			RE::PlayerCharacter* player;
+			RE::BSContainer::ForEachResult Visit(RE::SpellItem* a_spell) override
+			{
+				if (a_spell) AddSpell(player, a_spell);
+				return RE::BSContainer::ForEachResult::kContinue;
+			}
+		} visitor;
+		visitor.player = a_player;
+		a_player->VisitSpells(visitor);
+
+		const auto shouts = [&](const RE::TESSpellList::SpellData* a_data) {
+			if (!a_data) return;
+			for (std::uint32_t i = 0; i < a_data->numShouts; ++i) {
+				auto* shout = a_data->shouts[i];
+				const auto* word = shout ? shout->variations[0].word : nullptr;
+				if (word && word->GetKnown()) {
+					AddMagic(shout, "shouts", "Shout", "shout", 0.0f, a_player->GetCurrentShout() == shout ? "V" : "", false);
+				}
+			}
+		};
+		if (const auto* base = a_player->GetActorBase()) shouts(base->actorEffects);
+		if (const auto* race = a_player->GetRace()) shouts(race->actorEffects);
+	}
+
 	void Send(const std::string& a_message = {})
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		if (!player || !prisma || !ready) {
 			return;
 		}
-		Gather(player);
+		const auto holder = target.get();
+		std::string extra;
+		if (screen == Screen::kMagic) {
+			GatherMagic(player);
+			extra = R"("screen":"magic",)";
+		} else if (screen == Screen::kContainer) {
+			if (!holder) return;
+			Gather(player, theirSide ? holder.get() : static_cast<RE::TESObjectREFR*>(player), theirSide);
+			extra = std::format(R"("screen":"container","side":"{}","who":{},)", theirSide ? "theirs" : "mine",
+				json::Str(game::Clean(holder->GetDisplayFullName())));
+		} else {
+			Gather(player, player);
+			extra = R"("screen":"items",)";
+		}
 		std::string list;
 		for (const auto& row : rows) {
 			list += (list.empty() ? "" : ",") + row.json;
@@ -227,7 +339,7 @@ namespace
 		};
 		auto*       input = RE::BSInputDeviceManager::GetSingleton();
 		auto*      values = player->AsActorValueOwner();
-		const auto body = std::format(R"({{"items":[{}],"rhand":{},"lhand":{},"sheet":"{}","ied":{},"pad":{},"carry":{},"max":{},"gold":{},"msg":{}}})", list,
+		const auto body = std::format(R"({{{}"items":[{}],"rhand":{},"lhand":{},"sheet":"{}","ied":{},"pad":{},"carry":{},"max":{},"gold":{},"msg":{}}})", extra, list,
 			json::Str(held(false)), json::Str(held(true)), (sheet < 0 ? setting : sheet) == 1 ? "ied" : "classic", json::Bool(HasIED()),
 			json::Bool(input && input->IsGamepadEnabled()),
 			std::lround(values->GetActorValue(RE::ActorValue::kInventoryWeight)),
@@ -245,7 +357,7 @@ namespace
 		rows.clear();
 	}
 
-	void Open(bool a_fromMenu)
+	void Open(bool a_fromMenu, Screen a_screen = Screen::kItems)
 	{
 		auto* ui = RE::UI::GetSingleton();
 		auto* player = RE::PlayerCharacter::GetSingleton();
@@ -254,6 +366,8 @@ namespace
 			return;
 		}
 		open = true;
+		screen = a_screen;
+		theirSide = true;
 		opened = std::chrono::steady_clock::now();
 		prisma->Show(view);
 		if (!prisma->Focus(view, true)) {
@@ -282,6 +396,70 @@ namespace
 		}
 	}
 
+	// Moves a row between the player and the container, on the side being shown.
+	void Move(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, const Row& a_row, std::int32_t a_count)
+	{
+		auto* object = a_row.object;
+		if (theirSide) {
+			a_holder->RemoveItem(object, a_count, RE::ITEM_REMOVE_REASON::kRemove, a_row.extra, a_player);
+			Send();
+			return;
+		}
+		auto       inventory = a_player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == object; });
+		const auto found = inventory.find(object);
+		if (found == inventory.end() || found->second.second->IsQuestObject()) {
+			Send("You can't give away a quest item.");
+			return;
+		}
+		const bool follower = containerMode == RE::ContainerMenu::ContainerMode::kNPCMode;
+		if (follower) {
+			auto* actor = a_holder->As<RE::Actor>();
+			if (actor) {
+				auto*       values = actor->AsActorValueOwner();
+				const float after = values->GetActorValue(RE::ActorValue::kInventoryWeight) + object->GetWeight() * static_cast<float>(a_count);
+				if (after > values->GetActorValue(RE::ActorValue::kCarryWeight)) {
+					Send("They can't carry that much.");
+					return;
+				}
+			}
+		}
+		a_player->RemoveItem(object, a_count, follower ? RE::ITEM_REMOVE_REASON::kStoreInTeammate : RE::ITEM_REMOVE_REASON::kStoreInContainer,
+			a_row.extra, a_holder);
+		Send();
+	}
+
+	// Everything on their side. Rows are read once: each removal leaves the others' own data in place.
+	void TakeAll(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder)
+	{
+		for (const auto& row : rows) {
+			a_holder->RemoveItem(row.object, row.count, RE::ITEM_REMOVE_REASON::kRemove, row.extra, a_player);
+		}
+	}
+
+	void Cast(RE::PlayerCharacter* a_player, RE::ActorEquipManager* a_equip, const std::string& a_verb, RE::TESForm* a_form)
+	{
+		if (a_verb == "favourite") {
+			if (auto* favourites = RE::MagicFavorites::GetSingleton()) {
+				bool on = false;
+				for (auto* form : favourites->spells) {
+					on = on || form == a_form;
+				}
+				if (on) {
+					favourites->RemoveFavorite(a_form);
+				} else {
+					favourites->SetFavorite(a_form);
+				}
+			}
+			return;
+		}
+		if (auto* shout = a_form->As<RE::TESShout>()) {
+			a_equip->EquipShout(a_player, shout);
+		} else if (auto* spell = a_form->As<RE::SpellItem>()) {
+			const auto slot = a_verb == "left" ? 0x13F43 : a_verb == "right" ? 0x13F42 : 0x25BEE;
+			a_equip->EquipSpell(a_player, spell, RE::TESForm::LookupByID<RE::BGSEquipSlot>(slot));
+		}
+	}
+
 	// "equip:12:00012EB7" from the view.
 	void Act(const std::string& a_command)
 	{
@@ -297,12 +475,44 @@ namespace
 		const auto form = static_cast<RE::FormID>(std::strtoul(a_command.c_str() + second + 1, nullptr, 16));
 
 		// Read afresh, and act only if that row is still the thing the player chose.
-		Gather(player);
-		if (index >= rows.size() || rows[index].object->GetFormID() != form) {
+		const auto holder = target.get();
+		if (screen == Screen::kMagic) {
+			GatherMagic(player);
+		} else if (screen == Screen::kContainer) {
+			if (!holder) {
+				Close();
+				return;
+			}
+			if (verb == "side") {
+				theirSide = !theirSide;
+				Send();
+				return;
+			}
+			Gather(player, theirSide ? holder.get() : static_cast<RE::TESObjectREFR*>(player), theirSide);
+		} else {
+			Gather(player, player);
+		}
+		if (verb == "takeall" && screen == Screen::kContainer && theirSide) {
+			TakeAll(player, holder.get());
+			Send("Taken.");
+			return;
+		}
+		if (index >= rows.size() || rows[index].form->GetFormID() != form) {
 			Send("That item has changed. Try again.");
 			return;
 		}
 		const Row row = rows[index];
+		if (screen == Screen::kMagic) {
+			Cast(player, equip, verb, row.form);
+			Send();
+			return;
+		}
+		if (screen == Screen::kContainer) {
+			if (verb == "take" || verb == "takeone" || verb == "store" || verb == "storeone") {
+				Move(player, holder.get(), row, verb == "takeone" || verb == "storeone" ? 1 : row.count);
+			}
+			return;
+		}
 		auto*     object = row.object;
 		const bool right = row.extra && row.extra->HasType(RE::ExtraDataType::kWorn);
 		const bool left = row.extra && row.extra->HasType(RE::ExtraDataType::kWornLeft);
@@ -344,9 +554,16 @@ namespace
 
 	void ShowGameMenu()
 	{
+		const auto which = open ? screen : wanted;
 		Close();
 		skipNext = true;
-		Queue(RE::InventoryMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kShow);
+		if (which == Screen::kContainer) {
+			if (const auto holder = target.get()) {
+				RE::ContainerMenu::OpenMenu(holder.get(), containerMode);
+			}
+		} else {
+			Queue(which == Screen::kMagic ? RE::MagicMenu::MENU_NAME : RE::InventoryMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kShow);
+		}
 	}
 
 	class Menus : public RE::BSTEventSink<RE::MenuOpenCloseEvent>
@@ -360,7 +577,26 @@ namespace
 
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 		{
-			if (!a_event || a_event->menuName != RE::InventoryMenu::MENU_NAME) {
+			if (!a_event) {
+				return RE::BSEventNotifyControl::kContinue;
+			}
+			const auto& settings = Settings::Get();
+			Screen      which;
+			bool        on;
+			std::string_view name;
+			if (a_event->menuName == RE::InventoryMenu::MENU_NAME) {
+				which = Screen::kItems;
+				on = settings.inventory;
+				name = RE::InventoryMenu::MENU_NAME;
+			} else if (a_event->menuName == RE::MagicMenu::MENU_NAME) {
+				which = Screen::kMagic;
+				on = settings.magicMenu;
+				name = RE::MagicMenu::MENU_NAME;
+			} else if (a_event->menuName == RE::ContainerMenu::MENU_NAME) {
+				which = Screen::kContainer;
+				on = settings.containerMenu;
+				name = RE::ContainerMenu::MENU_NAME;
+			} else {
 				return RE::BSEventNotifyControl::kContinue;
 			}
 			if (a_event->opening) {
@@ -368,14 +604,29 @@ namespace
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				// Only take over when our screen can really open; otherwise the game's is left alone.
-				if (Settings::Get().inventory && prisma && ready && !open && !prisma->HasAnyActiveFocus()) {
+				if (on && prisma && ready && !open && !prisma->HasAnyActiveFocus()) {
+					if (which == Screen::kContainer) {
+						// Stealing and pickpocketing stay with the game, which handles the crime.
+						const auto mode = RE::ContainerMenu::GetContainerMode();
+						RE::NiPointer<RE::TESObjectREFR> ref;
+						if ((mode != RE::ContainerMenu::ContainerMode::kLoot && mode != RE::ContainerMenu::ContainerMode::kNPCMode) ||
+							!RE::TESObjectREFR::LookupByHandle(RE::ContainerMenu::GetTargetRefHandle(), ref)) {
+							return RE::BSEventNotifyControl::kContinue;
+						}
+						containerMode = mode;
+						target = ref->GetHandle();
+					}
 					takeOver = true;
-					Queue(RE::InventoryMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
-					Queue(RE::TweenMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+					wanted = which;
+					Queue(name, RE::UI_MESSAGE_TYPE::kHide);
+					if (which != Screen::kContainer) {
+						Queue(RE::TweenMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+					}
 				}
-			} else if (std::exchange(takeOver, false)) {
-				SKSE::GetTaskInterface()->AddTask([]() {
-					Open(true);
+			} else if (takeOver && which == wanted) {
+				takeOver = false;
+				SKSE::GetTaskInterface()->AddTask([which]() {
+					Open(true, which);
 					if (!open) {
 						ShowGameMenu();
 					}

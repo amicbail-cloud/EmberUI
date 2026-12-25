@@ -634,6 +634,32 @@
           }
         },
         {
+          "id": "iMagicMenu:Main",
+          "type": "enum",
+          "text": "Magic menu",
+          "help": "EmberUI: its own magic screen opens when you choose Magic.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Game's own",
+              "EmberUI"
+            ]
+          }
+        },
+        {
+          "id": "iContainerMenu:Main",
+          "type": "enum",
+          "text": "Containers",
+          "help": "EmberUI's screen for looting and followers. Stealing and pickpocketing always use the game's.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Game's own",
+              "EmberUI"
+            ]
+          }
+        },
+        {
           "id": "iInventorySlots:Main",
           "type": "enum",
           "text": "Worn and readied",
