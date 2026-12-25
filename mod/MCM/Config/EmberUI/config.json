@@ -209,6 +209,18 @@
       }
     },
     {
+      "id": "iSubtitleSize:Main",
+      "type": "slider",
+      "text": "Subtitle size",
+      "help": "Size of background and conversation subtitles, as a percentage.",
+      "valueOptions": {
+        "sourceType": "ModSettingInt",
+        "min": 50,
+        "max": 200,
+        "step": 5
+      }
+    },
+    {
       "id": "iSubtitlePlace:Main",
       "type": "enum",
       "text": "Background subtitles",

@@ -2,7 +2,9 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.14
+## Status: 0.1.15
+
+0.1.15: subtitle size setting; lettering written as plain rules; subtitle reading logged. Not yet tried in game.
 
 0.1.14: EmberUI draws all subtitles (the game's subtitle options still decide whether they show), with a choice of 11
 letterings for conversations and subtitles, and separate positions for background and conversation lines, including

@@ -81,6 +81,7 @@ namespace
 		set("iDialogueName", a_defaults.dialogueName);
 		set("iSubtitles", a_defaults.subtitles);
 		set("iFont", a_defaults.font);
+		set("iSubtitleSize", a_defaults.subtitleSize);
 		set("iSubtitlePlace", a_defaults.subtitlePlace);
 		set("iTalkSubtitlePlace", a_defaults.talkPlace);
 		set("iCompassEnemies", a_defaults.compassEnemies);
@@ -171,6 +172,7 @@ void Settings::Load()
 	subtitles = std::clamp(value("iSubtitles", 1), 0, 1);
 	subtitleMode = subtitles ? kOn : kOff;
 	font = std::clamp(value("iFont", 0), 0, kFonts - 1);
+	subtitleSize = std::clamp(value("iSubtitleSize", 100), 50, 200);
 	subtitlePlace = std::clamp(value("iSubtitlePlace", 6), 0, kAboveSpeaker);
 	talkPlace = std::clamp(value("iTalkSubtitlePlace", 6), 0, kAboveSpeaker);
 	units = std::clamp(value("iUnits", 0), 0, 1);

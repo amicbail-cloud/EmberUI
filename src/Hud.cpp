@@ -165,7 +165,7 @@ namespace
 				json::Bool(settings.compassDetails), json::Bool(settings.compassQuest), json::Bool(settings.units == 1), settings.fxStyle, settings.fxWeapons, settings.fxBars, settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.sneak, settings.calmDelay),
 			body);
 		SendIfChanged(lastType,
-			std::format(R"("type":{{"font":{},"sub":{},"talk":{}}})", settings.font, settings.subtitlePlace, settings.talkPlace), body);
+			std::format(R"("type":{{"font":{},"size":{},"sub":{},"talk":{}}})", settings.font, settings.subtitleSize, settings.subtitlePlace, settings.talkPlace), body);
 		SendIfChanged(lastSubtitle, subtitles::Update(settings), body);
 		std::string layout;
 		for (const auto& place : settings.places) {

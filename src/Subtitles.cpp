@@ -23,6 +23,14 @@ namespace
 		}
 		RE::GFxValue holder, visible, text;
 		auto*        movie = hud->uiMovie.get();
+		static bool  checked = false;
+		if (!checked) {
+			checked = true;
+			RE::GFxValue clip, field;
+			logger::info("Subtitles: HUD holder found {}, text field found {}",
+				movie->GetVariable(&clip, "_root.HUDMovieBaseInstance.SubtitleTextHolder") && !clip.IsUndefined(),
+				movie->GetVariable(&field, "_root.HUDMovieBaseInstance.SubtitleTextHolder.textField") && !field.IsUndefined());
+		}
 		if (movie->GetVariable(&holder, "_root.HUDMovieBaseInstance.SubtitleTextHolder._visible") && holder.IsBool() && !holder.GetBool()) {
 			return {};
 		}
@@ -84,6 +92,13 @@ namespace subtitles
 			return R"("subtitle":null,"subat":null)";
 		}
 		const auto  speaker = Speaker(line);
+		static std::string logged;
+		static int         count = 0;
+		if (line != logged && count < 20) {
+			logged = line;
+			++count;
+			logger::info("Subtitles: read a line of {} characters, speaker {}, lettering {}", line.size(), speaker ? "found" : "not found", a_settings.font);
+		}
 		std::string who;
 		if (speaker && a_settings.dialogueName) {
 			if (const auto* name = speaker->GetDisplayFullName()) {

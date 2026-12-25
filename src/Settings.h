@@ -38,6 +38,7 @@ struct Settings
 	int subtitles{ 1 };          // EmberUI's subtitles in place of the game's
 	int subtitleMode{ kOn };     // the same switch in the form the HUD hiding reads
 	int font{ 0 };               // conversation and subtitle lettering
+	int subtitleSize{ 100 };     // percent
 	int subtitlePlace{ 6 };      // lines spoken around you: a zone, or above the speaker
 	int talkPlace{ 6 };          // lines in a conversation: a zone, or above the speaker
 	int compassEnemies{ 1 };     // enemies on the compass in combat
