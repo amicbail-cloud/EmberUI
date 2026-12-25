@@ -211,8 +211,8 @@
     {
       "id": "iSubtitleSize:Main",
       "type": "slider",
-      "text": "Subtitle size",
-      "help": "Size of background and conversation subtitles, as a percentage.",
+      "text": "Subtitle and dialogue size",
+      "help": "Size of subtitles and the conversation choices, as a percentage.",
       "valueOptions": {
         "sourceType": "ModSettingInt",
         "min": 50,

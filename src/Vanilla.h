@@ -5,7 +5,7 @@
 // Hides the parts of the game's own HUD that EmberUI is drawing, and listens to the messages it posts.
 namespace vanilla
 {
-	void Apply(const Settings& a_settings, bool a_drawing, bool a_looting);  // looting hides the game's prompt too
+	void Apply(const Settings& a_settings, bool a_covered, bool a_looting);  // every HUD frame; looting hides the game's prompt too
 
 	// The share (0 to 1) of the health, magicka and stamina bars that the game's HUD shows as held back by Survival Mode.
 	std::array<float, 3> Penalties();

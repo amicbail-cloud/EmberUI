@@ -1,5 +1,6 @@
 #include "Vanilla.h"
 
+#include "Dialogue.h"
 #include "Game.h"
 #include "Json.h"
 
@@ -10,13 +11,14 @@ namespace
 		const char* path;
 		int Settings::*mode;
 		bool          returnsWhenOff{ false };  // so theft warnings and messages are never lost
+		bool          returnsWhenCovered{ false };  // the game posts these over menus, where EmberUI is not drawn
 		bool          hidden{ false };
 		double        scale{ 100.0 };
 	};
 
 	// Instance names read from the game's hudmenu.swf. A HUD replacer can rename these.
 	Element elements[]{
-		{ "_root.HUDMovieBaseInstance.SubtitleTextHolder", &Settings::subtitleMode, true },
+		{ "_root.HUDMovieBaseInstance.SubtitleTextHolder", &Settings::subtitleMode, true, true },
 		{ "_root.HUDMovieBaseInstance.Health", &Settings::health },
 		{ "_root.HUDMovieBaseInstance.Magica", &Settings::magicka },
 		{ "_root.HUDMovieBaseInstance.Stamina", &Settings::stamina },
@@ -29,9 +31,9 @@ namespace
 		{ "_root.HUDMovieBaseInstance.ActivateButton_tf", &Settings::prompt, true },
 		{ "_root.HUDMovieBaseInstance.EnemyHealth_mc", &Settings::enemy },
 		{ "_root.HUDMovieBaseInstance.StealthMeterInstance", &Settings::sneak },
-		{ "_root.HUDMovieBaseInstance.MessagesBlock", &Settings::notifications, true },
-		{ "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance", &Settings::notifications, true },
-		{ "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance.LevelMeterBaseInstance", &Settings::level },
+		{ "_root.HUDMovieBaseInstance.MessagesBlock", &Settings::notifications, true, true },
+		{ "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance", &Settings::notifications, true, true },
+		{ "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance.LevelMeterBaseInstance", &Settings::level, false, true },
 		{ "_root.HUDMovieBaseInstance.LocationLockBase", &Settings::location },
 		{ "_root.HUDMovieBaseInstance.BottomLeftLockInstance.LeftHandChargeMeterInstance", &Settings::equipment },
 		{ "_root.HUDMovieBaseInstance.BottomRightLockInstance.RightHandChargeMeterInstance", &Settings::equipment },
@@ -167,7 +169,7 @@ namespace vanilla
 		onLowMagicka = a_lowMagicka;
 	}
 
-	void Apply(const Settings& a_settings, bool a_drawing, bool a_looting)
+	void Apply(const Settings& a_settings, bool a_covered, bool a_looting)
 	{
 		auto*      ui = RE::UI::GetSingleton();
 		const auto hud = ui ? ui->GetMenu<RE::HUDMenu>() : nullptr;
@@ -187,7 +189,10 @@ namespace vanilla
 		// Scaled to nothing rather than made invisible: the game turns _visible back on by itself (the compass every frame).
 		for (auto& element : elements) {
 			const bool stoodIn = a_looting && element.mode == &Settings::prompt;
-			const bool hide = a_drawing && (stoodIn || !(element.returnsWhenOff && a_settings.*element.mode == Settings::kOff));
+			// Subtitles stay hidden in a conversation that EmberUI's own screen is showing.
+			const bool waits = element.returnsWhenCovered && a_covered &&
+			                   !(element.mode == &Settings::subtitleMode && dialogue::Active());
+			const bool hide = !waits && (stoodIn || !(element.returnsWhenOff && a_settings.*element.mode == Settings::kOff));
 			const auto path = std::string(element.path) + "._xscale";
 			if (hide) {
 				if (!element.hidden) {

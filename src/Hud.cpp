@@ -136,7 +136,6 @@ namespace
 		if (covered) {
 			loot::Close();
 		}
-		vanilla::Apply(settings, !covered, loot::Showing());
 		if (covered) {
 			return;
 		}
@@ -206,6 +205,25 @@ namespace
 		}
 		held.clear();
 	}
+
+	// The game's HUD is hidden from its own frame, after it has drawn itself, so it never shows through.
+	struct HudFrame
+	{
+		static void Thunk(RE::HUDMenu* a_menu, float a_interval, std::uint32_t a_time)
+		{
+			original(a_menu, a_interval, a_time);
+			if (ready) {
+				vanilla::Apply(Settings::Get(), Covered(), loot::Showing());
+			}
+		}
+		static inline REL::Relocation<decltype(Thunk)> original;
+
+		static void Install()
+		{
+			REL::Relocation<std::uintptr_t> table{ RE::VTABLE_HUDMenu[0] };
+			original = table.write_vfunc(0x5, Thunk);
+		}
+	};
 
 	struct PlayerUpdate
 	{
@@ -326,6 +344,9 @@ namespace hud
 			ready = true;
 			logger::info("View ready");
 		});
+		prisma->RegisterJSListener(view, "emberFonts", [](const char* a_text) {
+			logger::info("View lettering {}", a_text ? a_text : "");
+		});
 
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(Events::Get());
@@ -338,6 +359,7 @@ namespace hud
 		}
 		vanilla::Listen(Message, Notice, LowMagicka);
 		PlayerUpdate::Install();
+		HudFrame::Install();
 		loot::Install();
 		favourites::Install([]() { return ready.load(); }, Tick);
 		dialogue::Install([]() { return ready.load(); }, Send);
