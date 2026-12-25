@@ -377,7 +377,7 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent* a_event, RE::BSTEventSource<RE::TESEquipEvent>*) override
 		{
 			if (a_event && !suspended && Mode() != carry::kNormal && !a_event->equipped && a_event->actor && a_event->actor->IsPlayerRef()) {
-				const auto* ui = RE::UI::GetSingleton();
+				auto*       ui = RE::UI::GetSingleton();
 				const bool  byPlayer = ui && (ui->GameIsPaused() || ui->IsMenuOpen(RE::FavoritesMenu::MENU_NAME));
 				SKSE::GetTaskInterface()->AddTask([id = a_event->baseObject, byPlayer]() {
 					removed[id] += 1;
