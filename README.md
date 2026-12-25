@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.27
+## Status: 0.1.28
+
+0.1.28: the HUD hides at crafting stations; the log records the carrying mode. Grid and Hardcore showed no change in
+play, cause not yet known.
 
 0.1.27: owned containers open the EmberUI screen too (taking is theft, no Take all), so does pickpocketing (the game's own odds and rolls), and
 looting shows the worn slots in their own column. Not yet tried in game.

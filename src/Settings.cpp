@@ -137,7 +137,8 @@ void Settings::Load()
 	Values values;
 	Read(defaults, values);
 	Read(user, values);  // the player's choices win
-	logger::info("Settings read: {} values", values.size());
+	const auto carrying = values.find("icarrymode");
+	logger::info("Settings read: {} values, carrying {}", values.size(), carrying == values.end() ? 0 : carrying->second);
 
 	const auto value = [&](const char* a_key, int a_default) {
 		const auto found = values.find(Clean(a_key));

@@ -485,6 +485,8 @@ namespace
 				open.load(), ready.load(), ui && ui->GameIsPaused(), prisma && prisma->HasAnyActiveFocus());
 			return;
 		}
+		// Read again here, in case the menu that changed them had not saved when it closed.
+		Settings::Get().Load();
 		open = true;
 		screen = a_screen;
 		opened = std::chrono::steady_clock::now();
@@ -495,7 +497,7 @@ namespace
 			logger::info("Screen {} not opened: PrismaUI would not give it focus", static_cast<int>(a_screen));
 			return;
 		}
-		logger::info("Screen {} opened", static_cast<int>(a_screen));
+		logger::info("Screen {} opened, carrying {}", static_cast<int>(a_screen), Settings::Get().carryMode);
 		if (auto* input = RE::BSInputDeviceManager::GetSingleton(); input && input->IsGamepadEnabled()) {
 			Pointer(false);
 		}

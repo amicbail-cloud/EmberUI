@@ -51,7 +51,8 @@ namespace
 		// The wheel is ours to draw even when the game is paused behind it.
 		return !ui || !ui->IsShowingMenus() || (ui->GameIsPaused() && !favourites::Open()) ||
 		       ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME) || ui->IsMenuOpen(RE::MainMenu::MENU_NAME) ||
-		       ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME) || !ui->IsMenuOpen(RE::HUDMenu::MENU_NAME);
+		       ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME) || ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME) ||
+		       !ui->IsMenuOpen(RE::HUDMenu::MENU_NAME);
 	}
 
 	void SetShown(bool a_shown)

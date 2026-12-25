@@ -692,7 +692,7 @@
           "id": "iContainerMenu:Main",
           "type": "enum",
           "text": "Containers",
-          "help": "EmberUI's screen for looting and followers. Stealing and pickpocketing always use the game's.",
+          "help": "EmberUI's screen for looting, followers, stealing and pickpocketing.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
