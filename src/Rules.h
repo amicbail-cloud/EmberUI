@@ -1,0 +1,275 @@
+#pragma once
+
+// The carrying rules of Grid and Hardcore, with nothing from the game in them, so they can be checked on their own.
+
+#include <algorithm>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace rules
+{
+	enum class Kind
+	{
+		kDagger,
+		kSword,
+		kAxe,
+		kMace,
+		kGreatsword,
+		kBattleaxe,
+		kStaff,
+		kBow,
+		kCrossbow,
+		kTorch,
+		kShield,
+		kAmmo,
+		kBody,
+		kHead,
+		kHands,
+		kFeet,
+		kJewellery,
+		kPotion,
+		kFood,
+		kBook,
+		kScroll,
+		kSoulGem,
+		kIngot,
+		kHeavy,  // other things of some bulk
+		kSmall,
+		kNoRoom  // gold, keys, lockpicks and quest items take none
+	};
+
+	struct Size
+	{
+		int w;
+		int h;
+	};
+
+	inline Size SizeOf(Kind a_kind)
+	{
+		switch (a_kind) {
+		case Kind::kDagger: return { 1, 2 };
+		case Kind::kSword: return { 1, 4 };
+		case Kind::kAxe:
+		case Kind::kMace: return { 2, 3 };
+		case Kind::kGreatsword:
+		case Kind::kBattleaxe: return { 2, 5 };
+		case Kind::kStaff: return { 1, 5 };
+		case Kind::kBow: return { 2, 4 };
+		case Kind::kCrossbow:
+		case Kind::kShield: return { 3, 3 };
+		case Kind::kTorch:
+		case Kind::kAmmo: return { 1, 3 };
+		case Kind::kBody: return { 3, 4 };
+		case Kind::kHead:
+		case Kind::kHands:
+		case Kind::kFeet:
+		case Kind::kBook:
+		case Kind::kHeavy: return { 2, 2 };
+		case Kind::kPotion:
+		case Kind::kScroll:
+		case Kind::kSoulGem: return { 1, 2 };
+		case Kind::kFood:
+		case Kind::kIngot: return { 2, 1 };
+		case Kind::kNoRoom: return { 0, 0 };
+		default: return { 1, 1 };
+		}
+	}
+
+	// Weapons and armour take room copy by copy; everything else takes one place per kind of thing.
+	inline bool Stacks(Kind a_kind) { return !(a_kind <= Kind::kShield || (a_kind >= Kind::kBody && a_kind <= Kind::kFeet)); }
+
+	// ---------- the grid ----------
+
+	struct Tile
+	{
+		std::uint64_t key;  // stays the same from one reading to the next
+		Kind          kind;
+	};
+
+	struct Spot
+	{
+		int  x{};
+		int  y{};
+		bool turned{};
+	};
+
+	using Spots = std::map<std::uint64_t, Spot>;
+
+	class Grid
+	{
+	public:
+		Grid(int a_width, int a_height) :
+			width(a_width), height(a_height), used(static_cast<std::size_t>(a_width * a_height), false) {}
+
+		bool Fits(int a_x, int a_y, Size a_size) const
+		{
+			if (a_x < 0 || a_y < 0 || a_x + a_size.w > width || a_y + a_size.h > height) return false;
+			for (int y = a_y; y < a_y + a_size.h; ++y) {
+				for (int x = a_x; x < a_x + a_size.w; ++x) {
+					if (used[static_cast<std::size_t>(y * width + x)]) return false;
+				}
+			}
+			return true;
+		}
+
+		void Fill(int a_x, int a_y, Size a_size)
+		{
+			for (int y = a_y; y < a_y + a_size.h; ++y) {
+				for (int x = a_x; x < a_x + a_size.w; ++x) {
+					used[static_cast<std::size_t>(y * width + x)] = true;
+					++filled;
+				}
+			}
+		}
+
+		bool Place(Size a_size, Spot& a_out)
+		{
+			for (const bool turned : { false, true }) {
+				const Size size = turned ? Size{ a_size.h, a_size.w } : a_size;
+				for (int y = 0; y < height; ++y) {
+					for (int x = 0; x < width; ++x) {
+						if (Fits(x, y, size)) {
+							Fill(x, y, size);
+							a_out = { x, y, turned };
+							return true;
+						}
+					}
+				}
+			}
+			return false;
+		}
+
+		int Filled() const { return filled; }
+
+	private:
+		int               width;
+		int               height;
+		int               filled{};
+		std::vector<bool> used;
+	};
+
+	inline Size Turned(Size a_size, bool a_turned) { return a_turned ? Size{ a_size.h, a_size.w } : a_size; }
+
+	// Puts every tile in the grid, keeping those in a_spots where they were. Returns what does not fit.
+	inline std::vector<std::uint64_t> Pack(const std::vector<Tile>& a_tiles, int a_width, int a_height, Spots& a_spots)
+	{
+		Grid                      grid(a_width, a_height);
+		Spots                     placed;
+		std::vector<const Tile*>  rest;
+		for (const auto& tile : a_tiles) {
+			const auto found = a_spots.find(tile.key);
+			if (found != a_spots.end()) {
+				const Size size = Turned(SizeOf(tile.kind), found->second.turned);
+				if (grid.Fits(found->second.x, found->second.y, size)) {
+					grid.Fill(found->second.x, found->second.y, size);
+					placed[tile.key] = found->second;
+					continue;
+				}
+			}
+			rest.push_back(&tile);
+		}
+		std::stable_sort(rest.begin(), rest.end(), [](const Tile* a, const Tile* b) {
+			const Size x = SizeOf(a->kind), y = SizeOf(b->kind);
+			return x.w * x.h != y.w * y.h ? x.w * x.h > y.w * y.h : a->key < b->key;
+		});
+		std::vector<std::uint64_t> over;
+		for (const auto* tile : rest) {
+			Spot spot;
+			if (grid.Place(SizeOf(tile->kind), spot)) {
+				placed[tile->key] = spot;
+			} else {
+				over.push_back(tile->key);
+			}
+		}
+		a_spots = std::move(placed);
+		return over;
+	}
+
+	// Whether the new tiles can join what is already carried: in the gaps, or by packing it all afresh.
+	// Old things that already did not fit are not counted against the new ones.
+	inline std::vector<std::uint64_t> Arrive(const std::vector<Tile>& a_old, const std::vector<Tile>& a_new, int a_width, int a_height, Spots& a_spots)
+	{
+		std::vector<Tile> kept = a_old;
+		const auto        already = Pack(kept, a_width, a_height, a_spots);
+		std::erase_if(kept, [&](const Tile& a_tile) { return std::find(already.begin(), already.end(), a_tile.key) != already.end(); });
+		std::vector<std::uint64_t> refused;
+		for (const auto& tile : a_new) {
+			kept.push_back(tile);
+			Spots trial = a_spots;
+			if (Pack(kept, a_width, a_height, trial).empty()) {
+				a_spots = std::move(trial);
+				continue;
+			}
+			trial.clear();
+			if (Pack(kept, a_width, a_height, trial).empty()) {
+				a_spots = std::move(trial);
+				continue;
+			}
+			kept.pop_back();
+			refused.push_back(tile.key);
+		}
+		return refused;
+	}
+
+	// ---------- the stow slots of Hardcore, as Immersive Equipment Displays has them ----------
+
+	enum Slot
+	{
+		kBack1,
+		kBack2,
+		kBowSlot,
+		kShieldSlot,
+		kQuiver,
+		kHipL,
+		kHipR,
+		kDagL,
+		kDagR,
+		kSlots
+	};
+
+	inline const char* SlotName(int a_slot)
+	{
+		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR" };
+		return names[a_slot];
+	}
+
+	inline std::vector<int> SlotsFor(Kind a_kind)
+	{
+		switch (a_kind) {
+		case Kind::kSword:
+		case Kind::kAxe:
+		case Kind::kMace: return { kHipL, kHipR };
+		case Kind::kTorch: return { kHipR };
+		case Kind::kDagger: return { kDagL, kDagR };
+		case Kind::kGreatsword:
+		case Kind::kBattleaxe:
+		case Kind::kStaff: return { kBack1, kBack2 };
+		case Kind::kBow:
+		case Kind::kCrossbow: return { kBowSlot };
+		case Kind::kShield: return { kShieldSlot };
+		case Kind::kAmmo: return { kQuiver };
+		default: return {};
+		}
+	}
+
+	inline bool IsGear(Kind a_kind) { return a_kind <= Kind::kAmmo; }
+	inline bool IsArmour(Kind a_kind) { return a_kind >= Kind::kBody && a_kind <= Kind::kFeet; }
+
+	struct Stowed
+	{
+		std::uint64_t slot[kSlots]{};  // the key hung there, or 0
+
+		bool Take(std::uint64_t a_key, Kind a_kind)
+		{
+			for (const int i : SlotsFor(a_kind)) {
+				if (!slot[i]) {
+					slot[i] = a_key;
+					return true;
+				}
+			}
+			return false;
+		}
+	};
+}

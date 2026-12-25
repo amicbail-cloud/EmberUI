@@ -2,7 +2,14 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.18
+## Status: 0.1.20
+
+0.1.20: Grid and Hardcore carrying, chosen under Carrying in the settings (off by default). Not yet tried in game.
+Keep a spare save before turning either on: they set things down on the ground. In Grid only what fits the 12 by 13
+pack stays with you. In Hardcore weapons and armour are worn, hung in a stow slot or held, small things go in a 12 by
+5 pouch, and a held weapon with nowhere to hang drops when you put it away. Only things that arrive or come off are
+affected; what you already carry is left alone. Quest items take no room. Things a quest or script hands you follow
+the same rules.
 
 0.1.18: own screens for magic and for containers and followers (stealing and pickpocketing stay with the game), with
 settings for each; value per weight column. Not yet tried in game.

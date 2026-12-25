@@ -634,6 +634,20 @@
           }
         },
         {
+          "id": "iCarryMode:Main",
+          "type": "enum",
+          "text": "Carrying",
+          "help": "Normal: as the game. Grid: only what fits in the pack; the rest is set down. Hardcore: weapons and armour must be worn, hung in a slot or held. Keep a spare save before turning on.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Normal",
+              "Grid",
+              "Hardcore"
+            ]
+          }
+        },
+        {
           "id": "iMagicMenu:Main",
           "type": "enum",
           "text": "Magic menu",

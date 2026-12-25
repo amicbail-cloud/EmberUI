@@ -1,4 +1,5 @@
 #include "Hud.h"
+#include "Carry.h"
 #include "Inventory.h"
 
 namespace
@@ -9,11 +10,16 @@ namespace
 		case SKSE::MessagingInterface::kDataLoaded:
 			hud::Install();
 			inventory::Install(static_cast<PRISMA_UI_API::IVPrismaUI1*>(PRISMA_UI_API::RequestPluginAPI(PRISMA_UI_API::InterfaceVersion::V1)));
+			carry::Install();
+			break;
+		case SKSE::MessagingInterface::kPreLoadGame:
+			carry::Suspend();
 			break;
 		case SKSE::MessagingInterface::kPostLoadGame:
 		case SKSE::MessagingInterface::kNewGame:
 			hud::Reset();
 			inventory::Reset();
+			carry::Reset();
 			break;
 		default:
 			break;

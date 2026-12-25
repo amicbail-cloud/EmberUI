@@ -73,6 +73,7 @@ namespace
 		set("iQuickLoot", a_defaults.quickLoot);
 		set("iInventory", a_defaults.inventory);
 		set("iInventorySlots", a_defaults.inventorySlots);
+		set("iCarryMode", a_defaults.carryMode);
 		set("iMagicMenu", a_defaults.magicMenu);
 		set("iContainerMenu", a_defaults.containerMenu);
 		set("iFavouritesWheel", a_defaults.favWheel);
@@ -167,6 +168,7 @@ void Settings::Load()
 	compassEnemies = std::clamp(value("iCompassEnemies", 1), 0, 1);
 	inventory = std::clamp(value("iInventory", 1), 0, 1);
 	inventorySlots = std::clamp(value("iInventorySlots", 0), 0, 1);
+	carryMode = std::clamp(value("iCarryMode", 0), 0, 2);
 	magicMenu = std::clamp(value("iMagicMenu", 1), 0, 1);
 	containerMenu = std::clamp(value("iContainerMenu", 1), 0, 1);
 	favWheel = std::clamp(value("iFavouritesWheel", 1), 0, 1);

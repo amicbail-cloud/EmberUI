@@ -1,5 +1,6 @@
 #include "Inventory.h"
 
+#include "Carry.h"
 #include "Game.h"
 #include "Json.h"
 #include "Settings.h"
@@ -321,7 +322,7 @@ namespace
 				json::Str(game::Clean(holder->GetDisplayFullName())));
 		} else {
 			Gather(player, player);
-			extra = R"("screen":"items",)";
+			extra = R"("screen":"items",)" + carry::Describe(player);
 		}
 		std::string list;
 		for (const auto& row : rows) {
@@ -355,6 +356,7 @@ namespace
 		prisma->Unfocus(view);
 		prisma->Hide(view);
 		rows.clear();
+		carry::Check();  // anything taken off or picked up while the screen was open
 	}
 
 	void Open(bool a_fromMenu, Screen a_screen = Screen::kItems)
@@ -523,6 +525,10 @@ namespace
 			// Applied at once, not queued: the game is paused.
 			equip->EquipObject(player, object, row.extra, 1, hand, false, false, true, true);
 		} else if (verb == "unequip" && (right || left)) {
+			if (Settings::Get().carryMode == carry::kHardcore && !carry::CanStow(player, object)) {
+				Send("You've already stowed a weapon there. Keep hold of it, or drop it.");
+				return;
+			}
 			const RE::BGSEquipSlot* hand = OneHanded(object) ? slot(left && !right) : nullptr;
 			equip->UnequipObject(player, object, row.extra, 1, hand, false, false, true, true);
 		} else if (verb == "drop") {
@@ -757,6 +763,14 @@ namespace inventory
 					Close();
 				} else if (command == "vanilla") {
 					ShowGameMenu();
+				} else if (command.starts_with("place:")) {
+					// "place:key:x,y,turned"
+					unsigned long long key = 0;
+					int                x = 0, y = 0, turned = 0;
+					auto*              player = RE::PlayerCharacter::GetSingleton();
+					if (open && player && sscanf_s(command.c_str(), "place:%llu:%d,%d,%d", &key, &x, &y, &turned) == 4) {
+						Send(carry::Place(player, key, x, y, turned != 0) ? "" : "It does not fit there.");
+					}
 				} else if (command == "slots:classic" || command == "slots:ied") {
 					sheet = command == "slots:ied" ? 1 : 0;
 					Send();
