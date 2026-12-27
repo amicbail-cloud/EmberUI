@@ -1509,6 +1509,83 @@
           }
         }
       ]
+    },
+    {
+      "pageDisplayName": "Test",
+      "content": [
+        {
+          "type": "header",
+          "text": "Things to test with"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "text",
+          "text": "Tick what you want, then close the menu."
+        },
+        {
+          "type": "text",
+          "text": "It lands on the ground in front of you, so stand in the open."
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "bTestWeapons:Main",
+          "type": "toggle",
+          "text": "Weapons",
+          "help": "One for every place you can stow something, then a few more of each kind so that Hardcore has to ask. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bTestArmour:Main",
+          "type": "toggle",
+          "text": "Leather and steel armour",
+          "help": "A full set of each. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bTestChest:Main",
+          "type": "toggle",
+          "text": "A chest of supplies",
+          "help": "Potions, food, ingredients, ingots, leather, soul gems, spell books and things to sell. For quick loot, containers, cooking and crafting. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bTestOwned:Main",
+          "type": "toggle",
+          "text": "Something that belongs to someone",
+          "help": "A gold ring. Taking it is stealing, so make sure nobody is looking. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bTestGold:Main",
+          "type": "toggle",
+          "text": "2,000 gold and 20 lockpicks",
+          "help": "Straight into your inventory, for trading. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bTestClear:Main",
+          "type": "toggle",
+          "text": "Clear up",
+          "help": "Takes away everything this page has put down since you loaded, apart from what you have picked up. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        }
+      ]
     }
   ]
 }

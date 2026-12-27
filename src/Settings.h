@@ -35,6 +35,7 @@ struct Settings
 	int handsStyle{ 0 };         // the hands on the HUD: 0 names and pictures, 1 pictures only, in circles
 	int itemPictures{ 1 };       // pictures made from each thing's own 3D model, in place of line icons
 	int magicMenu{ 1 };          // EmberUI's magic screen in place of the game's
+	int tests{ 0 };              // what was ticked on the Test page
 	int tradeMenu{ 1 };
 	int character{ 1 };          // your character beside the inventory
 	int characterLight{ 2 };     // a light on them: 0 off, 1 only in the dark, 2 always
@@ -105,6 +106,7 @@ struct Settings
 	std::span<Place>       Places() { return hudStyle == 1 ? std::span<Place>(cornerPlaces) : std::span<Place>(places); }
 	std::span<const Place> Places() const { return hudStyle == 1 ? std::span<const Place>(cornerPlaces) : std::span<const Place>(places); }
 	void                   SetPlaces(const std::vector<Chosen>& a_chosen);  // for the HUD style in use, and kept by the MCM
+	void                   TestsDone();
 	void                   PlaceDone();                                     // turns the MCM's button off again
 	static bool            PlaceWanted();                                   // that button is on in the file at this moment
 

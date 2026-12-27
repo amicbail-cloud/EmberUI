@@ -12,6 +12,7 @@
 #include "Quests.h"
 #include "Settings.h"
 #include "Subtitles.h"
+#include "Testing.h"
 #include "Vanilla.h"
 
 namespace
@@ -228,6 +229,7 @@ namespace
 			Send(waiting);
 		}
 		held.clear();
+		testing::Tick();
 		if (placing::Due() && !wheel) {
 			placing::Open();
 		}
@@ -326,6 +328,10 @@ namespace
 				if (Settings::Get().placeHud) {
 					Settings::Get().PlaceDone();
 					placing::Ask();
+				}
+				if (const int tests = Settings::Get().tests) {
+					Settings::Get().TestsDone();
+					testing::Ask(tests);
 				}
 			}
 			// The player stops updating while the game is paused, so hide from here.
@@ -428,6 +434,7 @@ namespace hud
 		quests::Reset();
 		loot::Reset();
 		favourites::Reset();
+		testing::Reset();
 		placing::Reset();
 	}
 }

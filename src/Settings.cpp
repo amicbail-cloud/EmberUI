@@ -1,5 +1,7 @@
 #include "Settings.h"
 
+#include "Testing.h"
+
 #include "Icons.h"
 
 #include <cctype>
@@ -168,6 +170,28 @@ void Settings::SetPlaces(const std::vector<Chosen>& a_chosen)
 	}
 }
 
+static constexpr std::pair<const char*, int> kTests[]{
+		{ "bTestWeapons", testing::kWeapons },
+		{ "bTestArmour", testing::kArmour },
+		{ "bTestChest", testing::kChest },
+		{ "bTestOwned", testing::kOwned },
+		{ "bTestGold", testing::kGold },
+		{ "bTestClear", testing::kClear }
+};
+
+void Settings::TestsDone()
+{
+	if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
+		for (const auto& [name, want] : kTests) {
+			if (!(tests & want)) continue;
+			auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString((std::string(name) + ":Main").c_str()), false);
+			RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+			vm->DispatchStaticCall("MCM", "SetModSettingBool", args, callback);
+		}
+	}
+	tests = 0;
+}
+
 void Settings::PlaceDone()
 {
 	placeHud = false;
@@ -219,6 +243,10 @@ void Settings::Load()
 		}
 	}
 	placeHud = value("bPlaceHud", 0) != 0;
+	tests = 0;
+	for (const auto& [name, want] : kTests) {
+		if (value(name, 0) != 0) tests |= want;
+	}
 	// A part set to 0 follows the "Show everything" switch; 1 to 3 are its own dynamic, on or off.
 	const int  all = std::clamp(value("iAll", kOn), 0, 2);
 	const auto mode = [&](const char* a_key) {

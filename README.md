@@ -2,7 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.42
+## Status: 0.1.43
+
+0.1.43: a Test page in the MCM. Tick what you want and close the menu, and it is put on the ground in front of you: a weapon for
+every place on the body with a few more of each kind, sets of leather and steel armour, a chest of supplies, and a ring that
+belongs to somebody else. Gold and lockpicks go straight to you. Clear up takes back what was not picked up. Not yet tried in game.
 
 0.1.42: your own character stands beside the inventory, in what they are wearing. The camera moves round to face them, a soft
 light is put beside it, anything in the way is hidden, and all of it goes back when the inventory closes. The right stick or
