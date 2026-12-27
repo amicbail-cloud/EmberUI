@@ -1,5 +1,6 @@
 #include "Hud.h"
 
+#include "Body.h"
 #include "Dialogue.h"
 #include "Effects.h"
 #include "Favourites.h"
@@ -230,6 +231,7 @@ namespace
 		}
 		held.clear();
 		testing::Tick();
+		body::Tick();
 		if (placing::Due() && !wheel) {
 			placing::Open();
 		}

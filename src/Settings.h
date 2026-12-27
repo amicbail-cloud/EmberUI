@@ -41,6 +41,7 @@ struct Settings
 	int characterLight{ 2 };     // a light on them: 0 off, 1 only in the dark, 2 always
 	int containerMenu{ 1 };      // and for looting and followers; stealing stays with the game
 	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
+	int slotsOnBody{ 1 };        // with IED, what hangs in the slots is seen on the player
 	int quickLoot{ 1 };          // container and body contents beside the crosshair
 	int lootScale{ 100 };        // and its size, percent
 	int favWheel{ 1 };           // the favourites wheel in place of the game's list

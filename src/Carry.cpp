@@ -19,6 +19,7 @@ namespace
 		int                 count{};
 		int                 worn{};  // copies worn or in a hand
 		bool                right{}, left{};
+		bool                favourite{};
 		int                 parts{ 1 };  // places a stack takes: the pack gives each part the game keeps separate its own
 	};
 
@@ -33,6 +34,7 @@ namespace
 		int        hand{};  // 1 right, 2 left, 3 both
 		std::chrono::steady_clock::time_point since{};
 	} wanted;                 // to go straight to a hand once it arrives, as chosen
+	std::uint32_t             shown[rules::kSlots]{};  // and what was shown in them without Hardcore
 	int                       packRows = kPackHeight;  // how far down the pack goes now
 	struct Event
 	{
@@ -137,6 +139,7 @@ namespace
 					if (!list) continue;
 					const bool right = list->HasType(RE::ExtraDataType::kWorn);
 					const bool left = list->HasType(RE::ExtraDataType::kWornLeft);
+					have.favourite = have.favourite || list->HasType(RE::ExtraDataType::kHotkey);
 					have.right = have.right || right;
 					have.left = have.left || left;
 					if (inventory::Distinct(list)) {
@@ -316,6 +319,33 @@ namespace
 			}
 		}
 		return out;
+	}
+
+	// The slot that something in hand goes to when put away, which is the game's choice. -1 if it stays in the hand.
+	int Sheath(rules::Kind a_kind, bool a_left)
+	{
+		using rules::Kind;
+		switch (a_kind) {
+		case Kind::kSword: return a_left ? rules::kHipR : rules::kHipL;
+		case Kind::kAxe:
+		case Kind::kMace: return a_left ? rules::kHipL : rules::kHipR;
+		case Kind::kDagger: return a_left ? rules::kDagR : rules::kDagL;
+		case Kind::kStaff: return a_left ? rules::kBack2 : rules::kBack1;
+		case Kind::kGreatsword:
+		case Kind::kBattleaxe: return rules::kBack1;
+		case Kind::kBow:
+		case Kind::kCrossbow: return rules::kBowSlot;
+		case Kind::kAmmo: return rules::kQuiver;
+		default: return -1;
+		}
+	}
+
+	float Worth(const RE::TESBoundObject* a_object)
+	{
+		if (const auto* weapon = a_object->As<RE::TESObjectWEAP>()) return weapon->GetAttackDamage();
+		if (const auto* ammo = a_object->As<RE::TESAmmo>()) return ammo->GetRuntimeData().data.damage;
+		if (const auto* armor = const_cast<RE::TESBoundObject*>(a_object)->As<RE::TESObjectARMO>()) return static_cast<float>(armor->armorRating);
+		return 0.0f;
 	}
 
 	void Remember(const Loadout& a_loadout)
@@ -533,6 +563,7 @@ namespace carry
 		chosen.clear();
 		spots.clear();
 		std::ranges::fill(hung, 0u);
+		std::ranges::fill(shown, 0u);
 		wanted = {};
 		suspended = false;
 	}
@@ -617,6 +648,82 @@ namespace carry
 		}
 		return std::format(R"("mode":{},"gw":{},"gh":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],"put":[{}],)", mode, Width(), Height(),
 			over.size(), list, slots, loose, put);
+	}
+
+	std::vector<Hung> Body(RE::PlayerCharacter* a_player)
+	{
+		std::vector<Hung> out;
+		if (!a_player || Changed(a_player)) return out;
+		Drain();
+		const auto                           haves = Read(a_player);
+		std::map<std::uint32_t, const Have*> whose;
+		bool                                 used[rules::kSlots]{};
+		for (const auto& have : haves) {
+			if (!rules::IsGear(have.kind)) continue;
+			whose[have.object->GetFormID()] = &have;
+			for (const bool left : { false, true }) {
+				const int slot = have.worn > 0 && (left ? have.left : have.right) ? Sheath(have.kind, left) : -1;
+				if (slot >= 0) used[slot] = true;
+			}
+		}
+		std::uint64_t hangs[rules::kSlots]{};
+		if (CarryMode() == kHardcore) {
+			const auto loadout = Assign(haves);
+			for (int i = 0; i < rules::kSlots; ++i) {
+				const auto key = loadout.stowed.slot[i];
+				if (!key || (key & 0xFF) >= 128) continue;
+				const auto found = whose.find(static_cast<std::uint32_t>(key >> 8));
+				if (found == whose.end()) continue;
+				// What is in use has been put where the game puts it, so this goes to the other side.
+				if (!used[i] && !hangs[i]) {
+					hangs[i] = key;
+					continue;
+				}
+				for (const int other : rules::SlotsFor(found->second->kind)) {
+					if (!used[other] && !hangs[other] && !loadout.stowed.slot[other]) {
+						hangs[other] = key;
+						break;
+					}
+					// Or it has the slot of the very thing in use.
+					if (!used[other] && !hangs[other] && (loadout.stowed.slot[other] & 0xFF) >= 128) {
+						hangs[other] = key;
+						break;
+					}
+				}
+			}
+		} else {
+			// Favourites first, then the best of what is carried. Then each goes back to the side it was on.
+			std::vector<const Have*> order;
+			for (const auto& have : haves) {
+				if (rules::IsGear(have.kind) && have.count > have.worn) order.push_back(&have);
+			}
+			std::stable_sort(order.begin(), order.end(), [](const Have* a, const Have* b) {
+				return a->favourite != b->favourite ? a->favourite : Worth(a->object) > Worth(b->object);
+			});
+			rules::Stowed            first;
+			std::vector<rules::Hang> best;
+			for (int i = 0; i < rules::kSlots; ++i) {
+				if (used[i]) first.slot[i] = 1;
+			}
+			auto second = first;
+			for (const auto* have : order) {
+				const int copies = have->kind == rules::Kind::kAmmo ? 1 : std::min(have->count - have->worn, 2);
+				for (int i = 0; i < copies; ++i) {
+					const auto key = Key(*have, i);
+					if (first.Take(key, have->kind)) best.push_back({ key, have->kind, 0 });
+				}
+			}
+			second.Fill(best, shown);
+			for (int i = 0; i < rules::kSlots; ++i) {
+				if (!used[i]) hangs[i] = second.slot[i];
+				if (!used[i]) shown[i] = static_cast<std::uint32_t>(second.slot[i] >> 8);
+			}
+		}
+		for (int i = 0; i < rules::kSlots; ++i) {
+			const auto id = static_cast<std::uint32_t>(hangs[i] >> 8);
+			if (id && whose.contains(id)) out.push_back({ i, id, static_cast<int>(whose[id]->kind) });
+		}
+		return out;
 	}
 
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count)

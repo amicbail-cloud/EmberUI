@@ -20,6 +20,14 @@ namespace carry
 
 	// "mode":..,"gw":..,"tiles":[..],"slots":{..}, for the view. Empty if there is neither a grid nor Hardcore.
 	std::string Describe(RE::PlayerCharacter* a_player);
+	// What hangs where on the body and is not in use, in every mode, for the view and for showing it on the player.
+	struct Hung
+	{
+		int        slot;  // rules::Slot
+		RE::FormID id;
+		int        kind;  // rules::Kind
+	};
+	std::vector<Hung> Body(RE::PlayerCharacter* a_player);
 	// How many of these, out of a_count, there is room to pick up.
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count);
 	// Whether a weapon in hand has somewhere to hang.

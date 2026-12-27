@@ -2,7 +2,12 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.44
+## Status: 0.1.45
+
+0.1.45: with Immersive Equipment Displays installed, what hangs in each slot is seen on your body, on the side the inventory says,
+with nothing to set up. IED on its own only shows favourites. Without Hardcore the slots hold favourites first, then the best of
+what you carry. Something in use has the place the game gives it, and the other thing moves over. "Show slots on your body" in
+the MCM turns it off. Not yet tried in game.
 
 0.1.44: the Test page came up empty in the game, probably because Skyrim keeps one spelling of a common word like "Test" and the
 menu then found no page of that exact name. It is now called "Spawn and test", and has a box each for a weapon for every slot,

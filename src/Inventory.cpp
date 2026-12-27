@@ -7,6 +7,7 @@
 #include "Game.h"
 #include "Icons.h"
 #include "Json.h"
+#include "Rules.h"
 #include "Settings.h"
 
 #include <REX/W32/KERNEL32.h>
@@ -847,6 +848,9 @@ namespace
 		} else {
 			Gather(player, player);
 			extra = std::format(R"("screen":"items","figure":{},"style":{},)", json::Bool(character::Active()), Settings::Get().inventoryStyle) + carry::Describe(player);
+			std::string hung;
+			for (const auto& [slot, id, kind] : carry::Body(player)) hung += std::format(R"({}"{}":"{:08X}")", hung.empty() ? "" : ",", rules::SlotName(slot), id);
+			extra += std::format(R"("hung":{{{}}},)", hung);
 			list = listed();
 		}
 		const int setting = Settings::Get().inventorySlots;

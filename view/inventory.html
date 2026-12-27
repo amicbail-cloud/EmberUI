@@ -355,7 +355,9 @@ function worn(){
   function inHand(h,name){return on.filter(function(x){return !x.slot&&x.type!=='Ammunition'&&x.worn.indexOf(h)>=0&&x.n===name})[0]||on.filter(function(x){return !x.slot&&x.type!=='Ammunition'&&x.worn.indexOf(h)>=0})[0]}
   var quiver=cell('Quiver','arrow',on.filter(function(x){return x.type==='Ammunition'})[0]);
   // Stow slots are worked out from what is carried, favourites first.
-  if(ied&&!off&&!hard)mine.filter(function(x){return !x.worn&&CARRY[x.sub]}).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)}).forEach(function(x){for(var n=0;n<Math.min(x.c,2);n++){var k=CARRY[x.sub].filter(function(k){return !auto[k]})[0];if(k)auto[k]=x}});
+  // The same as is shown on the body. Only the belt is worked out here.
+  if(!hard&&data.hung)Object.keys(data.hung).forEach(function(k){auto[k]=mine.filter(function(x){return x.id===data.hung[k]&&!x.worn})[0]||mine.filter(function(x){return x.id===data.hung[k]})[0]});
+  if(ied&&!off&&!hard)mine.filter(function(x){return !x.worn&&CARRY[x.sub]&&(!data.hung||x.sub==='potion')}).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)}).forEach(function(x){for(var n=0;n<Math.min(x.c,2);n++){var k=CARRY[x.sub].filter(function(k){return !auto[k]})[0];if(k)auto[k]=x}});
   function stow(k,label,ghost){return cell(label,ghost,auto[k],'',off)}
   // Put away, a weapon hangs on the body and the hand is empty.
   function hand(label,ghost,h,name,p){var i=inHand(h,name);return hard&&i&&(data.put||[]).indexOf(i.id)>=0?cell(label,ghost,null,'',false):cell(label,ghost,i,name,false,p)}
