@@ -1,6 +1,7 @@
 #include "Inventory.h"
 
 #include "Carry.h"
+#include "Character.h"
 #include "Favourites.h"
 #include "Pairs.h"
 #include "Game.h"
@@ -542,7 +543,7 @@ namespace
 		}
 		if (a_row.value <= 0) return "This is worth nothing.";
 		const auto told = trade.takes.find({ a_row.object->GetFormID(), a_row.stolen });
-		if (trade.told && told != trade.takes.end() ? told->second : ByTheRules(a_row.object, a_row.stolen)) return {};
+		if (told != trade.takes.end() && (told->second || trade.told) ? told->second : ByTheRules(a_row.object, a_row.stolen)) return {};
 		return trade.name + (a_row.stolen ? " won't buy this stolen thing." : " doesn't buy this kind of thing.");
 	}
 
@@ -845,7 +846,7 @@ namespace
 			        carry::Describe(player);
 		} else {
 			Gather(player, player);
-			extra = std::format(R"("screen":"items","style":{},)", Settings::Get().inventoryStyle) + carry::Describe(player);
+			extra = std::format(R"("screen":"items","figure":{},"style":{},)", json::Bool(character::Active()), Settings::Get().inventoryStyle) + carry::Describe(player);
 			list = listed();
 		}
 		const int setting = Settings::Get().inventorySlots;
@@ -910,6 +911,7 @@ namespace
 		if (!open.exchange(false) || !prisma) {
 			return;
 		}
+		character::End();
 		Pointer(true);
 		prisma->Unfocus(view);
 		prisma->Hide(view);
@@ -944,6 +946,7 @@ namespace
 		if (auto* input = RE::BSInputDeviceManager::GetSingleton(); input && input->IsGamepadEnabled()) {
 			Pointer(false);
 		}
+		if (screen == Screen::kItems) character::Begin();
 		Send();
 	}
 
@@ -1277,6 +1280,7 @@ namespace
 			const RE::BGSEquipSlot* hand = verb == "right" ? slot(false) : verb == "left" ? slot(true) : nullptr;
 			// Applied at once, not queued: the game is paused.
 			equip->EquipObject(player, object, row.extra, 1, hand, false, false, true, true);
+			character::Changed();
 		} else if (verb == "unequip" && (right || left)) {
 			if (Settings::Get().hardcore && !carry::CanStow(player, object)) {
 				Send("You've already stowed a weapon there. Keep hold of it, or drop it.");
@@ -1284,6 +1288,7 @@ namespace
 			}
 			const RE::BGSEquipSlot* hand = OneHanded(object) ? slot(left && !right) : nullptr;
 			equip->UnequipObject(player, object, row.extra, 1, hand, false, false, true, true);
+			character::Changed();
 		} else if (verb == "drop") {
 			const auto name = game::Clean(object->GetName());
 			auto       inventory = player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == object; });
@@ -1294,6 +1299,7 @@ namespace
 			}
 			// One at a time, as a single press.
 			player->RemoveItem(object, 1, RE::ITEM_REMOVE_REASON::kDropping, row.extra, nullptr);
+			if (right || left) character::Changed();
 			Send("Dropped: " + name + ".");
 			return;
 		} else if (verb == "favourite") {
@@ -1480,8 +1486,12 @@ namespace
 				}
 				if (const auto* button = event->AsButtonEvent()) {
 					Button(button);
-				} else if (const auto* stick = event->AsThumbstickEvent(); stick && stick->IsLeft() && open) {
-					Stick(stick->xValue, stick->yValue);
+				} else if (const auto* stick = event->AsThumbstickEvent(); stick && open) {
+					if (stick->IsLeft()) {
+						Stick(stick->xValue, stick->yValue);
+					} else {
+						character::Stick(stick->xValue, stick->yValue);
+					}
 				}
 			}
 			return RE::BSEventNotifyControl::kContinue;
@@ -1583,6 +1593,10 @@ namespace inventory
 			SKSE::GetTaskInterface()->AddTask([command]() {
 				if (command.starts_with("log:")) {
 					logger::info("Page: {}", command.substr(4));
+				} else if (command.starts_with("turn:")) {
+					character::Turn(std::clamp(std::strtof(command.c_str() + 5, nullptr), -1.0f, 1.0f));
+				} else if (command.starts_with("zoom:")) {
+					character::Zoom(command[5] == '-' ? -1.0f : 1.0f);
 				} else if (command == "close") {
 					Close();
 				} else if (command == "vanilla") {

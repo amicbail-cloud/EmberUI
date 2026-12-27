@@ -1,5 +1,6 @@
 #include "Hud.h"
 #include "Carry.h"
+#include "Character.h"
 #include "Icons.h"
 #include "Inventory.h"
 #include "Pairs.h"
@@ -14,9 +15,11 @@ namespace
 			hud::Install();
 			inventory::Install(static_cast<PRISMA_UI_API::IVPrismaUI1*>(PRISMA_UI_API::RequestPluginAPI(PRISMA_UI_API::InterfaceVersion::V1)));
 			carry::Install();
+			character::Install();
 			break;
 		case SKSE::MessagingInterface::kPreLoadGame:
 			carry::Suspend();
+			character::End();
 			break;
 		case SKSE::MessagingInterface::kPostLoadGame:
 		case SKSE::MessagingInterface::kNewGame:

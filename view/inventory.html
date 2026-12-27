@@ -56,6 +56,8 @@ button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc)
 /* the panel you are in */
 .pn.dim{border-top-color:#5d5138}.pn.dim .cz{color:#a59b7e}.pn.dim>*{opacity:.86}
 .star{margin-left:8px;flex:none}
+/* your character stands on the right, in the game itself */
+.figure .shade{background:linear-gradient(90deg,rgba(8,9,8,.82),rgba(8,9,8,.66) 62%,rgba(8,9,8,0) 71%)}
 /* trading */
 .pr{color:#f0d08a}.pr.no{color:var(--bad)}.wont{opacity:.38}.better{color:#8fc07a;margin-left:8px;font-size:17px;flex:none}
 .tagged{position:absolute;left:4px;top:0;font-size:15px;font-weight:600}#stage.trade .bx u{top:auto;bottom:0}
@@ -215,7 +217,7 @@ function portrait(x,one,two,line){return x.pair?pic(x.m,two,line?icon(P[x.i],lin
 function row(x,s,full){var on=!body&&x.k===sel&&(!looting()||s===side);
   return '<button class="row'+(on?' on':'')+(wont(x,s)?' wont':'')+'" data-k="'+x.k+'" data-side="'+s+'">'+face(x)+'<span class="nm"><span class="tx">'+x.n+'</span>'+(many(x,s)>1?'\u00A0('+many(x,s)+')':'')+(x.worn&&!yours(s)?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?'<span class="star">\u2605</span>':'')+(x.stolen?thief(20):'')+better(x,s)+'</span>'+(full?'<span class="col ty">'+x.type+'</span>'+(faving()?'':'<span class="col">'+(x.kind?x.stat:'\u2013')+'</span>'):'')+(data.screen==='magic'||faving()?'':'<span class="col">'+num(x.w)+'</span>'+(trading()?(full?'<span class="col">'+x.v+'</span>':'')+'<span class="col'+dear(x,s)+'">'+(wont(x,s)?'\u2013':gold(x.p))+'</span>':'<span class="col">'+x.v+'</span>'+(data.pick&&!full?'<span class="col">'+x.chance+'%</span>':'')+(full?'<span class="col">'+(data.pick?x.chance+'%':x.w?Math.round(x.v/x.w):'\u2013')+'</span>':'')))+'</button>'}
 function render(){
-  setup();$('stage').className=trading()?'trade':'';
+  setup();$('stage').className=trading()?'trade':data.figure&&data.screen==='items'?'figure':'';
   if(!boxed())body=false;
   if(!looting())side='theirs';
   var list,i;USED={};
@@ -260,6 +262,7 @@ function render(){
     boxed()?[[data.pad?'LT RT':looting()?'Q':'X',panels().map(function(p,n){return n===panelAt()?'<span style="color:var(--acc)">'+p[1]+'</span>':p[1]}).join(' \u00B7 '),'data-hint="swap"']]:[],
     faving()?(data.pad?[['RS','Wheel','data-wheel="1"'],['LS','Default','data-default="1"']]:[['Click','Right hand'],['Right click','Left hand'],['V','Wheel','data-wheel="1"'],['D','Default','data-default="1"']]):(data.pad&&!acts.some(function(a){return keyOf(a)==='LS'})?[['LS','Filter','data-hint="filter"']]:[]),
     [[data.pad?'Back':'G',faving()?"Game's list":"Game's screen",'data-hint="vanilla"'],[data.pad?'B':'Esc','Close','data-hint="close"']]);
+  if(data.figure&&data.screen==='items')keys.splice(keys.length-2,0,[data.pad?'R stick':'Drag','Turn']);
   if(deal)keys=data.pad?[['\u25C0 \u25B6','One'],['\u25B2 \u25BC','Ten'],['A',deal.word,'data-deal="yes"',1],['Y','All','data-deal="all"'],['B','Back','data-deal="no"']]:[['\u2190\u2192','One'],['\u2191\u2193','Ten'],['Enter',deal.word,'data-deal="yes"',1],['F','All','data-deal="all"'],['Esc','Back','data-deal="no"']];
   if(deal&&deal.max<2)keys=keys.filter(function(h){return h[1]!=='One'&&h[1]!=='Ten'&&h[1]!=='All'});
   $('hints').innerHTML=keys.map(function(h){var tag=h[2]?'button':'span';return '<'+tag+' '+(h[2]||'')+' style="white-space:nowrap'+(h[3]?';color:var(--ink)':'')+'"><b style="border:1px solid '+(h[3]?'var(--acc);background:var(--acc);color:#14130f;text-shadow:none':'#6a685e;color:var(--ink)')+';border-radius:3px;padding:0 6px">'+h[0]+'</b> '+h[1]+'</'+tag+'>'}).join('');}
@@ -523,6 +526,13 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
   else if(d.turn){turn()}else if(d.sheet){send('slots:'+d.sheet)}else if(d.k!==undefined){body=false;side=d.side;sel=+d.k;if(d.tile)tkey=+d.tile;data.msg='';render()}else if(/\bcell\b/.test(b.className)&&boxed()){onto([].indexOf.call(cells(),b))}
   else if(d.hint){if(d.hint==='close')close();else if(d.hint==='swap')panel(1,true);else if(d.hint==='filter'){filter=(filter+1)%FILTERS.length;render()}else send('vanilla')}
   else if(d.act)act(d.act);else if(d.open){look()}else if(d.shut){viewing=false;render()}});
+// Your character: dragging turns them, the wheel brings them nearer.
+var pull=null;
+function onFigure(e){return data.figure&&data.screen==='items'&&!deal&&!viewing&&!e.target.closest('.pn,button,input,#tip')}
+document.addEventListener('mousedown',function(e){if(onFigure(e))pull=e.clientX});
+document.addEventListener('mouseup',function(){pull=null});
+document.addEventListener('mousemove',function(e){if(pull===null)return;var by=e.clientX-pull;if(Math.abs(by)<3)return;pull=e.clientX;send('turn:'+(by*.009).toFixed(3))});
+document.addEventListener('wheel',function(e){if(onFigure(e))send('zoom:'+(e.deltaY>0?'-1':'1'))});
 document.addEventListener('contextmenu',function(e){e.preventDefault();var b=e.target.closest('button');
   if(!faving()||!b||b.dataset.k===undefined)return;sel=+b.dataset.k;sure=0;data.msg='';render();var i=selected();if(i)act(i.pair?'pairuse':i.hands?'left':'equip')});
 $('search').addEventListener('input',function(e){off();q=e.target.value;render()});

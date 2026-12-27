@@ -760,6 +760,33 @@
           }
         },
         {
+          "id": "iCharacter:Main",
+          "type": "enum",
+          "text": "Your character",
+          "help": "Shows your character beside the inventory. The camera moves round to face them and goes back when you close it. Not on a horse, sitting or swimming.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iCharacterLight:Main",
+          "type": "enum",
+          "text": "Light on your character",
+          "help": "A soft light beside the camera while the inventory is open.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "Only in the dark",
+              "On"
+            ]
+          }
+        },
+        {
           "type": "header",
           "text": "Style and rules"
         },

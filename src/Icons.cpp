@@ -1,5 +1,7 @@
 #include "Icons.h"
 
+#include "Character.h"
+
 #include "Inventory.h"
 #include "Picture.h"
 #include "Settings.h"
@@ -1128,8 +1130,16 @@ namespace
 
 		static RE::IMenu* Create() { return new Studio(); }
 
+		// It goes on while the game is paused, so it moves the character beside the inventory too.
+		void AdvanceMovie(float a_interval, std::uint32_t a_time) override
+		{
+			RE::IMenu::AdvanceMovie(a_interval, a_time);
+			character::Tick(false);
+		}
+
 		void PostDisplay() override
 		{
+			character::Tick(true);
 			if (way == kUnseen || !inventory::IsOpen()) {
 				if (!easel) {
 					Step();

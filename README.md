@@ -2,7 +2,14 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.41
+## Status: 0.1.42
+
+0.1.42: your own character stands beside the inventory, in what they are wearing. The camera moves round to face them, a soft
+light is put beside it, anything in the way is hidden, and all of it goes back when the inventory closes. The right stick or
+dragging turns them; the stick up and down or the wheel brings them nearer. Not shown on a horse, sitting, swimming or down.
+"Your character" and "Light on your character" are in the MCM under Inventory. When a merchant's list is read from the game,
+being on it now counts as a yes, so perks that let you sell more are followed. Trading, IED and prices were seen working in
+the game's log; the character has not been tried in game.
 
 0.1.41: Hardcore asks where things go. Look at a weapon, shield, torch, arrows or a piece of armour lying about and a list in the
 manner of quick loot shows only what is possible: stow in a slot that is free, stow in a taken one and drop what hangs there,
@@ -223,6 +230,9 @@ Push to `main` to build. Push a tag such as `v0.1.0` to get a draft release with
 How to use the game's item stage without crashing it, where a model falls on the screen, drawing over black and white
 and brightening dark pictures were learned from Grid Inventory by skypia0147 (GPL-3.0 with a modding exception), itself
 after Modex by patchulidev, and Elerium UI by AlhimikPh (GPL-3.0). The rules for prices and what merchants take follow both.
+
+The character beside the inventory is Elerium UI's character view, whose camera placement and body framing come from Show Player In
+Inventory and FLICK (FUCK) by ItzIvy and Fuzzlesz (GPL-3.0).
 
 ## Licence
 
