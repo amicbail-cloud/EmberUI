@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.33
+## Status: 0.1.34
+
+0.1.34: the Corner HUD's bars had no colour in the game, so they are drawn in pieces of plain colour instead. Line icons in
+the circles are larger. Not yet tried in game.
 
 0.1.33: the first play test of 0.1.32 made no item pictures: each model loaded, but nothing was found where the drawing was
 looked for. Every surface the game may draw on is now watched, and if all stay blank a second way of drawing is tried. The

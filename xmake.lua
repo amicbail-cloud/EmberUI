@@ -3,7 +3,7 @@ set_xmakever("3.0.0")
 includes("lib/commonlibsse-ng")
 
 set_project("EmberUI")
-set_version("0.1.33")
+set_version("0.1.34")
 set_license("GPL-3.0")
 set_languages("c++23")
 set_warnings("allextra")

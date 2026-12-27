@@ -466,13 +466,21 @@ function orb(h,left){
  var r=47,half=Math.PI*r,path='M52 '+(52+r)+'A'+r+' '+r+' 0 0 '+(left?1:0)+' 52 '+(52-r),low=h.charge!=null&&h.charge<=.25;
  return '<div class="orb'+(left?' left':'')+(h.poisoned?' venom':'')+'"><svg width="104" height="104" viewBox="0 0 104 104"><circle cx="52" cy="52" r="42" class="disc"/>'
   +(h.charge!=null?'<path d="'+path+'" class="groove"/>'+(h.charge>0?'<path d="'+path+'" class="glow'+(low?' low':'')+'" stroke-dasharray="'+(half*h.charge).toFixed(1)+' 999"/>':''):'')
-  +'</svg>'+pic(h.m,68,ic(h.i,38,'color:'+h.c))+'</div>'}
+  +'</svg>'+pic(h.m,68,ic(h.i,54,'color:'+h.c))+'</div>'}
 /* The Corner style. Angles are degrees clockwise from the right, about the shout's circle. */
 var BAR={hp:['#8f2630','#ff6a5c','health'],mp:['#2b5fae','#6cc4ff','magicka'],sp:['#237a4c','#a5df6a','stamina']},CX=84,CY=84,SWEEP=100,TX=false,TY=false;
 /* Turned to face left, or to curve upwards, by where it is on the screen. */
 function tx(x){return TX?342-x:x}function ty(y){return TY?326-y:y}
 window.hudTurn=function(x,y){if(TX===x&&TY===y)return;TX=x;TY=y;$('corner').innerHTML='';if(S.hudStyle===1)arcs()};
 window.hudSpot=function(x,y){return [tx(x),ty(y)]};
+function blend(a,b,t){var x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16),m=function(s){var p=x>>s&255,q=y>>s&255;return Math.round(p+(q-p)*t)};return 'rgb('+m(16)+','+m(8)+','+m(0)+')'}
+function pieces(r,upTo,from,to){
+ if(!(upTo>0))return '';
+ var N=20,o='',end=function(t,c){var a=(95-SWEEP*t)*Math.PI/180;return '<circle cx="'+tx(CX+r*Math.cos(a)).toFixed(2)+'" cy="'+ty(CY+r*Math.sin(a)).toFixed(2)+'" r="4.5" fill="'+c+'"/>'};
+ for(var i=0;i<N&&i/N<upTo;i++){var a=i/N,b=Math.min((i+1)/N,upTo);
+  /* each runs a little under the next, so no seams show */
+  o+='<path d="'+sweep(r,95-SWEEP*a,95-SWEEP*Math.min(b+.006,upTo))+'" stroke="'+blend(from,to,(i+.5)/N)+'"/>'}
+ return end(0,blend(from,to,0))+o+end(upTo,blend(from,to,upTo))}
 function sweep(r,from,to){var at=function(a){a*=Math.PI/180;return tx(CX+r*Math.cos(a)).toFixed(2)+' '+ty(CY+r*Math.sin(a)).toFixed(2)};return 'M'+at(from)+'A'+r+' '+r+' 0 0 '+((to>from)!==(TX!==TY)?1:0)+' '+at(to)}
 /* The largest maximum goes outside; on a tie health, then magicka. A bar that is always off leaves no gap. */
 function arcs(){
@@ -483,10 +491,12 @@ function arcs(){
  var key=on.join();
  if(svg.getAttribute('data-k')!==key){svg.setAttribute('data-k',key);
   svg.innerHTML=on.map(function(n,i){var r=152+i*25,p=sweep(r,95,-5);
-   return '<linearGradient id="cg_'+n+'" gradientUnits="userSpaceOnUse" x1="'+tx(CX)+'" y1="'+ty(CY+r)+'" x2="'+tx(CX+r)+'" y2="'+ty(CY)+'"><stop offset="0" stop-color="'+BAR[n][0]+'"/><stop offset="1" stop-color="'+BAR[n][1]+'"/></linearGradient>'
-    +'<g class="arc a-'+n+'" data-r="'+r+'"><path d="'+p+'" class="rim"/><path d="'+p+'" class="bed"/><path class="held"/><path d="'+p+'" class="fill" stroke="url(#cg_'+n+')"/><path class="need"/><text x="'+tx(CX+r)+'" y="'+(TY?288:50)+'"></text></g>'}).join('')}
- on.forEach(function(n){var g=svg.querySelector('.a-'+n),r=+g.getAttribute('data-r'),len=r*SWEEP*Math.PI/180,lock=Math.min(.9,lk[n]||0),max=S[n+'Max'],f=max>0?Math.max(0,Math.min(1,S[n]/max)):0,fill=g.querySelector('.fill'),held=g.querySelector('.held'),t=g.querySelector('text'),v=String(Math.round(S[n]||0));
-  fill.style.strokeDasharray=(len*f*(1-lock)).toFixed(1)+'px 9999px';fill.style.opacity=f>0?1:0;
+   return ''
+    +'<g class="arc a-'+n+'" data-r="'+r+'"><path d="'+p+'" class="rim"/><path d="'+p+'" class="bed"/><path class="held"/><g class="fill"></g><path class="need"/><text x="'+tx(CX+r)+'" y="'+(TY?288:50)+'"></text></g>'}).join('')}
+ on.forEach(function(n){var g=svg.querySelector('.a-'+n),r=+g.getAttribute('data-r'),lock=Math.min(.9,lk[n]||0),max=S[n+'Max'],f=max>0?Math.max(0,Math.min(1,S[n]/max)):0,fill=g.querySelector('.fill'),held=g.querySelector('.held'),t=g.querySelector('text'),v=String(Math.round(S[n]||0));
+  /* In pieces of plain colour, dark to light: the game's browser drew nothing for one path with a gradient or a cut length. */
+  var upTo=Math.round(f*(1-lock)*400)/400;
+  if(fill.getAttribute('data-f')!==String(upTo)){fill.setAttribute('data-f',upTo);fill.innerHTML=pieces(r,upTo,BAR[n][0],BAR[n][1])}
   if(lock)held.setAttribute('d',sweep(r,95-SWEEP*(1-lock),-5));held.style.display=lock?'':'none';
   if(t.textContent!==v){t.textContent=v;t.setAttribute('class',v.length>3?'long':'')}});
 }
@@ -498,8 +508,8 @@ function cornerKit(w){
  /* the left hand is always the one further left */
  o+=spot(170,84,104,TX?l:r)+spot(84,170,104,TX?r:l);
  if(sh){var ready=!(sh.cd>0),L=2*Math.PI*33,p=ready?1:Math.max(0,Math.min(1,1-sh.cd/sh.max));
-  o+=spot(84,84,72,'<div class="orb cry '+shoutKind(sh.name)+(ready?' ready':'')+'"><svg width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="33" class="disc"/><circle cx="36" cy="36" r="33" class="wind" transform="rotate(-90 36 36)" stroke-dasharray="'+L.toFixed(1)+'" style="stroke-dashoffset:'+(L*(1-p)).toFixed(1)+(ready?'':';animation:wind '+sh.cd+'s linear forwards')+'"/></svg>'+pic(sh.m,50,ic('shout',30))+'</div>')}
- if(w.ammo)o+=spot(160,160,66,'<div class="orb small">'+pic(w.ammo.m,46,ic('arrow',26))+'<b>'+w.ammo.count+'</b></div>');
+  o+=spot(84,84,72,'<div class="orb cry '+shoutKind(sh.name)+(ready?' ready':'')+'"><svg width="72" height="72" viewBox="0 0 72 72"><circle cx="36" cy="36" r="33" class="disc"/><circle cx="36" cy="36" r="33" class="wind" transform="rotate(-90 36 36)" stroke-dasharray="'+L.toFixed(1)+'" style="stroke-dashoffset:'+(L*(1-p)).toFixed(1)+(ready?'':';animation:wind '+sh.cd+'s linear forwards')+'"/></svg>'+pic(sh.m,50,ic('shout',40))+'</div>')}
+ if(w.ammo)o+=spot(160,160,66,'<div class="orb small">'+pic(w.ammo.m,46,ic('arrow',36))+'<b>'+w.ammo.count+'</b></div>');
  $('corner').lastChild.innerHTML=o;
 }
 function kit(){
@@ -917,13 +927,15 @@ addEventListener('resize',fit);fit();
 #corner .arcs{position:absolute;left:0;top:0;overflow:visible}
 #corner .arc{transition:opacity .4s}#corner .arc path{fill:none;stroke-linecap:round}
 #corner .rim{stroke:#8d8f89;stroke-width:15}#corner .bed{stroke:#101310;stroke-width:12.5}
-#corner .fill{stroke-width:9;transition:stroke-dasharray .3s}
+#corner .arc .fill path{stroke-width:9;stroke-linecap:butt}
 #corner .arc .held{stroke:#7b4a9e;stroke-width:9;stroke-linecap:butt;stroke-dasharray:4 4}
 #corner .arc .need{stroke:#dff4ff;stroke-width:4}
 #corner text{fill:#f2f0e9;font-family:inherit;font-weight:700;font-size:17px;text-anchor:middle;text-shadow:0 1px 3px rgba(0,0,0,.9)}#corner text.long{font-size:13px}
 #corner .a-mp.low{animation:lowarc .5s ease-in-out 3}@keyframes lowarc{50%{opacity:.35}}
 #corner .hold{position:absolute;left:0;top:0;right:0;bottom:0;transition:opacity .4s}
 #corner .spot{position:absolute}#corner .spot .orb{margin:0}
+/* line icons, until there are pictures, fill their circles too */
+.orb .i{width:54px!important;height:54px!important}#corner .cry .i{width:38px!important;height:38px!important}.orb.small .i{width:34px!important;height:34px!important}
 #corner .cry{width:72px;height:72px;--k:#e8c069}
 #corner .cry.fire{--k:#ff8a3d}#corner .cry.frost{--k:#8fdcff}#corner .cry.attack{--k:#ff5a52}#corner .cry.guard{--k:#7d9cff}#corner .cry.summon{--k:#c493ff}#corner .cry.sway{--k:#7fe08a}#corner .cry.roam{--k:#5fe3d0}
 #corner .cry .wind{fill:none;stroke:var(--k);stroke-width:4}#corner .cry .i{color:var(--k)}
