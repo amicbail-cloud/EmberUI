@@ -307,15 +307,28 @@ namespace
 				if (!lying && !object) StopAsking();
 				return;
 			}
-			carry::Make(a_player, object, choices[chosen]);
+			const auto choice = choices[chosen];
+			carry::Make(object, choice);
 			if (lying) {
 				claiming = false;
-				a_ref->ActivateRef(a_player, 0, nullptr, 0, false);
+				// Only then is anything dropped, so that nothing is lost if it could not be picked up.
+				if (!a_ref->ActivateRef(a_player, 0, nullptr, 0, false)) {
+					logger::warn("Hardcore: {:08X} could not be picked up, so nothing was dropped", object->GetFormID());
+					StopAsking();
+					return;
+				}
 			} else {
 				auto one = *item;
 				if (!object->Is(RE::FormType::Ammo)) one.count = 1;
 				Take(a_player, a_ref, one);
 			}
+			carry::Shed(a_player, choice);
+			// Looked at again shortly, as the log is how a thing going missing would show.
+			SKSE::GetTaskInterface()->AddTask([id = object->GetFormID()]() {
+				auto*       player = RE::PlayerCharacter::GetSingleton();
+				const auto  inventory = player ? player->GetInventory([&](RE::TESBoundObject& a_object) { return a_object.GetFormID() == id; }) : RE::TESObjectREFR::InventoryItemMap{};
+				logger::info("Hardcore: now carrying {} of {:08X}", inventory.empty() ? 0 : inventory.begin()->second.first, id);
+			});
 			StopAsking();
 		}
 	}

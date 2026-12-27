@@ -1028,7 +1028,15 @@ namespace carry
 		return true;
 	}
 
-	void Make(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const Choice& a_choice)
+	void Make(RE::TESBoundObject* a_object, const Choice& a_choice)
+	{
+		if (a_choice.slot >= 0) hung[a_choice.slot] = a_object->GetFormID();
+		wanted = {};
+		if (a_choice.hand) wanted = { a_object->GetFormID(), a_choice.hand, std::chrono::steady_clock::now() };
+		logger::info("Hardcore: {} for {:08X}, dropping {}", a_choice.text, a_object->GetFormID(), a_choice.drops.size());
+	}
+
+	void Shed(RE::PlayerCharacter* a_player, const Choice& a_choice)
 	{
 		auto* equip = RE::ActorEquipManager::GetSingleton();
 		for (const auto& drop : a_choice.drops) {
@@ -1037,10 +1045,6 @@ namespace carry
 			if (drop.worn) equip->UnequipObject(a_player, object, nullptr, object->Is(RE::FormType::Ammo) ? drop.count : 1, nullptr, false, true, true, true);
 			SetDown(a_player, object, drop.count, "Dropped: ");
 		}
-		if (a_choice.slot >= 0) hung[a_choice.slot] = a_object->GetFormID();
-		wanted = {};
-		if (a_choice.hand) wanted = { a_object->GetFormID(), a_choice.hand, std::chrono::steady_clock::now() };
-		logger::info("Hardcore: {} for {:08X}, dropping {}", a_choice.text, a_object->GetFormID(), a_choice.drops.size());
 	}
 
 	bool Place(RE::PlayerCharacter* a_player, std::uint64_t a_key, int a_x, int a_y, bool a_turned)

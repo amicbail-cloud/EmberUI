@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.46
+## Status: 0.1.47
+
+0.1.47: in Hardcore, picking a place that dropped something put the old thing down but left the new one on the ground, as the log of
+a play-test showed. The new one is now picked up first, and nothing is dropped if it can't be. Not yet tried in game.
 
 0.1.46: message boxes. Anything that asks you to press OK or choose something is drawn by EmberUI: buttons in a row, or a list if there
 are many or they are long. The button that brought a box up cannot also answer it. B closes a box that only says OK, and does

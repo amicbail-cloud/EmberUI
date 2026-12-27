@@ -50,8 +50,10 @@ namespace carry
 	};
 	// Whether the player has to be asked where this goes. True with no choices when there is nowhere at all.
 	bool Ask(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count, std::vector<Choice>& a_choices);
-	// Clears the way for it. Then it can be picked up, and it goes where it was chosen to.
-	void Make(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const Choice& a_choice);
+	// Says where it is to go, before it is picked up.
+	void Make(RE::TESBoundObject* a_object, const Choice& a_choice);
+	// Drops what had to make way, once it has been. The game will not pick a thing up in the same moment as it drops another.
+	void Shed(RE::PlayerCharacter* a_player, const Choice& a_choice);
 	// One of the places a thing can be moved to, and all that would happen if it was.
 	struct Plan
 	{
