@@ -237,6 +237,7 @@ void Settings::Load()
 	enemy = mode("iEnemyShow");
 	notifications = mode("iNotificationsShow");
 	sneak = mode("iSneakShow");
+	needs = mode("iNeedsShow");
 	calmDelay = std::clamp(value("iCalmDelay", 5), 1, 15);
 	quickLoot = std::clamp(value("iQuickLoot", 1), 0, 1);
 	lootScale = std::clamp(value("iLootScale", 100), 60, 180);

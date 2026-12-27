@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Inventory.h"
 #include "Effects.h"
 #include "Icons.h"
 #include "Json.h"
@@ -388,6 +389,65 @@ namespace game
 			a_player->GetLevel(), xp, a_player->GetGoldAmount(),
 			std::lround(owner->GetActorValue(RE::ActorValue::kInventoryWeight)),
 			std::lround(owner->GetActorValue(RE::ActorValue::kCarryWeight)));
+	}
+
+	std::string Needs(RE::PlayerCharacter* a_player)
+	{
+		if (!inventory::Survival()) {
+			return R"("survival":false,"needs":null)";
+		}
+		// Survival Mode gives the player an ability for the stage each need is at, named in the game's language.
+		// Sleep has no better-than-fine stage of its own.
+		struct Need
+		{
+			const char*                  key;
+			std::array<RE::FormID, 6>    stages;
+			RE::FormID                   value, most;
+			std::array<RE::SpellItem*, 6> spells{};
+			RE::TESGlobal*               now{};
+			RE::TESGlobal*               max{};
+		};
+		static auto needs = []() {
+			constexpr auto file = "ccqdrsse001-survivalmode.esl"sv;
+			std::array     all{
+				Need{ "hunger", { 0x876, 0x87E, 0x880, 0x881, 0x886, 0x885 }, 0x81A, 0x80C },
+				Need{ "sleep", { 0, 0x878, 0x879, 0x87A, 0x87B, 0x87D }, 0x816, 0x84A },
+				Need{ "cold", { 0x890, 0x86E, 0x891, 0x86D, 0x870, 0x871 }, 0x81B, 0x84B }
+			};
+			auto* data = RE::TESDataHandler::GetSingleton();
+			int   found = 0;
+			for (auto& need : all) {
+				for (std::size_t i = 0; data && i < need.stages.size(); ++i) {
+					need.spells[i] = need.stages[i] ? data->LookupForm<RE::SpellItem>(need.stages[i], file) : nullptr;
+					found += need.spells[i] ? 1 : 0;
+				}
+				need.now = data ? data->LookupForm<RE::TESGlobal>(need.value, file) : nullptr;
+				need.max = data ? data->LookupForm<RE::TESGlobal>(need.most, file) : nullptr;
+			}
+			logger::info("Survival needs: {} of 17 stages found", found);
+			return all;
+		}();
+		std::string out;
+		for (const auto& need : needs) {
+			int         stage = -1;
+			std::string name;
+			for (int i = 0; i < 6; ++i) {
+				if (need.spells[i] && a_player->HasSpell(need.spells[i])) {
+					stage = i;
+					name = Clean(need.spells[i]->GetName());
+				}
+			}
+			if (!need.now || !need.max || need.max->value <= 0.0f) {
+				continue;
+			}
+			const float share = std::clamp(need.now->value / need.max->value, 0.0f, 1.0f);
+			if (stage < 0) {
+				stage = static_cast<int>(share * 5.0f);
+			}
+			// In fiftieths: a finer reading would only be sent more often.
+			out += std::format(R"({}"{}":[{},{:.2f},{}])", out.empty() ? "" : ",", need.key, stage, std::round(share * 50.0f) / 50.0f, json::Str(name));
+		}
+		return R"("survival":true,"needs":{)" + out + "}";
 	}
 
 	std::string Place(RE::PlayerCharacter* a_player)

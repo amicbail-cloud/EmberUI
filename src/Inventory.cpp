@@ -150,23 +150,7 @@ namespace
 	}
 
 	using inventory::Distinct;
-
-	// Survival Mode is part of the game, and may be on or off.
-	bool Survival()
-	{
-		static const auto switches = []() {
-			std::vector<const RE::TESGlobal*> found;
-			if (auto* data = RE::TESDataHandler::GetSingleton()) {
-				for (const auto* global : data->GetFormArray<RE::TESGlobal>()) {
-					const std::string_view name = global && global->GetFormEditorID() ? global->GetFormEditorID() : "";
-					if (name == "Survival_ModeEnabled" || name == "Survival_ModeEnabledShared") found.push_back(global);
-				}
-			}
-			logger::info("Survival Mode: {} switches found", found.size());
-			return found;
-		}();
-		return std::ranges::any_of(switches, [](const RE::TESGlobal* a_global) { return a_global->value != 0.0f; });
-	}
+	using inventory::Survival;
 
 	// What an effect does, in the game's own words, with its numbers filled in.
 	std::string Told(const RE::Effect* a_effect)
@@ -1212,6 +1196,23 @@ namespace inventory
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(Menus::Get());
 		}
+	}
+
+	// Survival Mode is part of the game, and may be on or off.
+	bool Survival()
+	{
+		static const auto switches = []() {
+			std::vector<const RE::TESGlobal*> found;
+			if (auto* data = RE::TESDataHandler::GetSingleton()) {
+				for (const auto* global : data->GetFormArray<RE::TESGlobal>()) {
+					const std::string_view name = global && global->GetFormEditorID() ? global->GetFormEditorID() : "";
+					if (name == "Survival_ModeEnabled" || name == "Survival_ModeEnabledShared") found.push_back(global);
+				}
+			}
+			logger::info("Survival Mode: {} switches found", found.size());
+			return found;
+		}();
+		return std::ranges::any_of(switches, [](const RE::TESGlobal* a_global) { return a_global->value != 0.0f; });
 	}
 
 	bool Distinct(RE::ExtraDataList* a_list)

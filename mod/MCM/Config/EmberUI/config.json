@@ -180,6 +180,21 @@
           }
         },
         {
+          "id": "iNeedsShow:Main",
+          "type": "enum",
+          "text": "Hunger, sleep and cold",
+          "help": "In Survival Mode, beside carry weight and gold. Dynamic: shown when one changes, and for as long as one is holding you back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
           "id": "iClockShow:Main",
           "type": "enum",
           "text": "Clock, date and moon",

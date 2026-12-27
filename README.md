@@ -2,7 +2,12 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.36
+## Status: 0.1.37
+
+0.1.37: hunger, sleep and cold on the HUD while Survival Mode is on, under carry weight and gold. Each ring empties as things
+get worse and turns from green to yellow, amber and red; the game's own name for the stage appears once it holds you back.
+"Hunger, sleep and cold" under HUD parts in the MCM shows or hides them. They follow Survival Mode's own values, so Survival
+Mode Improved should work too. Not yet tried in game.
 
 0.1.36: from the third play test. LT and RT (Q in a container, X in the inventory) move between panels: the container, the
 inventory, and what is worn and readied. LB and RB change category, or go from one group of slots to the next among the worn.
@@ -160,7 +165,7 @@ right. Carry weight fills a pack, and gold drops coins into a purse. The shout's
 colour as it recharges and glows when ready, coloured by the kind of shout.
 Trying a spell without enough magicka flashes that bar and marks how much the spell needs.
 
-Planned next: survival needs, quest tracker, followers, effects, stealth, favourites wheel,
+Planned next: quest tracker, followers, effects, stealth, favourites wheel,
 quick loot, dialogue, item info, boss and floating bars, recent loot, potion count.
 
 ## To build: Hardcore carry capacity
@@ -190,8 +195,8 @@ SKSE, Address Library, PrismaUI 1.5.1, Media Keys Fix SKSE, SkyUI and MCM Helper
 - The moon phase is worked out from the number of days passed.
 - While in dialogue or a pausing menu, EmberUI hides and the game's HUD shows as usual.
 - The game's own HUD parts are hidden by name. Turn off other HUD mods.
-- Hiding the game's compass also hides its Survival Mode temperature dial. EmberUI does not
-  show survival needs yet.
+- Hiding the game's compass also hides its Survival Mode temperature dial. EmberUI shows how cold
+  you are, not how cold the place is.
 - Shout colours are EmberUI's own grouping, matched on English names. Others show gold.
 - The game's quest and skill animations are hidden, including the dragon word of power lettering.
 

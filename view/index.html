@@ -231,7 +231,9 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 svg.i:not(#hit){width:20px!important;height:20px!important}
 #prompt.steal{color:var(--bad)}#prompt.steal .kbd{border-color:var(--bad);color:var(--bad)}
 #status{display:flex;flex-direction:column;gap:10px;align-items:flex-start;min-height:0}
-#status>div{display:flex;gap:10px}#status .need{width:80px}
+#status>div{display:flex;gap:10px}#status .needs{gap:6px;transition:opacity .4s}
+.need{position:relative;width:84px;text-align:center}.need .nr{display:block;width:62px;height:62px;margin:0 auto}.need .ni{position:absolute;left:0;top:0;width:84px;height:62px;display:flex;align-items:center;justify-content:center}
+#status .need svg.i:not(#hit){width:32px!important;height:32px!important}.need span{display:block;margin-top:2px;font-size:17px;line-height:1.05;text-transform:uppercase;color:var(--ink)}
 #alert{top:180px}#skill{top:320px}
 #prompt{flex-wrap:wrap}
 #prompt .info{width:100%;text-align:center;font-size:18px;color:var(--muted);line-height:1.35}
@@ -380,21 +382,23 @@ function clock(hour){
  o+=day?'<circle cx="'+m[0]+'" cy="'+m[1]+'" r="7" fill="#ffd98a" stroke="#14130f" stroke-width="2"/>':'<circle cx="'+m[0]+'" cy="'+m[1]+'" r="7" fill="#b9d2ee" stroke="#14130f" stroke-width="2"/>';
  $('clock').innerHTML=o+'</svg><div><div class="tm">'+hh+':'+mm+'</div><div class="dt up">'+(S.date||'')+'</div><div class="ph up">'+PHASES[p]+'</div></div>';
 }
+/* One survival need: [stage from 0 (best) to 5, how far gone it is, the game's name for the stage]. The ring empties as it gets worse. */
+function need(i,v){
+ var left=Math.max(0,1-v[1]),c=v[0]>=4?'#ff5a52':v[0]===3?'#ffa63d':v[0]===2?'#ffd98a':'#b9c7a0',C=175.9;
+ return '<div class="need"><svg class="nr" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="rgba(16,17,16,.86)"/><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(232,230,223,.16)" stroke-width="4"/>'
+  +(left>.01?'<path d="M32 4A28 28 0 1 1 31.9 4" fill="none" stroke="'+c+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+(C*left).toFixed(1)+' 400"/>':'')+'</svg>'
+  +'<div class="ni" style="color:'+(v[0]>=2?c:'var(--ink)')+'">'+ic(i,32)+'</div>'+(v[0]>=2&&v[2]?'<span>'+v[2]+'</span>':'')+'</div>'}
 function vitals(){
- var n=S.needs||{},sv=S.survival!==false;
+ var n=S.needs||{},sv=S.survival;
  $('party').innerHTML=(S.party||[]).map(function(p){return ring({p:p.hp==null?1:p.hp,i:p.type==='dog'?'paw':'person',n:'',s:p.name})}).join('');
  var t=S.time||{hour:14.6},hh=Math.floor(t.hour),mm=('0'+Math.floor((t.hour%1)*60)).slice(-2);
  $('loc').innerHTML='<div class="m up">'+(S.region||'')+'</div><div class="n up">'+(S.location||'')+'</div>';
  clock(t.hour);
  $('xp').innerHTML='<span>LVL<b>'+S.level+'</b></span><div class="t"><i style="width:'+S.xp*100+'%"></i></div><span>'+Math.round(S.xp*100)+'%</span>';
- var w=S.weight||{cur:0,max:300},PEN=[0,.10,.25,.50],FILL=[1,.66,.4,.15];
- var top='';
- if(sv)top+=ring({p:(S.warmth||0)/250,i:'flame',n:'Warmth',s:String(S.warmth||0),c:'var(--frost)'});
- var nd=function(v,i,n,names,c){v=v||0;return ring({p:FILL[v],i:i,n:n,s:names[v],c:v===3?'var(--bad)':c}).replace('class="ring"','class="ring need"')};
+ var w=S.weight||{cur:0,max:300};
  var row='';
- if(sv){row=nd(n.hunger,'food','Hunger',['Fed','Hungry','Very hungry','Starving'],'var(--sp)')+nd(n.exhaustion,'bed','Sleep',['Rested','Tired','Very tired','Exhausted'],'var(--mp)')+nd(n.cold,'snow','Cold',['Warm','Cold','Very cold','Freezing'],'var(--frost)');
-  if(n.injury)row+=nd(n.injury,'wound','Injury',['','Minor','Major','Critical'],'var(--hp)')}
- $('status').innerHTML=tally(w)+(top?'<div>'+top+'</div>':'')+(row?'<div>'+row+'</div>':'');
+ if(sv)[['hunger','food'],['sleep','bed'],['cold','snow']].forEach(function(d){if(n[d[0]])row+=need(d[1],n[d[0]])});
+ $('status').innerHTML=tally(w)+(row?'<div class="needs">'+row+'</div>':'');
   bars();
 }
 var goldWas=null,gained=0,gainedAt=0;
@@ -847,8 +851,8 @@ addEventListener('resize',fit);fit();
 </script><style>
 #kit::before,#rcol::before,.no-health.no-magicka.no-stamina #vitals::before{display:none}
 #bars .sb:nth-child(1),#bars .sb:nth-child(2),#bars .sb:nth-child(3),#xp,#status,#clock,#loc,#compass,#heading,#cross,#weapon,#shoutbox,#prompt,#target,#feed .fi,#banner{transition:opacity .4s}
-.dim-health #bars .sb:nth-child(1),.dim-magicka #bars .sb:nth-child(2),.dim-stamina #bars .sb:nth-child(3),.dim-level #xp,.dim-carrygold #status,.dim-clock #clock,.dim-location #loc,.dim-compass #compass,.dim-compass #heading,.dim-crosshair #cross,.dim-equipment #weapon,.dim-equipment #shoutbox,.dim-prompt #prompt,.dim-enemy #target,.dim-sneak #stealth,.dim-notifications #feed .fi,.dim-notifications #banner{opacity:0!important}
-.no-health #bars .sb:nth-child(1),.no-magicka #bars .sb:nth-child(2),.no-stamina #bars .sb:nth-child(3),.no-level #xp,.no-carrygold #status,.no-clock #clock,.no-location #loc,.no-compass #compass,.no-compass #heading,.no-crosshair #cross,.no-equipment #weapon,.no-equipment #shoutbox,.no-compass #compassbox,.no-prompt #prompt,.no-enemy #target,.no-sneak #stealth,.no-notifications #feed .fi,.no-notifications #banner{display:none!important}
+.dim-health #bars .sb:nth-child(1),.dim-magicka #bars .sb:nth-child(2),.dim-stamina #bars .sb:nth-child(3),.dim-level #xp,.dim-carrygold #status>div:not(.needs),.dim-needs .needs,.dim-clock #clock,.dim-location #loc,.dim-compass #compass,.dim-compass #heading,.dim-crosshair #cross,.dim-equipment #weapon,.dim-equipment #shoutbox,.dim-prompt #prompt,.dim-enemy #target,.dim-sneak #stealth,.dim-notifications #feed .fi,.dim-notifications #banner{opacity:0!important}
+.no-health #bars .sb:nth-child(1),.no-magicka #bars .sb:nth-child(2),.no-stamina #bars .sb:nth-child(3),.no-level #xp,.no-carrygold #status>div:not(.needs),.no-needs .needs,.no-clock #clock,.no-location #loc,.no-compass #compass,.no-compass #heading,.no-crosshair #cross,.no-equipment #weapon,.no-equipment #shoutbox,.no-compass #compassbox,.no-prompt #prompt,.no-enemy #target,.no-sneak #stealth,.no-notifications #feed .fi,.no-notifications #banner{display:none!important}
 /* bars: rich fill, pale track showing what can come back, hatched violet where something holds it back */
 #bars .sb.hp{--g:linear-gradient(90deg,#6e0f1c,#c7242f 55%,#ff6b4a);--pale:rgba(255,160,160,.55)}
 #bars .sb.mp{--g:linear-gradient(90deg,#14306e,#2a6fd6 55%,#5fd4ff);--pale:rgba(160,205,255,.55)}
@@ -989,6 +993,7 @@ var NEEDED={
  magicka:function(){return S2.combat||!full('mp','mpMax')},
  stamina:function(){return S2.combat||!full('sp','spMax')},
  carrygold:function(){return !!S2.weight&&S2.weight.cur>S2.weight.max},
+ needs:function(){var n=S2.needs||{};return Object.keys(n).some(function(k){return n[k][0]>=2})},
  compass:function(){return !!S2.combat},
  crosshair:function(){return out()||!!S2.target||!!S2.prompt},
  equipment:function(){return false},
@@ -999,7 +1004,7 @@ var NEEDED={
 var SIGNATURE={
  health:function(){return [S2.hp,S2.hpMax]},magicka:function(){return [S2.mp,S2.mpMax,S2.lowAt]},stamina:function(){return [S2.sp,S2.spMax]},
  sneak:function(){return !!S2.stealth},
- level:function(){return [S2.level,S2.xp]},carrygold:function(){return [S2.weight,S2.gold]},
+ level:function(){return [S2.level,S2.xp]},carrygold:function(){return [S2.weight,S2.gold]},needs:function(){var n=S2.needs||{};return Object.keys(n).map(function(k){return n[k][0]})},
  clock:function(){return S2.location},location:function(){return S2.location},
  compass:function(){return (S2.markers||[]).map(function(m){return [m.t,m.label,m.active]})},
  equipment:function(){return [((S2.weapon||{}).hands||[]).map(function(h){return [h.hand,h.n]}),((S2.weapon||{}).ammo||{}).n,(S2.shout||{}).name,((S2.shout||{}).cd||0)>0]}

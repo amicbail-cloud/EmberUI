@@ -27,6 +27,7 @@ struct Settings
 	int enemy{ kOn };
 	int notifications{ kOn };
 	int sneak{ kOn };
+	int needs{ kOn };  // hunger, sleep and cold, in Survival Mode
 	int inventory{ 1 };          // EmberUI's inventory in place of the game's Items menu
 	int inventoryStyle{ 0 };     // how carried things are shown: 0 Traditional (a list), 1 Pockets (a box each), 2 Packed (boxes by size)
 	int hardcore{ 0 };           // Hardcore carry capacity, with any style. Without it only weight counts, as in the game
