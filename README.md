@@ -7,7 +7,8 @@ A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 0.1.37: hunger, sleep and cold on the HUD while Survival Mode is on, under carry weight and gold. Each ring empties as things
 get worse and turns from green to yellow, amber and red; the game's own name for the stage appears once it holds you back.
 "Hunger, sleep and cold" under HUD parts in the MCM shows or hides them. They follow Survival Mode's own values, so Survival
-Mode Improved should work too. Not yet tried in game.
+Mode Improved should work too. Quest panels shown one after another now wait for conversations and menus to end, say how many
+there are, and are no longer lost when the HUD is refreshed. Not yet tried in game.
 
 0.1.36: from the third play test. LT and RT (Q in a container, X in the inventory) move between panels: the container, the
 inventory, and what is worn and readied. LB and RB change category, or go from one group of slots to the next among the worn.

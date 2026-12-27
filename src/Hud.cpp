@@ -20,6 +20,7 @@ namespace
 	PrismaView                  view = 0;
 	std::atomic_bool            ready = false;
 	std::atomic_bool            resend = true;
+	std::atomic_bool            loaded = false;  // a save was loaded since the last full message
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
@@ -71,6 +72,16 @@ namespace
 			prisma->Hide(view);
 		}
 		shown = a_shown;
+	}
+
+	// Tells the view when the player cannot see it, so that quest news waits to be seen.
+	void Away(bool a_away)
+	{
+		static bool last = false;
+		if (ready && a_away != last) {
+			last = a_away;
+			Send(std::format(R"("away":{})", json::Bool(a_away)));
+		}
 	}
 
 	// A corner message. While the HUD is covered the game shows its own, so it is not repeated.
@@ -140,6 +151,7 @@ namespace
 		const bool  covered = Covered();
 		drawing = !covered;
 		SetShown(!covered || dialogue::Active());
+		Away(covered);
 		if (covered) {
 			loot::Close();
 		}
@@ -165,6 +177,9 @@ namespace
 			lastSubtitle.clear();
 			lastType.clear();
 			body = R"("snapshot":true,"settings":{"fantasy":true})";
+			if (loaded.exchange(false)) {
+				body += R"(,"loaded":true)";
+			}
 		}
 
 		SendIfChanged(lastShow,
@@ -318,6 +333,7 @@ namespace
 				if (Covered()) {
 					loot::Close();
 					SetShown(dialogue::Active());
+					Away(true);
 				}
 			});
 			return RE::BSEventNotifyControl::kContinue;
@@ -408,6 +424,7 @@ namespace hud
 	{
 		resend = true;
 		held.clear();
+		loaded = true;
 		quests::Reset();
 		loot::Reset();
 		favourites::Reset();

@@ -1457,22 +1457,37 @@ window.EmberFx={make:make,looks:Object.keys(LOOKS)};
 
 /* Quest progress: a panel slides in from the left with the journal entry and the steps shown so far, one quest at a time. */
 (function(){
-var draw=window.hudUpdate,el=document.createElement('div'),queue=[],busy=false,timers=[];
+var draw=window.hudUpdate,el=document.createElement('div'),queue=[],now=null,shown=0,gap=0,away=false,nth=0,total=0,last=Date.now();
 el.id='qp';document.getElementById('stage').appendChild(el);
 function safe(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}
-function next(){
- var q=queue.shift();if(!q){busy=false;return}
- busy=true;
- el.innerHTML='<div class="e">'+safe(q.title).toUpperCase()+'</div><h3>'+safe(q.name)+'</h3><div class="rule"></div>'+(q.text?'<p>'+safe(q.text)+'</p>':'')+
-  '<ul>'+q.steps.map(function(s){return '<li class="'+s.s+(s.just?' just':'')+'"><i><span>'+(s.s==='done'?'\u2713':s.s==='failed'?'\u2715':'\u25c6')+'</span></i>'+safe(s.t)+'</li>'}).join('')+'</ul>';
- el.className='in';
- timers=[setTimeout(function(){el.className=''},8000),setTimeout(next,8600)];
+function count(){var c=el.querySelector('.n');if(c)c.textContent=total>1?nth+' of '+total:''}
+function fill(q){
+ el.innerHTML='<div class="e">'+safe(q.title).toUpperCase()+'<span class="n"></span></div><h3>'+safe(q.name)+'</h3><div class="rule"></div>'+(q.text?'<p>'+safe(q.text)+'</p>':'')+
+  '<ul>'+q.steps.map(function(s){return '<li class="'+s.s+(s.just?' just':'')+'"><i><span>'+(s.s==='done'?'\u2713':s.s==='failed'?'\u2715':'\u25c6')+'</span></i>'+safe(s.t)+'</li>'}).join('')+'</ul>';count()}
+/* Time only passes while the HUD can be seen: news that comes in a conversation or a menu is kept for afterwards. */
+function long(){return queue.length?6000:8000}
+function step(){
+ var t=Date.now(),d=Math.min(400,t-last);last=t;
+ if(away)return;
+ if(now){shown+=d;if(shown>=long()){now=null;gap=600;el.className=''}return}
+ if(gap>0){gap-=d;return}
+ now=queue.shift()||null;
+ if(!now){nth=total=0;return}
+ nth++;shown=0;fill(now);el.className='in';
+}
+setInterval(step,100);
+/* Two pieces of news about one quest make one panel. */
+function add(q){
+ if(now&&now.name===q.name){now=q;shown=Math.min(shown,2500);fill(q);return}
+ for(var i=0;i<queue.length;i++)if(queue[i].name===q.name){if(queue[i].title==='New quest'&&q.title==='Quest updated')q.title='New quest';queue[i]=q;return}
+ if(queue.length<8){queue.push(q);total++;count()}
 }
 window.hudUpdate=function(json){
  var m=JSON.parse(json);
- if(m.snapshot){queue=[];timers.forEach(clearTimeout);el.className='';busy=false}
+ if(m.loaded){queue=[];now=null;gap=0;nth=total=0;el.className=''}
+ if('away' in m){away=m.away;if(!away&&now)shown=Math.min(shown,long()-3500)}
  draw(json);
- if(m.quest&&queue.length<4){queue.push(m.quest);if(!busy)next()}
+ if(m.quest)add(m.quest);
 };
 })();
 </script>
@@ -1616,6 +1631,7 @@ letter();put();
 #qp{position:absolute;left:0;top:250px;width:420px;padding:20px 30px 22px 44px;z-index:30;transform:scale(.75) translateX(-108%);transform-origin:0 0;transition:transform .5s ease-out;visibility:hidden;background:linear-gradient(90deg,rgba(10,11,9,.94),rgba(14,15,12,.86) 85%,rgba(14,15,12,.7));border-top:1px solid #8d7a48;border-bottom:1px solid #8d7a48;border-right:3px solid #d9b56a}
 #qp.in{transform:scale(.75) translateX(0);visibility:visible}
 #qp .e{font-size:15px;letter-spacing:.22em;color:#d9b56a}
+#qp .n{float:right;letter-spacing:.06em;color:#a9a598}
 #qp h3{margin:4px 0 0;font:700 32px Cinzel,serif;color:#f1e6c6}
 #qp .rule{height:1px;margin:10px 0;background:linear-gradient(90deg,#d9b56a,transparent)}
 #qp p{margin:0 0 14px;font-size:20px;line-height:1.3;color:#c9c6ba}
