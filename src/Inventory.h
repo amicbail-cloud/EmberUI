@@ -7,6 +7,7 @@ namespace inventory
 {
 	void Install(PRISMA_UI_API::IVPrismaUI1* a_prisma);  // once, at kDataLoaded
 	bool IsOpen();  // one of our screens is up, with the game paused behind it
+	bool Distinct(RE::ExtraDataList* a_list);  // a copy the game keeps apart from the rest of its stack
 	void Reset();                                        // after a load or a new game: close it
 	bool CanOpenFavourites();                            // the favourites list is able to open
 	bool OpenFavourites();

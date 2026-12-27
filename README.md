@@ -2,7 +2,15 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.35
+## Status: 0.1.36
+
+0.1.36: from the third play test. LT and RT (Q in a container, X in the inventory) move between panels: the container, the
+inventory, and what is worn and readied. LB and RB change category, or go from one group of slots to the next among the worn.
+On the inventory screen A now takes something in the right hand and LS in the left. What is worn or readied is no longer listed
+in the inventory as well. The D-pad reaches everything in Pockets and Packed. The pack has a tile for everything, keys and
+lockpicks included, so "Also carried" is gone; only a Hardcore pouch still lists what is outside it. A red hand marks stolen
+things. Spells and shouts have pictures again, larger and given longer to fill out. What food does for hunger in Survival Mode
+is shown with an icon, and only while that mode is on. Not yet tried in game.
 
 0.1.35: from the second play test. In the inventory and in containers, View (RS or V) shows the details of what is picked out
 in a box beside it: damage or armour against what you have on, speed, reach, critical damage, stagger, charge, what its
@@ -11,7 +19,7 @@ the last category into Worn and readied, where the D-pad or arrows move among th
 shapes with a smooth change of colour, and have no numbers. "Weapon and spell names" sits under HUD style in the MCM; hidden,
 the Classic HUD shows only the pictures, with no circle. Long things lie from corner to corner in their pictures, and spells
 and shouts keep line icons, in the colour of their element. Pictures from earlier versions are made again once. The game's own
-subtitles no longer show behind these screens. Not yet tried in game.
+subtitles no longer show behind these screens.
 
 0.1.34: made item pictures in the game for the first time, from the menu that pauses it. The Corner HUD's bars had no colour in the game, so they are drawn in pieces of plain colour instead. Line icons in
 the circles are larger.

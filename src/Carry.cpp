@@ -1,6 +1,7 @@
 #include "Carry.h"
 
 #include "Game.h"
+#include "Inventory.h"
 #include "Rules.h"
 #include "Settings.h"
 
@@ -18,6 +19,7 @@ namespace
 		int                 count{};
 		int                 worn{};  // copies worn or in a hand
 		bool                right{}, left{};
+		int                 parts{ 1 };  // places a stack takes: the pack gives each part the game keeps separate its own
 	};
 
 	std::map<RE::FormID, int> arrived;  // new to the player since the last check
@@ -119,6 +121,10 @@ namespace
 			auto& [count, entry] = data;
 			if (count <= 0 || !object || !entry || !object->GetPlayable() || object->Is(RE::FormType::LeveledItem)) continue;
 			Have have{ object, entry->IsQuestObject() ? rules::Kind::kNoRoom : KindOf(object), count };
+			// Nothing in the pack is without a place, so that all of it can be picked out. Only the pouch leaves things out.
+			const bool all = CarryMode() == carry::kNormal;
+			if (all && have.kind == rules::Kind::kNoRoom) have.kind = rules::Kind::kSmall;
+			int apart = 0, copies = 0;  // parts kept separate, such as one favourite potion of five, and how many are in them
 			if (entry->extraLists) {
 				for (auto* list : *entry->extraLists) {
 					if (!list) continue;
@@ -126,11 +132,16 @@ namespace
 					const bool left = list->HasType(RE::ExtraDataType::kWornLeft);
 					have.right = have.right || right;
 					have.left = have.left || left;
+					if (inventory::Distinct(list)) {
+						copies += list->GetCount();
+						if (!right && !left) ++apart;
+					}
 					// Worn ammunition is the whole stack.
 					have.worn += have.kind == rules::Kind::kAmmo && (right || left) ? count : static_cast<int>(right) + static_cast<int>(left);
 				}
 			}
 			have.worn = std::min(have.worn, count);
+			if (all) have.parts = std::max(1, apart + (count > copies ? 1 : 0));
 			if (have.kind != rules::Kind::kNoRoom) out.push_back(have);
 		}
 		// The same order every time, whatever the game's own.
@@ -144,7 +155,7 @@ namespace
 	int Tiles(const Have& a_have)
 	{
 		const int loose = a_have.count - a_have.worn;
-		return loose <= 0 ? 0 : rules::Stacks(a_have.kind) ? 1 : loose;
+		return loose <= 0 ? 0 : rules::Stacks(a_have.kind) ? a_have.parts : loose;
 	}
 
 	// In the grid at all: everything not worn; in Hardcore only the small things, in the pouch.
@@ -549,9 +560,9 @@ namespace carry
 			if (found == spots.end()) continue;
 			const auto  size = rules::Turned(rules::SizeOf(tile.kind), found->second.turned);
 			const auto* have = whose[tile.key];
-			list += std::format(R"({}{{"key":{},"id":"{:08X}","x":{},"y":{},"w":{},"h":{},"turned":{},"n":{}}})", list.empty() ? "" : ",",
+			list += std::format(R"({}{{"key":{},"id":"{:08X}","x":{},"y":{},"w":{},"h":{},"turned":{},"stack":{},"n":{}}})", list.empty() ? "" : ",",
 				tile.key, have->object->GetFormID(), found->second.x, found->second.y, size.w, size.h,
-				found->second.turned ? "true" : "false", rules::Stacks(have->kind) ? have->count - have->worn : 1);
+				found->second.turned ? "true" : "false", rules::Stacks(have->kind) ? "true" : "false", rules::Stacks(have->kind) ? have->count - have->worn : 1);
 		}
 		std::string slots, loose, put;
 		if (mode == kHardcore) {

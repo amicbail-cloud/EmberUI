@@ -21,6 +21,7 @@ namespace
 	constexpr auto kFolder = "Data/SKSE/Plugins/EmberUI/Pictures";
 	constexpr int  kLoadFrames = 240;   // how long a model gets to load
 	constexpr int  kSettle = 4;         // frames for an item's textures to arrive
+	constexpr int  kSettleMagic = 45;   // and for a spell's effect to fill out
 	constexpr int  kTries = 3;          // blanks in a row, with nothing ever drawn, before the next way is tried
 	constexpr int  kLogged = 24;        // how many attempts are described in the log
 
@@ -38,6 +39,7 @@ namespace
 		State       state = State::kLooking;
 		bool        soon = false;  // the HUD or wheel wants it, so it goes first
 		bool        weapon = false;
+		bool        magic = false;
 		std::string file;  // empty for things made in this game, whose ids mean nothing in another
 		std::string text;  // the finished picture, ready for the page
 	};
@@ -325,6 +327,8 @@ namespace
 		case RE::FormType::SoulGem:
 		case RE::FormType::Light:
 		case RE::FormType::Apparatus:
+		case RE::FormType::Static:  // what a spell or shout shows in the magic menu
+		case RE::FormType::MovableStatic:
 			return ModelOf(a_object) != nullptr;
 		default:
 			return false;
@@ -470,6 +474,19 @@ namespace
 		if (Locate(a_model, spot)) {
 			a_model->local.translate.x -= (static_cast<float>(screen.width) * 0.5f - spot.x) * spot.acrossX;
 			a_model->local.translate.z -= (static_cast<float>(screen.height) * 0.5f - spot.y) * spot.acrossY;
+			a_model->Update(update);
+		}
+	}
+
+	// Some spells' effects are only a few dots across at the size the game shows them.
+	void Enlarge(RE::NiAVObject* a_model)
+	{
+		RE::NiUpdateData update;
+		a_model->Update(update);
+		Spot       spot;
+		const auto screen = RE::BSGraphics::Renderer::GetScreenSize();
+		if (Locate(a_model, spot) && spot.radius > 1.0f) {
+			a_model->local.scale *= std::clamp(static_cast<float>(screen.height) * 0.4f / spot.radius, 1.0f, 4.0f);
 			a_model->Update(update);
 		}
 	}
@@ -783,6 +800,7 @@ namespace
 	Phase      phase = Phase::kIdle;
 	int        frames = 0;
 	RE::FormID current = 0;
+	bool       effect = false;  // the current one is a spell or shout
 	bool       brought = false;
 
 	void Rest()
@@ -898,6 +916,7 @@ namespace
 					{
 						std::scoped_lock guard(lock);
 						const auto       found = entries.find(current);
+						effect = found != entries.end() && found->second.magic;
 						if (found != entries.end()) {
 							Note(found->second.file);
 						}
@@ -930,8 +949,11 @@ namespace
 					Fail("its model went away");
 					break;
 				}
+				if (effect && !frames) {
+					Enlarge(model);
+				}
 				Centre(model);
-				if (++frames < kSettle) {
+				if (++frames < (effect ? kSettleMagic : kSettle)) {
 					Draw(manager, card, nullptr);
 				} else if (Draw(manager, card, model)) {
 					phase = Phase::kReading;
@@ -1215,9 +1237,18 @@ namespace icons
 		if (!a_form || !Settings::Get().itemPictures) {
 			return {};
 		}
-		// Spells and shouts keep their line icons. What the magic menu shows for them is a moving effect, and a
-		// still of one is only a glowing blur.
-		auto* object = a_form->Is(RE::FormType::Spell) || a_form->Is(RE::FormType::Shout) ? nullptr : a_form->As<RE::TESBoundObject>();
+		// Spells and shouts have a model made for the magic menu, which many of them share.
+		RE::TESBoundObject* object = nullptr;
+		bool                magic = false;
+		if (auto* shout = a_form->As<RE::TESShout>()) {
+			object = static_cast<RE::BGSMenuDisplayObject*>(shout)->GetMenuDisplayObject();
+			magic = true;
+		} else if (auto* spell = a_form->Is(RE::FormType::Spell) ? a_form->As<RE::SpellItem>() : nullptr) {
+			object = spell->GetMenuDisplayObject();
+			magic = true;
+		} else {
+			object = a_form->As<RE::TESBoundObject>();
+		}
 		if (!object || !CanShow(object)) {
 			return {};
 		}
@@ -1230,6 +1261,7 @@ namespace icons
 			auto [found, fresh] = entries.try_emplace(id);
 			found->second.soon = found->second.soon || a_page == kHud;
 			if (fresh) {
+				found->second.magic = magic;
 				found->second.weapon = object->Is(RE::FormType::Weapon) || object->Is(RE::FormType::Ammo);
 				found->second.file = file;
 				if (skipped.contains(file)) {

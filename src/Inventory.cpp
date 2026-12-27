@@ -149,14 +149,23 @@ namespace
 		return a_object->Is(RE::FormType::AlchemyItem) || a_object->Is(RE::FormType::Ingredient);
 	}
 
-	// A copy the game keeps apart from the rest of its stack.
-	bool Distinct(RE::ExtraDataList* a_list)
+	using inventory::Distinct;
+
+	// Survival Mode is part of the game, and may be on or off.
+	bool Survival()
 	{
-		using Type = RE::ExtraDataType;
-		for (const auto type : { Type::kHealth, Type::kEnchantment, Type::kTextDisplayData, Type::kWorn, Type::kWornLeft, Type::kPoison, Type::kHotkey, Type::kSoul }) {
-			if (a_list->HasType(type)) return true;
-		}
-		return false;
+		static const auto switches = []() {
+			std::vector<const RE::TESGlobal*> found;
+			if (auto* data = RE::TESDataHandler::GetSingleton()) {
+				for (const auto* global : data->GetFormArray<RE::TESGlobal>()) {
+					const std::string_view name = global && global->GetFormEditorID() ? global->GetFormEditorID() : "";
+					if (name == "Survival_ModeEnabled" || name == "Survival_ModeEnabledShared") found.push_back(global);
+				}
+			}
+			logger::info("Survival Mode: {} switches found", found.size());
+			return found;
+		}();
+		return std::ranges::any_of(switches, [](const RE::TESGlobal* a_global) { return a_global->value != 0.0f; });
 	}
 
 	// What an effect does, in the game's own words, with its numbers filled in.
@@ -184,6 +193,13 @@ namespace
 				out += word;  // a number written straight in, which the game shows in another colour
 			}
 			i = end;
+		}
+		// What only counts in Survival Mode is marked like this. The page takes the mark off and gives it an icon.
+		if (!Survival()) {
+			for (auto at = out.find("[SURV="); at != std::string::npos; at = out.find("[SURV=")) {
+				const auto end = out.find(']', at);
+				out.erase(at, end == std::string::npos ? end : end - at + 1);
+			}
 		}
 		return game::Clean(out);
 	}
@@ -1196,6 +1212,15 @@ namespace inventory
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(Menus::Get());
 		}
+	}
+
+	bool Distinct(RE::ExtraDataList* a_list)
+	{
+		using Type = RE::ExtraDataType;
+		for (const auto type : { Type::kHealth, Type::kEnchantment, Type::kTextDisplayData, Type::kWorn, Type::kWornLeft, Type::kPoison, Type::kHotkey, Type::kSoul }) {
+			if (a_list->HasType(type)) return true;
+		}
+		return false;
 	}
 
 	bool IsOpen() { return open; }

@@ -49,9 +49,13 @@ button.bx:hover,.tile:hover{border-color:#cdbb8c}
 button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc);background:radial-gradient(circle,rgba(217,181,106,.5),rgba(58,46,22,.94) 85%)}
 .bx b,.tile b{position:absolute;right:4px;bottom:0;font-size:17px;color:var(--ink)}
 .bx em{position:absolute;left:3px;bottom:2px;font-style:normal;font-size:13px;line-height:15px;padding:0 4px;color:#14130f;background:var(--acc);text-shadow:none;border-radius:2px}
-.bx u{position:absolute;left:4px;top:-1px;text-decoration:none;font-size:15px;color:#f1e6c6}.bx s{position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.bx u{position:absolute;left:4px;top:-1px;text-decoration:none;font-size:15px;color:#f1e6c6}
 .cell.here{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc);background:rgba(217,181,106,.28)}
-.steal{color:var(--bad);margin-left:8px;flex:none}.star{margin-left:8px;flex:none}
+.thief{fill:var(--bad);flex:none;filter:drop-shadow(0 0 2px #000)}.nm .thief{margin-left:8px}.bx .thief,.tile .thief{position:absolute;right:2px;top:2px}
+#tip p .thief,#tip p .ic{vertical-align:-5px;margin-right:7px}
+/* the panel you are in */
+.pn.dim{border-top-color:#5d5138}.pn.dim .cz{color:#a59b7e}.pn.dim>*{opacity:.86}
+.star{margin-left:8px;flex:none}
 /* the details of what is picked out, beside it */
 #tip{position:absolute;width:430px;display:none;z-index:5;padding:12px 18px;background:#0d0e0d;border:1px solid #6d5f3f;border-top:2px solid var(--acc);box-shadow:0 6px 26px rgba(0,0,0,.7)}
 #tip .top{display:flex;align-items:center;gap:12px}#tip .top .cz{font-size:25px;line-height:1.1}#tip .kind{color:var(--acc);letter-spacing:.12em;font-size:16px}
@@ -90,7 +94,7 @@ var P={wound:'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
  sword:'M20 4l-1 5-9 9-4-4 9-9zM4 12l8 8M8 16l-4 4',bow:'M7 3c10 3 10 15 0 18M7 3v18M3 12h18M18 9l3 3-3 3',dagger:'M19 3l2 2-9 11-4-4 11-9zM6 12l6 6M8 16l-5 5',
  axe:'M4 20L16 8M13 4c5-1 8 2 7 7l-4-1-2-2-1-4z',shield:'M12 3l8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6z',flame:'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 2 4 1-2 1-5 1-8z',
  frost:'M12 2v20M3 7l18 10M21 7L3 17M9 4l3 3 3-3M9 20l3-3 3 3',heal:'M12 3v18M3 12h18M6 6l3 3M18 6l-3 3M6 18l3-3M18 18l-3-3',shout:'M4 10v4h3l5 4V6L7 10zM15 9c2 2 2 4 0 6M18 6c4 4 4 8 0 12',
- potion:'M10 3h4M11 3v5l-5 7a4 4 0 0 0 3 6h6a4 4 0 0 0 3-6l-5-7V3M8 14h8',food:'M5 14c0-5 3-9 8-9s7 3 6 7-5 7-9 7-5-2-5-5zM9 10l2 2M13 8l2 2',leaf:'M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19l9-9',
+ potion:'M10 3h4M11 3v5l-5 7a4 4 0 0 0 3 6h6a4 4 0 0 0 3-6l-5-7V3M8 14h8',food:'M10 13.6C8.6 9 10.8 3.4 15.4 3.4c3.2 0 5.3 2.3 5.3 5.2 0 4.5-5.5 7-10.7 5zM10 13.6l-3.6 3.6M6.4 17.2a1.9 1.9 0 1 0-2.5 1.5 1.9 1.9 0 1 0 2.9 1 1.9 1.9 0 0 0-.4-2.5M16 6.2c1.4.2 2.1 1.1 2.1 2.4',leaf:'M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19l9-9',
  coin:'M12 4a8 8 0 1 0 .1 0zM12 8v8M9 10h5M10 14h5',gem:'M7 4h10l4 6-9 11-9-11zM3 10h18M9 10l3 11 3-11-3-6z',key:'M8 8a4 4 0 1 0 .1 0zM11 14l9 0M17 14v4M20 14v3',pick:'M3 17L17 7l3 1-1 3M6 15l2 3',
  arrow:'M4 20L19 5M13 4h7v7M3 16l5 5M6 13l5 5',bag:'M8 8a4 4 0 0 1 8 0M6 9h12l2 11H4z',armor:'M8 3l4 3 4-3 5 4-3 4v10H6V11L3 7z',person:'M12 4a4 4 0 1 0 .1 0zM5 21c0-5 3-8 7-8s7 3 7 8',
  paw:'M7 10v.1M12 7v.1M17 10v.1M8 18c0-3 2-5 4-5s4 2 4 5c-2 2-6 2-8 0z',moon:'M19 14A8 8 0 0 1 10 5a8 8 0 1 0 9 9z',sun:'M12 8a4 4 0 1 0 .1 0zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
@@ -99,7 +103,7 @@ var P={wound:'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
  town:'M3 20V10l5-5 5 5v10zM13 12l4-3 4 3v8h-8',cave:'M3 20c0-9 4-15 9-15s9 6 9 15h-6c0-4-1-6-3-6s-3 2-3 6z',quest:'M12 3l7 9-7 9-7-9z',chest:'M4 10c0-4 3-5 8-5s8 1 8 5v10H4zM4 11h16M10 11h4v4h-4z',book:'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14'};
 var CATS=[['all','All','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],['fav','Favourites','M12 3l3 6 6 1-4.5 4 1 7-5.5-3-5.5 3 1-7L3 10l6-1z'],['weapons','Weapons',P.sword],['apparel','Apparel',P.armor],['potions','Potions',P.potion],['food','Food',P.food],['ingredients','Ingredients',P.leaf],['books','Books',P.book],['misc','Misc',P.gem]];
 var COLOUR={weapons:'#cfd3d8',apparel:'#d9b56a',potions:'#e0746c',food:'#d99a5a',ingredients:'#8fc07a',books:'#b79ae0',misc:'#9fd0e6'};
-var FILTERS=[['','All items'],['worn','Equipped'],['stolen','Stolen'],['ench','Enchanted'],['poisoned','Poisoned']];
+var FILTERS=[['','All items'],['stolen','Stolen'],['ench','Enchanted'],['poisoned','Poisoned']];
 var ITEMCOLS=[['name','Name'],['type','Type'],['stat','Dmg / Arm'],['w','Weight'],['v','Value'],['vw','V / W']],ITEMCATS=CATS;
 var COLS=ITEMCOLS;
 var MAGICCATS=[['all','All',CATS[0][2]],['fav','Favourites',CATS[1][2]],['destruction','Destruction',P.flame],['restoration','Restoration',P.heal],['alteration','Alteration',P.shield],['conjuration','Conjuration',P.paw],['illusion','Illusion',P.eye],['shouts','Shouts',P.shout],['powers','Powers',P.moon],['other','Other',P.gem]];
@@ -124,6 +128,7 @@ window.itemPictures=function(json){
  Object.keys(m).forEach(function(id){
   sheet.insertRule('.p_'+id+'{background-image:url(data:image/png;base64,'+m[id]+')}',sheet.cssRules.length);PICS[id]=1;measure(id,'data:image/png;base64,'+m[id]);
   [].forEach.call(document.querySelectorAll('[data-m="'+id+'"]'),function(e){e.outerHTML=pic(id,e.getAttribute('data-s'),'')})})};
+function thief(n){return '<svg class="thief" width="'+n+'" height="'+n+'" viewBox="0 0 24 24"><path d="M7.2 12.6V6.3a1.25 1.25 0 0 1 2.5 0v4.5h.5V3.9a1.3 1.3 0 0 1 2.6 0v6.9h.5V4.9a1.25 1.25 0 0 1 2.5 0v6.5h.5V7.6a1.15 1.15 0 0 1 2.3 0v8.1c0 3.7-2.3 6.3-5.9 6.3-2.9 0-4.6-1.3-5.9-3.7L4.2 14.2c-.9-1.6 1-2.8 2.1-1.6z"/></svg>'}
 function num(n){return Math.round(n*10)/10}
 function val(i,c){return c==='vw'&&data.pick?i.chance:c==='vw'?(i.w?i.v/i.w:i.v?1e9:0):c==='name'?i.n:i[c]}
 function faving(){return data.screen==='favourites'}
@@ -141,7 +146,12 @@ function pairAct(verb,id){
 function looting(){return data.screen==='container'}
 function own(){return looting()?data.mine||[]:data.items}
 function active(){return looting()&&side==='mine'?own():data.items}
-function shown(from){var f=FILTERS[filter][0];return (from||active()).filter(function(i){return (cat==='all'||(faving()?group_of(i)===cat:cat==='fav'?i.fav:i.cat===cat))&&(!f||(f==='ench'?i.ench:i[f]))&&i.n.toLowerCase().indexOf(q.toLowerCase())>=0}).sort(function(a,b){var x=val(a,sort),y=val(b,sort);if(faving()&&!a.pair!==!b.pair)return a.pair?-1:1;return ((x>y)-(x<y)||(a.n>b.n)-(a.n<b.n))*dir})}
+// What is worn or readied is in its own panel, so only copies over and above that are in the inventory. USED: slots each thing is in.
+var USED={};
+function yours(s){return boxed()&&(!looting()||s==='mine')}
+function rest(x){var n=USED[x.k];return !n?x.c:x.type==='Ammunition'&&x.worn?0:x.c-n}
+function many(x,s){return yours(s)&&!body?rest(x):x.c}
+function shown(from){var f=FILTERS[filter][0],l=from||active(),mine=boxed()&&l===own();return l.filter(function(i){return (!mine||rest(i)>0)&&(cat==='all'||(faving()?group_of(i)===cat:cat==='fav'?i.fav:i.cat===cat))&&(!f||(f==='ench'?i.ench:i[f]))&&i.n.toLowerCase().indexOf(q.toLowerCase())>=0}).sort(function(a,b){var x=val(a,sort),y=val(b,sort);if(faving()&&!a.pair!==!b.pair)return a.pair?-1:1;return ((x>y)-(x<y)||(a.n>b.n)-(a.n<b.n))*dir})}
 function selected(){return active().filter(function(i){return i.k===sel})[0]||null}
 function send(s){if(window.inventoryAction)window.inventoryAction(s)}
 function act(verb){var i=selected();if(verb==='takeall'){send('takeall:0:0');return}if(verb==='pairset'){send('pairset:0:0');return}if(!i){return}if(i.pair){if(verb==='pairuse'||verb==='pairdel')pairAct(verb,i.pair);return}viewing=false;send(verb+':'+i.k+':'+i.id)}
@@ -155,22 +165,22 @@ function actions(i){var a=[];
     if(side==='theirs'&&data.items.length&&!data.owned&&!data.pick)a.push(['takeall','Take all','F']);return a}
   if(!i)return a;
   if(data.screen==='magic'){if(i.hands){a.push(['right','Right hand','E']);a.push(['left','Left hand','Q'])}else if(!i.worn)a.push(['equip','Equip','E']);a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
-  if(i.worn)a.push(['unequip','Unequip','E']);
+  if(i.worn&&body)a.push(['unequip','Unequip','E']);
   if(i.equip&&!i.worn){if(i.hands){a.push(['right','Right hand','E']);a.push(['left','Left hand','Q'])}else a.push(['equip','Equip','E'])}
-  else if(i.equip&&i.hands&&i.c>1&&i.worn!=='LR')a.push([i.worn==='R'?'left':'right',i.worn==='R'?'Left hand':'Right hand','Q']);
+  else if(i.equip&&i.hands&&i.c>1&&i.worn!=='LR')a.push([i.worn==='R'?'left':'right',i.worn==='R'?'Left hand':'Right hand',body||i.worn==='R'?'Q':'E']);
   if(i.use)a.push(['equip','Use','E']);
   if(i.read)a.push(['read','Read','E']);
   if(!i.quest)a.push(['drop','Drop','R']);
   a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
 function stats(i){var s=[];if(i.pair){return [['Left hand',i.l],['Right hand',i.r]].concat(i.missing?[['',i.missing]]:[])}if(i.kind)s.push([i.kind,i.stat]);if(data.screen!=='magic'){s.push(['Weight',num(i.w)]);s.push(['Value',i.v])}if(data.pick&&i.chance!==undefined){var v=side==='theirs'?'Chance to steal':'Chance to plant';s.push([v,i.chance+'%']);if(i.c>1)s.push([v+' one',i.chance1+'%'])}return s}
-function card(i){return '<div style="color:var(--acc);letter-spacing:.14em;font-size:16px">'+i.type.toUpperCase()+'</div><div class="cz" style="font-size:26px">'+i.n+'</div><div class="knot"></div>'+stats(i).map(function(s){return '<div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(232,230,223,.14);padding:3px 0"><span style="color:var(--muted)">'+s[0]+'</span><b>'+s[1]+'</b></div>'}).join('')+(i.ench?'<div style="color:var(--frost);margin-top:6px">'+i.ench+'</div>':'')+(i.stolen?'<div style="color:var(--bad)">Stolen</div>':'')+(i.poisoned?'<div style="color:#8fc07a">Poisoned</div>':'')+(i.quest?'<div style="color:var(--acc)">Quest item</div>':'')}
+function card(i){return '<div style="color:var(--acc);letter-spacing:.14em;font-size:16px">'+i.type.toUpperCase()+'</div><div class="cz" style="font-size:26px">'+i.n+'</div><div class="knot"></div>'+stats(i).map(function(s){return '<div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(232,230,223,.14);padding:3px 0"><span style="color:var(--muted)">'+s[0]+'</span><b>'+s[1]+'</b></div>'}).join('')+(i.ench?'<div style="color:var(--frost);margin-top:6px">'+i.ench+'</div>':'')+(i.stolen?'<div style="color:var(--bad)">'+thief(18)+' Stolen</div>':'')+(i.poisoned?'<div style="color:#8fc07a">Poisoned</div>':'')+(i.quest?'<div style="color:var(--acc)">Quest item</div>':'')}
 function setup(){var m=data.screen==='magic',c=data.screen==='container';
   var f=faving();
   CATS=f?FAVCATS:m?MAGICCATS:ITEMCATS;COLS=f?[['name','Name'],['type','Type']]:m?[['name','Name'],['type','Type'],['stat','Cost']]:ITEMCOLS;
   if(!CATS.some(function(x){return x[0]===cat}))cat='all';if(!COLS.some(function(x){return x[0]===sort})){sort='name';dir=1}
   $('title').textContent=f?'FAVOURITES':m?'MAGIC':c?'CONTAINER':'INVENTORY';
   $('sheetpn').style.display=m?'none':'';
-  $('sheettitle').textContent=f?'Hands and pairs':c?'You':'Worn and readied';
+  $('sheettitle').textContent=f?'Hands and pairs':c?'Inventory':'Worn and readied';
   $('favs').style.display=f?'block':'none';$('worn').style.display=f?'none':'';$('filter').style.display=f?'none':'';
   if(f)[].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display='none'});
   $('mine').style.display=c?'block':'none';
@@ -189,38 +199,39 @@ function face(x){var med=function(i,n){return '<span class="med" style="color:'+
 // The large picture over the details.
 function portrait(x,one,two,line){return x.pair?pic(x.m,two,line?icon(P[x.i],line):'')+pic(x.m2,two,line?icon(P[x.i2],line):''):pic(x.m,one,line?icon(P[x.i],line):'')}
 function row(x,s,full){var on=!body&&x.k===sel&&(!looting()||s===side);
-  return '<button class="row'+(on?' on':'')+'" data-k="'+x.k+'" data-side="'+s+'">'+face(x)+'<span class="nm"><span class="tx">'+x.n+'</span>'+(x.c>1?'\u00A0('+x.c+')':'')+(x.worn?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?'<span class="star">\u2605</span>':'')+(x.stolen?'<span class="steal">stolen</span>':'')+'</span>'+(full?'<span class="col ty">'+x.type+'</span>'+(faving()?'':'<span class="col">'+(x.kind?x.stat:'\u2013')+'</span>'):'')+(data.screen==='magic'||faving()?'':'<span class="col">'+num(x.w)+'</span><span class="col">'+x.v+'</span>'+(data.pick&&!full?'<span class="col">'+x.chance+'%</span>':'')+(full?'<span class="col">'+(data.pick?x.chance+'%':x.w?Math.round(x.v/x.w):'\u2013')+'</span>':''))+'</button>'}
+  return '<button class="row'+(on?' on':'')+'" data-k="'+x.k+'" data-side="'+s+'">'+face(x)+'<span class="nm"><span class="tx">'+x.n+'</span>'+(many(x,s)>1?'\u00A0('+many(x,s)+')':'')+(x.worn&&!yours(s)?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?'<span class="star">\u2605</span>':'')+(x.stolen?thief(20):'')+'</span>'+(full?'<span class="col ty">'+x.type+'</span>'+(faving()?'':'<span class="col">'+(x.kind?x.stat:'\u2013')+'</span>'):'')+(data.screen==='magic'||faving()?'':'<span class="col">'+num(x.w)+'</span><span class="col">'+x.v+'</span>'+(data.pick&&!full?'<span class="col">'+x.chance+'%</span>':'')+(full?'<span class="col">'+(data.pick?x.chance+'%':x.w?Math.round(x.v/x.w):'\u2013')+'</span>':''))+'</button>'}
 function render(){
   setup();
   if(!boxed())body=false;
   if(!looting())side='theirs';
-  var list,i;
+  var list,i;USED={};
+  if(boxed()){worn();[].forEach.call(cells(),function(c){var k=c.dataset.worn;if(k!==undefined)USED[k]=(USED[k]||0)+1})}
   if(body){
     if(looting())side='mine';
-    worn();
     var all=cells();spot=Math.max(0,Math.min(spot,all.length-1));
     sel=all[spot]&&all[spot].dataset.worn!==undefined?+all[spot].dataset.worn:null;i=selected();
   }else{list=shown();i=selected();if(!i||list.indexOf(i)<0){i=list[0]||null;sel=i?i.k:null}}
   $('carry').textContent=data.carry+' / '+data.max;$('carry').style.color=data.carry>data.max?'var(--bad)':'';
   $('bar').style.width=Math.min(100,data.carry/(data.max||1)*100)+'%';$('gold').textContent=data.gold;
-  $('cats').innerHTML=CATS.map(function(c){return '<button class="cat'+(cat===c[0]&&!body?' on':'')+'" data-cat="'+c[0]+'" title="'+c[1]+'">'+icon(c[2],22)+'</button>'}).join('')+(boxed()?'<button class="cat'+(body?' on':'')+'" data-body="1" title="Worn and readied">'+icon(P.person,22)+'</button>':'');
+  $('cats').innerHTML=CATS.map(function(c){return '<button class="cat'+(cat===c[0]?' on':'')+'" data-cat="'+c[0]+'" title="'+c[1]+'">'+icon(c[2],22)+'</button>'}).join('');
+  var here=panels()[panelAt()];[['leftpn','theirs'],['sheetpn',looting()?'mine':'worn'],['wornpn','worn']].forEach(function(p){$(p[0]).className='pn'+(boxed()&&here[0]!==p[1]?' dim':'')});
   $('filter').textContent=FILTERS[filter][1];
   $('head').innerHTML=COLS.map(function(c,n){var t=data.pick&&c[0]==='vw'?'Chance':c[1];return '<button class="'+(n?(c[0]==='type'?'col ty':'col'):'nm')+'" data-sort="'+c[0]+'" style="'+(n?'':'text-align:left')+'">'+t.toUpperCase()+(sort===c[0]?(dir>0?' \u25B2':' \u25BC'):'')+'</button>'}).join('');
   var none='<div style="color:var(--muted);padding:14px">Nothing here.</div>';
   var st=style(),also=st===2?untiled():[];
   // The sort buttons stay above boxes too. In Packed you do the arranging yourself.
   $('head').style.display=st===2&&!looting()?'none':'flex';$('head').style.paddingLeft=st?'10px':'56px';
-  $('list').innerHTML=st===2&&!looting()?(also.length?'<div class="sec">Also carried</div>'+boxes(also,'theirs',50,13,1):''):
+  $('list').innerHTML=st===2&&!looting()?(also.length?'<div class="sec">Outside the pouch</div>'+boxes(also,'theirs',50,13,1):''):
     st?boxes(shown(data.items),'theirs',72,9,looting()?9:10):shown(data.items).map(function(x){return row(x,'theirs',true)}).join('')||none;
   // Your side of a container: the heading stays put and only the rows under it scroll.
   var still=looting()&&st<2,kept=$('minelist')?$('minelist').scrollTop:0;
   $('sheetpn').style.display=data.screen==='magic'?'none':still?'flex':'block';$('sheetpn').style.flexDirection='column';$('sheetpn').style.overflowY=still?'hidden':'auto';
   $('mine').style.cssText=!looting()?'display:none':still?'display:flex;flex-direction:column;flex:1;min-height:0;margin-top:8px':'display:block;margin-top:8px';
-  $('mine').innerHTML=!looting()?'':st===2?(also.length?'<div class="sec">Also carried</div>'+boxes(also,'mine',46,12,1):''):st===1?'<div id="minelist" style="flex:1;overflow-y:auto">'+boxes(shown(own()),'mine',70,8,11)+'</div>':
+  $('mine').innerHTML=!looting()?'':st===2?(also.length?'<div class="sec">Outside the pouch</div>'+boxes(also,'mine',46,12,1):''):st===1?'<div id="minelist" style="flex:1;overflow-y:auto">'+boxes(shown(own()),'mine',70,8,11)+'</div>':
     '<div style="display:flex;flex:none;height:30px;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"><span class="nm">NAME</span><span class="col">WEIGHT</span><span class="col">VALUE</span>'+(data.pick?'<span class="col">CHANCE</span>':'')+'</div><div id="minelist" style="flex:1;overflow-y:auto">'+(shown(own()).map(function(x){return row(x,'mine',false)}).join('')||none)+'</div>';
   if($('minelist'))$('minelist').scrollTop=kept;
   $('msg').textContent=data.msg||'';
-  if(faving())hands();else if(!body)worn();
+  if(faving())hands();else if(!boxed())worn();
   grid();
   // Whatever is picked out is kept in sight.
   var on=body?cells()[spot]:(looting()&&side==='mine'?$('mine'):$('list')).querySelector('.row.on,.bx.on')||(st===2?$('gridbox').querySelector('.tile.on'):null);if(body&&on)on.className+=' here';if(on)on.scrollIntoView({block:'nearest'});
@@ -229,14 +240,16 @@ function render(){
   beside(on,i);
   $('view').style.display=viewing&&i?'flex':'none';
   $('view').innerHTML=viewing&&i?'<div class="pn" style="position:static;width:560px;text-align:center;background:#0e0f0e">'+'<div style="margin:14px">'+portrait(i,240,200,120)+'</div><div style="text-align:left">'+card(i)+'</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">'+actions(i).map(function(a,n){return '<button class="bt'+(n?'':' main')+'" data-act="'+a[0]+'">'+a[1]+'</button>'}).join('')+'<button class="bt" data-shut="1">Close</button></div></div>':'';
-  var acts=actions(i),mine=acts.map(function(a,n){return [data.pad?PADNAME[a[0]]:a[2],a[1],'data-act="'+a[0]+'"',!n]});
+  var acts=actions(i),mine=acts.map(function(a,n){return [keyOf(a),a[1],'data-act="'+a[0]+'"',!n]});
   var look=i&&!faving()?[[data.pad?'RS':'V','View','data-open="1"']]:[],leave=['',"",'data-hint="vanilla"'];
-  var keys=(data.pad?[['D-pad',style()||body?'Select':'Select, sort'],['LB RB',boxed()?'Category, worn':'Category']]:style()||body?[['\u2190\u2191\u2192\u2193','Select'],['Z C','Category']]:[['\u2191\u2193','Select'],['\u2190\u2192','Category']]).concat(mine,look,
-    looting()?[[data.pad?'LT RT':'Q',data.pad?'Their side, yours':'Switch side','data-hint="swap"']]:[],
-    faving()?(data.pad?[['RS','Wheel','data-wheel="1"'],['LS','Default','data-default="1"']]:[['Click','Right hand'],['Right click','Left hand'],['V','Wheel','data-wheel="1"'],['D','Default','data-default="1"']]):(data.pad?[['LS','Filter','data-hint="filter"']]:[]),
+  var keys=(data.pad?[['D-pad',style()||body?'Select':'Select, sort'],['LB RB',body?'Section':'Category']]:style()||body?[['\u2190\u2191\u2192\u2193','Select'],['Z C','Category']]:[['\u2191\u2193','Select'],['\u2190\u2192','Category']]).concat(mine,look,
+    boxed()?[[data.pad?'LT RT':looting()?'Q':'X',panels().map(function(p,n){return n===panelAt()?'<span style="color:var(--acc)">'+p[1]+'</span>':p[1]}).join(' \u00B7 '),'data-hint="swap"']]:[],
+    faving()?(data.pad?[['RS','Wheel','data-wheel="1"'],['LS','Default','data-default="1"']]:[['Click','Right hand'],['Right click','Left hand'],['V','Wheel','data-wheel="1"'],['D','Default','data-default="1"']]):(data.pad&&!acts.some(function(a){return keyOf(a)==='LS'})?[['LS','Filter','data-hint="filter"']]:[]),
     [[data.pad?'Back':'G',faving()?"Game's list":"Game's screen",'data-hint="vanilla"'],[data.pad?'B':'Esc','Close','data-hint="close"']]);
   $('hints').innerHTML=keys.map(function(h){var tag=h[2]?'button':'span';return '<'+tag+' '+(h[2]||'')+' style="white-space:nowrap'+(h[3]?';color:var(--ink)':'')+'"><b style="border:1px solid '+(h[3]?'var(--acc);background:var(--acc);color:#14130f;text-shadow:none':'#6a685e;color:var(--ink)')+';border-radius:3px;padding:0 6px">'+h[0]+'</b> '+h[1]+'</'+tag+'>'}).join('');}
 var PADNAME={read:'A',pairuse:'A',pairdel:'X',pairset:'X',unequip:'A',equip:'A',right:'RT',left:'LT',drop:'X',favourite:'Y',take:'A',store:'A',takeone:'X',storeone:'X',takeall:'Y'};
+// On the inventory screen the triggers change panel, so A takes the right hand and LS the left.
+function keyOf(a){return !data.pad?a[2]:data.screen==='items'&&a[0]==='right'?'A':data.screen==='items'&&a[0]==='left'?'LS':PADNAME[a[0]]}
 var CARRY={sword:['hipL','hipR'],axe:['hipL','hipR'],mace:['hipL','hipR'],torch:['hipR'],dagger:['dagL','dagR'],staff:['back1','back2'],gsword:['back1','back2'],gaxe:['back1','back2'],bow:['bow'],xbow:['bow'],shield:['shield'],potion:['belt']};
 function cell(label,ghost,item,text,off,held){var full=!off&&(item||text);return '<button class="cell'+(full?' full':'')+(off?' off':'')+(full&&item&&picked(item)?' on':'')+'"'+(full&&item?' data-worn="'+item.k+'"':'')+'>'+(item&&!off?pic(item.m,46,icon(P[item.i],22)):full&&held?pic(held.m,46,icon(P[held.i],22)):icon(P[ghost],22))+'<span style="min-width:0"><small>'+label+'</small><b>'+(off?'Needs IED':item?item.n+(item.c>1&&item.worn?' ('+item.c+')':''):text||'Empty')+'</b></span></button>'}
 function group(title,cells,cols){return '<div class="sec">'+title+'</div><div class="grid"'+(cols?' style="grid-template-columns:repeat('+cols+',minmax(0,1fr))"':'')+'>'+cells.join('')+'</div>'}
@@ -245,8 +258,8 @@ function carrying(){return (data.screen==='items'||looting())&&!!data.tiles}
 // How your things are shown: 0 Traditional, 1 Pockets, 2 Packed. Magic and favourites are always lists.
 function style(){return data.screen==='items'||looting()?data.style||0:0}
 function box(x,s,px){var on=!body&&x.k===sel&&(!looting()||s===side);
-  return '<button class="bx'+(on?' on':'')+(x.worn?' worn':'')+(x.ench?' ench':'')+'" data-k="'+x.k+'" data-side="'+s+'" title="'+x.n+'" style="width:'+px+'px;height:'+px+'px;color:'+COLOUR[x.cat]+'">'+pic(x.m,px-12,icon(P[x.i],Math.round(px*.46)))
-    +(x.c>1?'<b>'+x.c+'</b>':'')+(x.worn?'<em>'+(x.hands&&x.worn.length===1?x.worn:'E')+'</em>':'')+(x.fav?'<u>\u2605</u>':'')+(x.stolen?'<s></s>':'')+'</button>'}
+  return '<button class="bx'+(on?' on':'')+(x.worn&&!yours(s)?' worn':'')+(x.ench?' ench':'')+'" data-k="'+x.k+'" data-side="'+s+'" title="'+x.n+'" style="width:'+px+'px;height:'+px+'px;color:'+COLOUR[x.cat]+'">'+pic(x.m,px-12,icon(P[x.i],Math.round(px*.46)))
+    +(many(x,s)>1?'<b>'+many(x,s)+'</b>':'')+(x.worn&&!yours(s)?'<em>'+(x.hands&&x.worn.length===1?x.worn:'E')+'</em>':'')+(x.fav?'<u>\u2605</u>':'')+(x.stolen?thief(18):'')+'</button>'}
 function boxes(list,s,px,cols,rows){
   var spare=Math.max(cols*rows-list.length,(cols-list.length%cols)%cols),o=list.map(function(x){return box(x,s,px)}).join('');
   while(spare-->0)o+='<span class="bx" style="width:'+px+'px;height:'+px+'px"></span>';
@@ -258,7 +271,6 @@ function hands(){
     +'<div class="sec">Pairs</div>'+(data.pairs.map(function(p){return '<div class="row'+(sel===100000+p.id?' on':'')+'" style="height:48px"><button class="nm" data-pairuse="'+p.id+'" style="text-align:left;display:flex;align-items:center;gap:8px'+(p.missing?';opacity:.45':'')+'">'+pic(p.lm,36,icon(P[p.li],20))+pic(p.rm,36,icon(P[p.ri],20))+'<span>'+p.l+' + '+p.r+(data.onpair===p.id?'<span class="tag">LR</span>':'')+'</span></button><button class="bt" data-pairdel="'+p.id+'">'+(sure===p.id?'Sure?':'Remove')+'</button></div>'}).join('')||'<div style="color:var(--muted)">None yet. Click something for your right hand, right-click something for your left, then Set pair.</div>')
     +'<div class="sec">View</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt main">List</button><button class="bt" data-wheel="1">Wheel</button><button class="bt" data-default="1">Opens as: '+(data.favview===1?'List':'Wheel')+'</button></div>';
   $('favs').innerHTML=html}
-function swap(){if(body){off();render();return}side=side==='theirs'?'mine':'theirs';sel=null;data.msg='';render()}
 function picked(i){return !body&&i.k===sel&&(!looting()||side==='mine')}
 // Which way a picture's subject lies and how long it is, so that a sword can be turned to run along its tile.
 var SHAPE={},soon=0;
@@ -284,6 +296,7 @@ function filling(i,w,h){
 function grid(){
   var on=carrying(),box=$('gridbox'),wrap=$('gridwrap'),show=on&&style()===2;
   $('gridbar').style.display=on?'flex':'none';wrap.style.display=show?'block':'none';
+  if(!show)box.innerHTML='';  // tiles left behind would still catch the D-pad
   if(!on)return;
   var used=data.tiles.reduce(function(a,t){return a+t.w*t.h},0);
   $('gridbar').innerHTML='<span class="sec" style="margin:0">'+(data.mode===2?'Pouch':'Pack')+'</span>'+(show?'<button class="bt" data-turn="1">Turn</button>':'')+'<span style="margin-left:auto;color:var(--muted)">'+(data.mode===2?used+' / '+data.gw*data.gh+' squares'+(data.over?' \u00B7 '+data.over+' will not fit':''):'')+'</span>';
@@ -293,14 +306,22 @@ function grid(){
   box.style.width=data.gw*px+'px';box.style.height=data.gh*px+'px';
   // A pack that has grown past its thirteen rows scrolls. Looting, the whole side does.
   var tall=!looting()&&data.gh>13;wrap.style.height=tall?13*px+'px':'';wrap.style.width=data.gw*px+(tall?16:0)+'px';wrap.style.margin=looting()?'0 auto':'';
-  var mine=own(),match=shown(mine);
-  box.innerHTML=cells+data.tiles.map(function(t){var i=tiled(mine,t);if(!i)return '';
-    return '<button draggable="true" class="tile'+(picked(i)?' on':'')+(i.ench?' ench':'')+'" data-tile="'+t.key+'" data-k="'+i.k+'" data-side="'+(looting()?'mine':'theirs')+'" title="'+i.n+'" style="left:'+(t.x*px+2)+'px;top:'+(t.y*px+2)+'px;width:'+(t.w*px-4)+'px;height:'+(t.h*px-4)+'px;color:'+COLOUR[i.cat]+';opacity:'+(match.indexOf(i)>=0?1:.18)+'">'+filling(i,t.w*px-4,t.h*px-4)+(t.n>1?'<b>'+t.n+'</b>':'')+'</button>'}).join('')}
-function tiled(mine,t){return mine.filter(function(x){return x.id===t.id&&!x.worn})[0]||mine.filter(function(x){return x.id===t.id})[0]}
-// Packed only draws what takes room. Keys, quest items, slung weapons and anything over are boxed underneath.
-function untiled(){var mine=own(),in_=data.tiles?data.tiles.map(function(t){return tiled(mine,t)}):[];
-  return shown(mine).filter(function(x){return !x.worn&&in_.indexOf(x)<0})}
-function turn(){var i=selected(),t=i&&data.tiles.filter(function(t){return t.id===i.id})[0];if(t)send('place:'+t.key+':'+t.x+','+t.y+','+(t.turned?0:1))}
+  var match=shown(own()),whose=tiled(),here=onTile(whose);
+  box.innerHTML=cells+data.tiles.map(function(t){var i=whose[t.key];if(!i)return '';var fits=match.indexOf(i)>=0,n=t.stack?rest(i):1;
+    return '<button draggable="true" class="tile'+(t.key===here?' on':'')+(i.ench?' ench':'')+'" data-tile="'+t.key+'" data-k="'+i.k+'" data-side="'+(looting()?'mine':'theirs')+'" title="'+i.n+'" style="left:'+(t.x*px+2)+'px;top:'+(t.y*px+2)+'px;width:'+(t.w*px-4)+'px;height:'+(t.h*px-4)+'px;color:'+COLOUR[i.cat]+';opacity:'+(fits?1:.18)+'"'+(fits?'':' data-off="1"')+'>'+filling(i,t.w*px-4,t.h*px-4)+(n>1?'<b>'+n+'</b>':'')+(i.stolen?thief(18):'')+'</button>'}).join('')}
+// Which thing each tile shows. Two of a kind can be different things, one of them stolen or a favourite.
+var tkey=null;
+function tiled(){var out={},left={},mine=own().filter(function(x){return rest(x)>0});
+  mine.forEach(function(x){left[x.k]=rest(x)});
+  data.tiles.forEach(function(t){var x=mine.filter(function(x){return x.id===t.id&&left[x.k]>0})[0];if(x){out[t.key]=x;left[x.k]=t.stack?0:left[x.k]-1}});
+  return out}
+function onTile(whose){if(body||(looting()&&side!=='mine'))return null;
+  if(whose[tkey]&&whose[tkey].k===sel)return tkey;
+  var t=data.tiles.filter(function(t){return whose[t.key]&&whose[t.key].k===sel})[0];return tkey=t?t.key:null}
+// The pack has a tile for everything. A Hardcore pouch leaves out keys, quest items and whatever does not fit, which are boxed underneath.
+function untiled(){var whose=data.tiles?tiled():{},in_=Object.keys(whose).map(function(k){return whose[k]});
+  return shown(own()).filter(function(x){return in_.indexOf(x)<0})}
+function turn(){var t=data.tiles.filter(function(t){return t.key===tkey})[0];if(t)send('place:'+t.key+':'+t.x+','+t.y+','+(t.turned?0:1))}
 var dragged=null;
 document.addEventListener('dragstart',function(e){var b=e.target.closest&&e.target.closest('[data-tile]');if(b){dragged=b.dataset.tile;e.dataTransfer.setData('text/plain',dragged)}});
 document.addEventListener('dragover',function(e){if(dragged&&e.target.closest('#gridbox'))e.preventDefault()});
@@ -326,16 +347,31 @@ function worn(){
     +group('Hips',[stow('hipL','Left hip','sword'),stow('hipR','Right hip or torch','sword'),stow('belt','Belt potion','potion'),stow('dagL','Left dagger','dagger'),stow('dagR','Right dagger','dagger')]);
   html+=group('Hands and feet',[cell('Gauntlets','armor',covers('hands')),cell('Ring','gem',covers('ring')),cell('Boots','armor',covers('feet'))]);
   if(!ied)html+=group('Ammunition',[quiver]);
+  // Anything on you that has no slot above, such as a cloak or a second ring.
+  $('worn').innerHTML=html;
+  var has={};[].forEach.call(cells(),function(c){if(c.dataset.worn!==undefined)has[c.dataset.worn]=1});
+  var more=on.filter(function(x){return !has[x.k]});
+  if(more.length)html+=group('Also worn',more.map(function(x){return cell(x.type,x.i,x)}));
   if(hard&&data.loose.length)html='<div style="color:var(--bad);margin-top:6px">No place to hang what you hold: it drops if you put it away.</div>'+html;
   $('worn').innerHTML=html}
 // The two screens with things in them, which have worn slots and a details box.
 function boxed(){return data.screen==='items'||looting()}
 function cells(){return document.querySelectorAll('#worn .cell')}
+function panels(){return looting()?[['theirs',data.who],['mine','Inventory'],['worn','Worn']]:[['theirs','Inventory'],['worn','Worn']]}
+function panelAt(){return body?panels().length-1:looting()&&side==='mine'?1:0}
+// The triggers move along the panels, and each remembers where you were in it.
+var WAS={};
+function panel(n,round){var all=panels(),at=panelAt(),to=at+n;
+  if(round)to=(to+all.length)%all.length;if(to<0||to>=all.length)return;
+  WAS[all[at][0]]=body?spot:sel;data.msg='';sure=0;
+  if(all[to][0]==='worn'){onto(WAS.worn||0);return}
+  body=false;side=all[to][0];sel=WAS[side]===undefined?null:WAS[side];render()}
+// In the worn panel the bumpers go from one group of slots to the next.
+function section(n){var all=cells(),g=[].slice.call(document.querySelectorAll('#worn .grid')),at=g.indexOf(all[spot]&&all[spot].parentNode),to=g[(at+n+g.length)%g.length];
+  if(to)onto([].indexOf.call(all,to.children[0]))}
 function onto(n){if(!body)spot=0;if(n!==undefined)spot=n;body=true;sure=0;data.msg='';render()}
 function off(){if(!body)return;body=false;side='theirs';sel=null}
-// Past the last category come the worn and readied slots, then the first category again.
-function cycleCat(n){var at=body?CATS.length:CATS.map(function(c){return c[0]}).indexOf(cat),all=CATS.length+(boxed()?1:0);at=(at+n+all)%all;
-  if(at===CATS.length){onto(0);return}off();cat=CATS[at][0];render()}
+function cycleCat(n){if(body){section(n);return}var at=CATS.map(function(c){return c[0]}).indexOf(cat);cat=CATS[(at+n+CATS.length)%CATS.length][0];render()}
 function lines(i){
   var m=i.more||{},mine=own(),others=[],o=[],line=function(name,now,was,unit){if(now===undefined||now===null||now==='')return;var d=was===undefined?0:Math.round((now-was)*100)/100;
     o.push('<div class="ln"><span>'+name+'</span><b>'+(d?'<i class="'+(d>0?'up':'dn')+'">'+(d>0?'\u25B2 ':'\u25BC ')+Math.abs(d)+'</i>':'')+now+(unit||'')+'</b></div>')};
@@ -351,12 +387,13 @@ function lines(i){
   return o.join('')+(others.length?'<p style="color:var(--muted)">Replaces: <span style="color:var(--ink)">'+others.map(function(x){return x.n}).join(', ')+'</span></p>':'')}
 function beside(at,i){
   var t=$('tip');if(!tip||!i||!at||!boxed()){t.style.display='none';return}
-  var m=i.more||{},told=(m.told||[]).map(function(x){return '<p style="color:var(--frost)">'+x+'</p>'}).join('');
-  t.innerHTML='<div class="top">'+pic(i.m,76,'<span style="color:'+(COLOUR[i.cat]||'var(--acc)')+'">'+icon(P[i.i],46)+'</span>')+'<div><div class="cz">'+i.n+(i.c>1?' ('+i.c+')':'')+'</div><div class="kind">'+(i.type+(m.skill&&m.skill!==i.type?', '+m.skill:'')).toUpperCase()+'</div></div></div><div class="knot"></div>'+lines(i)
+  var m=i.more||{},told=(m.told||[]).map(function(x){var need=/\[SURV=/.test(x),of=/hunger|hungry|food/i.test(x)?P.food:/fatigue|exhaust|sleep|tired/i.test(x)?P.bed:/cold|warm/i.test(x)?P.snow:'';
+    return '<p style="color:var(--'+(need?'acc':'frost')+')">'+(need&&of?icon(of,22):'')+x.replace(/\[SURV=([^\]]*)\]/g,'$1')+'</p>'}).join('');
+  t.innerHTML='<div class="top">'+pic(i.m,76,'<span style="color:'+(COLOUR[i.cat]||'var(--acc)')+'">'+icon(P[i.i],46)+'</span>')+'<div><div class="cz">'+i.n+(many(i,side)>1?' ('+many(i,side)+')':'')+'</div><div class="kind">'+(i.type+(m.skill&&m.skill!==i.type?', '+m.skill:'')).toUpperCase()+'</div></div></div><div class="knot"></div>'+lines(i)
     +(i.ench&&!told?'<p style="color:var(--frost)">'+i.ench+'</p>':'')+told
-    +(i.poisoned?'<p style="color:#8fc07a">Poisoned</p>':'')+(i.quest?'<p style="color:var(--acc)">Quest item</p>':'')+(i.stolen?'<p style="color:var(--bad)">Stolen</p>':'')
+    +(i.poisoned?'<p style="color:#8fc07a">Poisoned</p>':'')+(i.quest?'<p style="color:var(--acc)">Quest item</p>':'')+(i.stolen?'<p style="color:var(--bad)">'+thief(20)+'Stolen</p>':'')
     +(m.from?'<p style="color:#7f7c71;font-size:17px">From: '+m.from+'</p>':'')
-    +'<div class="keys">'+actions(i).map(function(a){return '<button data-act="'+a[0]+'"><b>'+(data.pad?PADNAME[a[0]]:a[2])+'</b> '+a[1]+'</button>'}).join('')+'</div>';
+    +'<div class="keys">'+actions(i).map(function(a){return '<button data-act="'+a[0]+'"><b>'+keyOf(a)+'</b> '+a[1]+'</button>'}).join('')+'</div>';
   t.style.display='block';
   // To the right of it, or to its left where there is no room.
   var k=$('stage').getBoundingClientRect().width/1920||1,b=at.getBoundingClientRect(),x=b.right/k+12,h=t.offsetHeight;
@@ -373,15 +410,16 @@ window.inventoryPad=function(b){data.pad=true;var a=actions(selected()),has=func
   else if(b==='up')step(-1);else if(b==='down')step(1);
   else if(b==='b'){if(viewing){viewing=false;render()}else close()}
   else if(b==='rs')look()
-  else if(looting()&&(b==='lt'||b==='rt'))swap();
+  else if(boxed()&&(b==='lt'||b==='rt'))panel(b==='lt'?-1:1);
   else if(b==='x'){var x=has('drop')||has('takeone')||has('storeone');if(x)act(x[0])}else if(b==='y'){if(has('takeall'))send('takeall:0:0');else if(has('favourite'))act('favourite')}
   else if(b==='rt'){if(has('right'))act('right')}else if(b==='lt'){if(has('left'))act('left')}
-  else if(b==='a'){var v=has('take')||has('store')||has('unequip')||has('equip')||has('read')||has('right');if(v)act(v[0])}
+  else if(b==='a'){var v=has('take')||has('store')||has('unequip')||has('equip')||has('read')||has('right')||has('left');if(v)act(v[0])}
   else if(viewing)return;
   else if(b==='lb')cycleCat(-1);else if(b==='rb')cycleCat(1);else if(b==='left')cycleSort(-1);else if(b==='right')cycleSort(1);
+  else if(b==='ls'&&data.screen==='items'&&has('left'))act('left');
   else if(b==='ls'){filter=(filter+1)%FILTERS.length;render()}};
 window.inventoryData=function(s){$('stage').style.display='';var was=selected(),before=data.screen;try{data=typeof s==='string'?JSON.parse(s):s}catch(e){send('log:bad data: '+e.message+', length '+s.length+', starts '+s.slice(0,160))}
-  if(data.screen!==before){side='theirs';sure=0;body=false;if(data.screen==='favourites'){cat='all';sel=null}}
+  if(data.screen!==before){side='theirs';sure=0;body=false;WAS={};tkey=null;if(data.screen==='favourites'){cat='all';sel=null}}
   if(faving())favourites();
   if(was){var same=active().filter(function(x){return x.id===was.id}).sort(function(a,b){return Math.abs(a.k-was.k)-Math.abs(b.k-was.k)})[0];sel=same?same.k:null}
   try{render()}catch(e){send('log:render failed: '+(e&&e.message)+' line '+(e&&e.line||e&&e.lineNumber))}
@@ -391,18 +429,23 @@ window.onerror=function(m,f,l){send('log:error: '+m+' line '+l)};
 function report(){var b=$('gridbox'),r=b.getBoundingClientRect(),h=$('gridbar').getBoundingClientRect();
   send('log:screen '+data.screen+', mode '+data.mode+', tiles '+(data.tiles?data.tiles.length:'none')+', style '+style()+', grid '+$('gridwrap').style.display+' '+Math.round(r.width)+'x'+Math.round(r.height)+' at '+Math.round(r.left)+','+Math.round(r.top)+' in '+b.parentNode.parentNode.id+', bar '+$('gridbar').style.display+' '+Math.round(h.width)+'x'+Math.round(h.height)+', squares drawn '+b.children.length+', list '+$('list').style.display)}
 function look(){if(boxed())tip=!tip;else viewing=!viewing;render()}
-function close(){viewing=false;off();q='';$('search').value='';$('search').blur();data.msg='';send('close')}
+function close(){viewing=false;off();WAS={};q='';$('search').value='';$('search').blur();data.msg='';send('close')}
+// The nearest thing that way: first of those level with this one, then of the rest.
 function near(all,at,dx,dy){
-  var best=null,least=1e9,m=function(e){var r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]},c=m(at);
-  all.forEach(function(e){if(e===at)return;var p=m(e),along=(p[0]-c[0])*dx+(p[1]-c[1])*dy,across=Math.abs((p[0]-c[0])*dy)+Math.abs((p[1]-c[1])*dx);if(along>4&&along+across*2.5<least){least=along+across*2.5;best=e}});
+  var best=null,least=1e9,box=function(e){var r=e.getBoundingClientRect();return dx?[r.left,r.right,r.top,r.bottom]:[r.top,r.bottom,r.left,r.right]},c=box(at),fwd=(dx||dy)>0;
+  all.forEach(function(e){if(e===at)return;var p=box(e),gap=fwd?p[0]-c[1]:c[0]-p[1];if(gap<-4)return;
+    var level=Math.min(p[3],c[3])-Math.max(p[2],c[2]),d=Math.max(0,gap)+(level>2?Math.abs(p[2]-c[2])*.2:4000-level*3);
+    if(d<least){least=d;best=e}});
   return best}
+// Off the end of a row, on to the next thing in reading order, so that everything can be reached.
+function turnover(all,at,dx){var place=function(e){var r=e.getBoundingClientRect();return Math.round(r.top/4)*1e5+r.left},l=all.slice().sort(function(a,b){return place(a)-place(b)});return l[l.indexOf(at)+dx]||null}
 // Among boxes the arrows go to the nearest one that way.
 function go(dx,dy){
   if(body){var slots=[].slice.call(cells()),to=near(slots,slots[spot],dx,dy);if(to)onto(slots.indexOf(to));return}
-  var all=[].filter.call(document.querySelectorAll('#leftpn [data-k],#sheetpn [data-k]'),function(e){return e.dataset.side===side}),at=all.filter(function(e){return +e.dataset.k===sel})[0],best;
+  var all=[].filter.call(document.querySelectorAll('#leftpn [data-k],#sheetpn [data-k]'),function(e){return e.dataset.side===side&&!e.dataset.off}),at=all.filter(function(e){return /\bon\b/.test(e.className)})[0],best;
   if(!at){if(all[0]){sel=+all[0].dataset.k;render()}return}
-  best=near(all,at,dx,dy);
-  if(best){sure=0;sel=+best.dataset.k;data.msg='';render()}}
+  best=near(all,at,dx,dy)||(dx?turnover(all,at,dx):null);
+  if(best){sure=0;tkey=best.dataset.tile?+best.dataset.tile:null;sel=+best.dataset.k;data.msg='';render()}}
 function step(n){var l=shown();if(!l.length)return;sure=0;var at=l.indexOf(selected());sel=l[(at+n+l.length)%l.length].k;render()}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
   if(faving()){
@@ -412,9 +455,9 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
     if(d['default']){send('setdefault:0:0');return}
     // As in the game's own list: a click takes it in the right hand, or uses it.
     if(d.k!==undefined){sel=+d.k;sure=0;data.msg='';render();var i=selected();if(i)act(i.pair?'pairuse':i.hands?'right':'equip');return}}
-  if(d.body){onto(0)}else if(d.cat){off();cat=d.cat;render()}else if(d.sort){dir=sort===d.sort?-dir:1;sort=d.sort;render()}else if(b.id==='filter'){filter=(filter+1)%FILTERS.length;render()}
-  else if(d.turn){turn()}else if(d.sheet){send('slots:'+d.sheet)}else if(d.k!==undefined){body=false;side=d.side;sel=+d.k;data.msg='';render()}else if(/\bcell\b/.test(b.className)&&boxed()){onto([].indexOf.call(cells(),b))}
-  else if(d.hint){if(d.hint==='close')close();else if(d.hint==='swap')swap();else if(d.hint==='filter'){filter=(filter+1)%FILTERS.length;render()}else send('vanilla')}
+  if(d.cat){off();cat=d.cat;render()}else if(d.sort){dir=sort===d.sort?-dir:1;sort=d.sort;render()}else if(b.id==='filter'){filter=(filter+1)%FILTERS.length;render()}
+  else if(d.turn){turn()}else if(d.sheet){send('slots:'+d.sheet)}else if(d.k!==undefined){body=false;side=d.side;sel=+d.k;if(d.tile)tkey=+d.tile;data.msg='';render()}else if(/\bcell\b/.test(b.className)&&boxed()){onto([].indexOf.call(cells(),b))}
+  else if(d.hint){if(d.hint==='close')close();else if(d.hint==='swap')panel(1,true);else if(d.hint==='filter'){filter=(filter+1)%FILTERS.length;render()}else send('vanilla')}
   else if(d.act)act(d.act);else if(d.open){look()}else if(d.shut){viewing=false;render()}});
 document.addEventListener('contextmenu',function(e){e.preventDefault();var b=e.target.closest('button');
   if(!faving()||!b||b.dataset.k===undefined)return;sel=+b.dataset.k;sure=0;data.msg='';render();var i=selected();if(i)act(i.pair?'pairuse':i.hands?'left':'equip')});
@@ -428,7 +471,7 @@ document.addEventListener('keydown',function(e){var k=e.key,typing=document.acti
   if(!faving()&&/^[zc]$/i.test(k)){cycleCat(k.toUpperCase()==='Z'?-1:1);return}
   if(k==='ArrowDown'){e.preventDefault();step(1)}else if(k==='ArrowUp'){e.preventDefault();step(-1)}
   else if(k==='ArrowRight'||k==='ArrowLeft'){e.preventDefault();cycleCat(k==='ArrowRight'?1:-1)}
-  else{var key=k.toUpperCase();if(key==='Q'&&looting()){swap();return}if(key==='T'&&carrying()){turn();return}if(key==='G'){send('vanilla');return}if(key==='V'){look();return}
+  else{var key=k.toUpperCase();if(boxed()&&key===(looting()?'Q':'X')){panel(1,true);return}if(key==='T'&&carrying()){turn();return}if(key==='G'){send('vanilla');return}if(key==='V'){look();return}
     var a=actions(selected()).filter(function(a){return a[2]===key})[0];if(a&&!e.repeat)act(a[0])}});
 function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);$('stage').style.transform='scale('+k+')'}
 addEventListener('resize',fit);fit();render();
