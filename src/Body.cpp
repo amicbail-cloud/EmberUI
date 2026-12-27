@@ -170,7 +170,7 @@ namespace
 			said += std::format(" {}={:08X}", rules::SlotName(i), want[i].id);
 			now[i] = want[i];
 		}
-		if (!said.empty()) logger::info("On the body:{}", said);
+		if (!said.empty()) logger::info("On the body:{} ({} steps)", said, calls.size());
 	}
 
 	class Events :
@@ -275,8 +275,10 @@ namespace body
 				}
 				calls.pop_front();
 				waiting = false;
+				if (calls.empty()) logger::info("On the body: done");
 				continue;
 			}
+			logger::debug("IED step {} for {}", static_cast<int>(calls.front().step), rules::SlotName(calls.front().slot));
 			if (!Send(player, calls.front())) {
 				logger::warn("Immersive Equipment Displays' script could not be called");
 				calls.clear();

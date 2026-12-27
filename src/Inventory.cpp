@@ -927,6 +927,7 @@ namespace
 		if (!open.exchange(false) || !prisma) {
 			return;
 		}
+		logger::info("Screen closing");
 		character::End();
 		Pointer(true);
 		prisma->Unfocus(view);
@@ -1241,9 +1242,12 @@ namespace
 				Send("You can't drop a quest item.");
 				return;
 			}
+			const auto* state = a_player->AsActorState();
+			logger::info("Dropping {:08X} from {}, worn {}, weapons out {}", object->GetFormID(), a_from, worn, state && state->IsWeaponDrawn());
 			if (worn) out(object, a_row.extra, wasLeft);
 			else carry::Forget(object->GetFormID(), a_from);
 			a_player->RemoveItem(object, 1, RE::ITEM_REMOVE_REASON::kDropping, extra, nullptr);
+			logger::info("Dropped");
 			character::Changed(InHand(object));
 			Send("Dropped: " + game::Clean(object->GetName()) + ".");
 			return;
