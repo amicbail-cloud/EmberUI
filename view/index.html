@@ -268,6 +268,7 @@ svg.i:not(#hit){width:20px!important;height:20px!important}
 #talk .more{height:22px;margin-right:26px;font-size:15px;color:var(--acc)}
 #talk .keys{margin:6px 28px 0 0;font-size:20px;letter-spacing:.1em;font-weight:600}
 #talk .keys b{color:var(--acc);margin:0 8px 0 24px}
+#talk .keys .purse{color:#f4d27a}#talk .keys .purse b{color:inherit;margin:0 14px 0 4px;font-size:24px}#talk .keys .purse.short{color:var(--bad,#e0705c)}
 #talk.left .box{right:auto;left:28px;text-align:left}
 #talk.left.quiet .box{transform:translateX(-660px)}
 #talk.left .who{margin:0 0 12px 28px}
@@ -1504,6 +1505,13 @@ function row(c,on,left){
  var m=c.t.match(/^(.*?)\s*\((Persuade|Intimidate|Bribe[^)]*)\)\s*$/),t=m?m[1]:c.t,tag=m?'<i>'+m[2]+'</i>':'';
  return '<div class="o'+(on?' on':'')+(c.said?' said':'')+'">'+(left?t+tag:tag+t)+'</div>'
 }
+/* What a choice says it costs: "(50 gold)" or "(Bribe: 100 gold)". */
+function cost(t){var m=t.match(/(\d[\d,. ]*)\s*(?:gold|septims?)\b/i);return m?+m[1].replace(/\D/g,''):/\((?:Bribe)[^)]*\)/i.test(t)?0:null}
+function purse(d,sel){
+ if(d.gold===undefined||!d.choices.some(function(c){return cost(c.t)!==null}))return '';
+ var short=d.choices[sel]&&cost(d.choices[sel].t)>d.gold;
+ return '<span class="purse'+(short?' short':'')+'">Your gold <b>'+String(d.gold).replace(/\B(?=(\d{3})+$)/g,',')+'</b></span>'
+}
 function show(d){
  stage.classList.toggle('talking',!!d);
  if(!d){talk.className='quiet';box.innerHTML=sub.innerHTML='';return}
@@ -1513,7 +1521,7 @@ function show(d){
  /* while the other person talks the last list stays put as it slides away */
  if(n)box.innerHTML=(d.who?'<div class="who">'+d.who+'</div>':'')+'<div class="more">'+(first?'\u25B2':'')+'</div>'
   +d.choices.slice(first,first+SHOWN).map(function(c,i){return row(c,first+i===sel,d.left)}).join('')
-  +'<div class="more">'+(first+SHOWN<n?'\u25BC':'')+'</div><div class="keys"><b>'+(d.pad?'A':'E')+'</b>Choose<b>'+(d.pad?'B':'TAB')+'</b>Leave</div>';
+  +'<div class="more">'+(first+SHOWN<n?'\u25BC':'')+'</div><div class="keys">'+purse(d,sel)+'<b>'+(d.pad?'A':'E')+'</b>Choose<b>'+(d.pad?'B':'TAB')+'</b>Leave</div>';
  if(n&&was)void box.offsetWidth;
  talk.classList.toggle('quiet',!n);
  var line=d.line.trim();

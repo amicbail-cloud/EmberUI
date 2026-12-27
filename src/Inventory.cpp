@@ -630,10 +630,10 @@ namespace
 		return RE::TESForm::LookupByID<RE::TESBoundObject>(0xF);
 	}
 
-	void Buy(RE::PlayerCharacter* a_player, const Row& a_row, std::int32_t a_count)
+	void Buy(RE::PlayerCharacter* a_player, const Row& a_row, std::int32_t a_count, bool a_placed = false)
 	{
 		const auto chest = trade.chest.get();
-		const auto count = carry::Room(a_player, a_row.object, a_count);
+		const auto count = a_placed ? a_count : carry::Room(a_player, a_row.object, a_count);
 		const auto each = Price(a_row, true);
 		if (!chest || !a_row.from || count <= 0) {
 			Send("You have no room for that.");
@@ -1056,11 +1056,11 @@ namespace
 		Send();
 	}
 
-	void Move(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, const Row& a_row, std::int32_t a_count, bool a_take)
+	void Move(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, const Row& a_row, std::int32_t a_count, bool a_take, bool a_placed = false)
 	{
 		auto* object = a_row.object;
 		if (a_take) {
-			const auto room = Room(a_player, a_holder, object, a_count);
+			const auto room = a_placed ? a_count : Room(a_player, a_holder, object, a_count);
 			if (Picking()) {
 				if (room > 0) Pick(a_player, a_holder, a_row, room, true);
 				else Send("You have no room for that.");
@@ -1103,7 +1103,7 @@ namespace
 	{
 		bool all = true;
 		for (const auto& row : rows) {
-			const auto room = Room(a_player, a_holder, row.object, row.count);
+			const auto room = carry::Big(row.object) ? 0 : Room(a_player, a_holder, row.object, row.count);
 			all = all && room == row.count;
 			if (room > 0) a_holder->RemoveItem(row.object, room, RE::ITEM_REMOVE_REASON::kRemove, row.extra, a_player);
 		}
@@ -1171,6 +1171,107 @@ namespace
 		openBook(text, a_row.extra, nullptr, a_book, RE::NiPoint3{}, RE::NiMatrix3{}, 1.0f, true);
 	}
 
+	bool SlotsShown() { return Settings::Get().hardcore || (HasIED() && (sheet < 0 ? Settings::Get().inventorySlots : sheet) == 1); }
+
+	// Shows where a thing can go and what each place would cost, for the player to choose.
+	void Offer(std::size_t a_index, const Row& a_row, const std::string& a_from, const std::vector<carry::Plan>& a_plans)
+	{
+		const auto name = [](RE::FormID a_id) {
+			const auto* form = RE::TESForm::LookupByID(a_id);
+			return form ? game::Clean(form->GetName()) : std::string{};
+		};
+		const auto joined = [&](const std::vector<RE::FormID>& a_ids) {
+			std::string out;
+			for (const auto id : a_ids) out += (out.empty() ? "" : ", ") + name(id);
+			return json::Str(out);
+		};
+		std::string list;
+		for (const auto& plan : a_plans) {
+			std::vector<RE::FormID> drops;
+			for (const auto& drop : plan.drops) drops.push_back(drop.id);
+			list += std::format(R"({}{{"to":"{}","t":{},"drops":{},"off":{},"pack":{},"moves":{},"movesto":{},"other":{},"self":{},"loose":{}}})", list.empty() ? "" : ",", plan.to,
+				json::Str(plan.text), joined(drops), joined(plan.off), joined(plan.pack), json::Str(name(plan.moves)), json::Str(plan.movesTo), json::Str(name(plan.other)),
+				json::Bool(plan.self), json::Bool(plan.loose));
+		}
+		const auto body = std::format(R"({{"k":{},"id":"{:08X}","from":"{}","n":{},"t":[{}]}})", a_index, a_row.object->GetFormID(), a_from, json::Str(Named(a_row, 1)), list);
+		prisma->InteropCall(view, "inventoryMoves", body.c_str());
+	}
+
+	// Does what was offered.
+	void Put(RE::PlayerCharacter* a_player, RE::ActorEquipManager* a_equip, const Row& a_row, const std::string& a_from, const std::string& a_to)
+	{
+		auto*      object = a_row.object;
+		const auto slot = [](bool a_left) { return RE::TESForm::LookupByID<RE::BGSEquipSlot>(a_left ? 0x13F43 : 0x13F42); };
+		const bool worn = a_row.extra && (a_row.extra->HasType(RE::ExtraDataType::kWorn) || a_row.extra->HasType(RE::ExtraDataType::kWornLeft));
+		const bool wasLeft = worn && a_row.extra->HasType(RE::ExtraDataType::kWornLeft) && (a_from == "L" || !a_row.extra->HasType(RE::ExtraDataType::kWorn));
+		const bool theirs = a_from == "them" || a_from == "shop";
+		// A copy with a history of its own keeps its list when it leaves the hand. A plain one does not.
+		auto*      extra = !worn || Distinct(a_row.extra) ? a_row.extra : nullptr;
+		const auto out = [&](RE::TESBoundObject* a_object, RE::ExtraDataList* a_extra, bool a_left) {
+			a_equip->UnequipObject(a_player, a_object, a_extra, 1, OneHanded(a_object) ? slot(a_left) : nullptr, false, false, true, true);
+		};
+		if (a_to == "drop") {
+			auto       inventory = a_player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == object; });
+			const auto found = inventory.find(object);
+			if (theirs || found == inventory.end() || found->second.second->IsQuestObject()) {
+				Send("You can't drop a quest item.");
+				return;
+			}
+			if (worn) out(object, a_row.extra, wasLeft);
+			else carry::Forget(object->GetFormID(), a_from);
+			a_player->RemoveItem(object, 1, RE::ITEM_REMOVE_REASON::kDropping, extra, nullptr);
+			character::Changed();
+			Send("Dropped: " + game::Clean(object->GetName()) + ".");
+			return;
+		}
+		const auto plans = carry::Plans(a_player, object, theirs ? "them" : a_from, SlotsShown());
+		const auto plan = std::ranges::find_if(plans, [&](const carry::Plan& a_plan) { return a_plan.to == a_to; });
+		if (plan == plans.end()) {
+			Send("That has changed. Try again.");
+			return;
+		}
+		if (a_from == "shop" && Price(a_row, true) > a_player->GetGoldAmount()) {
+			Send("You can't afford that.");
+			return;
+		}
+		logger::info("Moving {:08X} from {} to {}, dropping {}", object->GetFormID(), a_from, a_to, plan->drops.size());
+		carry::Begin(a_player, *plan);
+		const auto count = object->Is(RE::FormType::Ammo) ? a_row.count : 1;
+		if (a_from == "shop") {
+			Buy(a_player, a_row, count, true);
+		} else if (a_from == "them") {
+			const auto holder = target.get();
+			if (!holder) return;
+			Move(a_player, holder.get(), a_row, count, true, true);
+		}
+		if (theirs) extra = nullptr;
+		// The two hands change over.
+		auto*              other = plan->other ? RE::TESForm::LookupByID<RE::TESBoundObject>(plan->other) : nullptr;
+		RE::ExtraDataList* otherExtra = nullptr;
+		if (other) {
+			auto       inventory = a_player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == other; });
+			const auto found = inventory.find(other);
+			const auto type = a_from == "R" ? RE::ExtraDataType::kWornLeft : RE::ExtraDataType::kWorn;
+			if (found != inventory.end() && found->second.second && found->second.second->extraLists) {
+				for (auto* list : *found->second.second->extraLists) {
+					if (list && list->HasType(type)) otherExtra = list;
+				}
+			}
+			const bool keeps = otherExtra && Distinct(otherExtra);
+			out(other, otherExtra, a_from == "R");
+			if (!keeps) otherExtra = nullptr;
+		}
+		if (worn && !theirs) out(object, a_row.extra, wasLeft);
+		if (plan->hand) {
+			a_equip->EquipObject(a_player, object, extra, 1, OneHanded(object) ? slot(plan->hand == 2) : nullptr, false, false, true, true);
+		} else if (plan->to == "wear") {
+			a_equip->EquipObject(a_player, object, extra, 1, nullptr, false, false, true, true);
+		}
+		if (other) a_equip->EquipObject(a_player, other, otherExtra, 1, slot(a_from == "L"), false, false, true, true);
+		character::Changed();
+		if (!theirs || plan->hand || plan->to == "wear") Send();
+	}
+
 	void Act(const std::string& a_command)
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
@@ -1221,14 +1322,14 @@ namespace
 				Close();
 				return;
 			}
-			const bool take = verb.starts_with("take");
+			const bool take = verb.starts_with("take") || verb == "moveto";
 			Gather(player, take ? holder.get() : static_cast<RE::TESObjectREFR*>(player), take);
 		} else if (screen == Screen::kTrade) {
 			if (!holder) {
 				Close();
 				return;
 			}
-			if (verb == "buy") {
+			if (verb == "buy" || verb == "moveto") {
 				GatherWares(player);
 			} else {
 				Gather(player, player);
@@ -1240,7 +1341,7 @@ namespace
 		if (verb == "takeall" && screen == Screen::kContainer) {
 			// One press never commits a pile of thefts.
 			if (containerMode != RE::ContainerMenu::ContainerMode::kSteal && !Picking()) {
-				Send(TakeAll(player, holder.get()) ? "Taken." : "Taken what you had room for.");
+				Send(TakeAll(player, holder.get()) ? "Taken." : Settings::Get().hardcore ? "Taken. Weapons and armour are left for you to choose where they go." : "Taken what you had room for.");
 			}
 			return;
 		}
@@ -1249,6 +1350,19 @@ namespace
 			return;
 		}
 		const Row row = rows[index];
+		// Where from, and where to: "moveto:k:id:from:to".
+		const auto  third = a_command.find(':', second + 1);
+		const auto  fourth = third == std::string::npos ? third : a_command.find(':', third + 1);
+		const auto  from = third == std::string::npos ? std::string{} : a_command.substr(third + 1, fourth == std::string::npos ? fourth : fourth - third - 1);
+		const auto  to = fourth == std::string::npos ? std::string{} : a_command.substr(fourth + 1);
+		if (verb == "moveto" && row.object) {
+			Put(player, equip, row, from, to);
+			return;
+		}
+		if (row.object && ((screen == Screen::kContainer && verb.starts_with("take") && !Picking()) || (screen == Screen::kTrade && verb == "buy")) && carry::Big(row.object)) {
+			Offer(index, row, screen == Screen::kTrade ? "shop" : "them", carry::Plans(player, row.object, "them", true));
+			return;
+		}
 		if (screen == Screen::kMagic || (screen == Screen::kFavourites && !row.object)) {
 			Cast(player, equip, verb, row.form);
 			Send();
@@ -1261,7 +1375,6 @@ namespace
 			return;
 		}
 		if (screen == Screen::kTrade) {
-			const auto third = a_command.find(':', second + 1);
 			const auto asked = third == std::string::npos ? 1 : std::atoi(a_command.c_str() + third + 1);
 			const auto count = std::clamp<std::int32_t>(asked, 1, row.count);
 			if (verb == "buy") {
@@ -1285,7 +1398,23 @@ namespace
 			// Applied at once, not queued: the game is paused.
 			equip->EquipObject(player, object, row.extra, 1, hand, false, false, true, true);
 			character::Changed();
-		} else if (verb == "unequip" && (right || left)) {
+		} else if (verb == "move") {
+			const auto plans = carry::Plans(player, object, from, SlotsShown());
+			if (plans.empty()) {
+				Send("There is nowhere else for it.");
+				return;
+			}
+			Offer(index, row, from, plans);
+			return;
+		} else if (verb == "unequip" && !from.empty() && carry::WouldDrop(player, object, right || left)) {
+			// There is no pack to put it in, so say so first.
+			carry::Plan plan{ "drop", "Nowhere to put it" };
+			plan.drops.push_back({ object->GetFormID(), 1, right || left });
+			Offer(index, row, from, { plan });
+			return;
+		} else if (verb == "unequip" && !right && !left) {
+			carry::Forget(object->GetFormID(), from);
+		} else if (verb == "unequip") {
 			if (Settings::Get().hardcore && !carry::CanStow(player, object)) {
 				Send("You've already stowed a weapon there. Keep hold of it, or drop it.");
 				return;

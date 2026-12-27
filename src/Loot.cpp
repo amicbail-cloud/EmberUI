@@ -345,7 +345,8 @@ namespace
 		case Action::kTake:
 			if (selected < items.size()) {
 				auto item = items[selected];
-				if (const auto fit = Fit(player, item); fit > 0) {
+				// In Hardcore a weapon or armour is always asked about.
+				if (const auto fit = Fit(player, item); fit > 0 && !carry::Big(item.object)) {
 					item.count = fit;
 					Take(player, ref.get(), item);
 				} else {
@@ -360,12 +361,12 @@ namespace
 			if (!ref->IsCrimeToActivate()) {
 				bool all = true;
 				for (auto item : std::vector<Item>(items)) {
-					const auto fit = Fit(player, item);
+					const auto fit = carry::Big(item.object) ? 0 : Fit(player, item);
 					all = all && fit == item.count;
 					item.count = fit;
 					if (fit > 0) Take(player, ref.get(), item);
 				}
-				if (!all) RE::SendHUDMessage::ShowHUDMessage("You left what you have nowhere to put.");
+				if (!all) RE::SendHUDMessage::ShowHUDMessage("Weapons and armour are left for you to choose where they go.");
 			}
 			break;
 		case Action::kSearch:

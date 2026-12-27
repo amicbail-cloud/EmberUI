@@ -834,7 +834,7 @@
           "id": "iSlotsOnBody:Main",
           "type": "enum",
           "text": "Show slots on your body",
-          "help": "Needs Immersive Equipment Displays. What hangs in each slot is seen on your body, with nothing to set up. Without Hardcore the slots are filled with favourites first, then the best of what you carry. Off leaves it all to IED.",
+          "help": "Needs Immersive Equipment Displays. What you put in each slot is seen on your body. Fill a slot from the inventory with Place, or move things about under Worn and readied. Off leaves it all to IED.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [

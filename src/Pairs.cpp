@@ -1,5 +1,6 @@
 #include "Pairs.h"
 
+#include "Carry.h"
 #include "Game.h"
 
 namespace
@@ -106,6 +107,7 @@ namespace
 		if (!a_save->OpenRecord(kRecord, 1) || !a_save->WriteRecordData(data.data(), static_cast<std::uint32_t>(data.size()))) {
 			logger::error("The favourite pairs could not be saved");
 		}
+		carry::Save(a_save);
 	}
 
 	void Load(SKSE::SerializationInterface* a_save)
@@ -113,6 +115,10 @@ namespace
 		list.Clear();
 		std::uint32_t type = 0, version = 0, length = 0;
 		while (a_save->GetNextRecordInfo(type, version, length)) {
+			if (type == 'HUNG' && version == 1) {
+				carry::Load(a_save, length);
+				continue;
+			}
 			if (type != kRecord || version != 1 || length > 65536) continue;
 			std::vector<std::uint8_t> data(length);
 			if (a_save->ReadRecordData(data.data(), length) != length) continue;
@@ -123,7 +129,10 @@ namespace
 		}
 	}
 
-	void Revert(SKSE::SerializationInterface*) { list.Clear(); }
+	void Revert(SKSE::SerializationInterface*) {
+		list.Clear();
+		carry::Revert();
+	}
 }
 
 namespace pairs

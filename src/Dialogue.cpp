@@ -71,9 +71,10 @@ namespace
 
 		const auto& settings = Settings::Get();
 		auto* input = RE::BSInputDeviceManager::GetSingleton();
-		return std::format(R"("dialogue":{{"who":{},"line":{},"sel":{},"left":{},"pad":{},"choices":[{}]}})",
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		return std::format(R"("dialogue":{{"who":{},"line":{},"sel":{},"left":{},"pad":{},"gold":{},"choices":[{}]}})",
 			json::Str(settings.dialogueName ? Text(speaker) : ""), json::Str(Text(subtitle)), static_cast<int>(selected),
-			json::Bool(settings.dialogueSide == 1), json::Bool(input && input->IsGamepadEnabled()), list);
+			json::Bool(settings.dialogueSide == 1), json::Bool(input && input->IsGamepadEnabled()), player ? player->GetGoldAmount() : 0, list);
 	}
 
 	struct AdvanceMovie
