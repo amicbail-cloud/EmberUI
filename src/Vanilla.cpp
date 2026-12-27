@@ -80,7 +80,7 @@ namespace
 				others += std::string(others.empty() ? "" : ", ") + a_name;
 			}
 		});
-		const auto* ui = RE::UI::GetSingleton();
+		auto* ui = RE::UI::GetSingleton();
 		logger::info("The game's HUD: SkyHUD's parts {}, TrueHUD {}, parts left alone: {}",
 			hud.HasMember("RolloverName_mc") ? "found" : "not found", ui && ui->GetMenu("TrueHUD") ? "found" : "not found", others.empty() ? "none" : others);
 	}
