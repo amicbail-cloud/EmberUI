@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.50
+## Status: 0.1.51
+
+0.1.51: nothing sits outside the pouch in Packed. Keys, quest things and whatever else takes no room, and armour or weapons with no
+place yet, are in the same grid, in rows under the pouch's own sixty squares and not counted in them. Not yet tried in game.
 
 0.1.50: a helmet can hang on the belt, in a place of its own beside the hips, and is seen there with Immersive Equipment Displays.
 In Hardcore a helmet you change goes there if it is empty, and is dropped if not. Not yet tried in game.

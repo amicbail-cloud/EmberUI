@@ -19,6 +19,7 @@ namespace
 		int                 count{};
 		int                 worn{};  // copies worn or in a hand
 		bool                right{}, left{};
+		int                 split{ 1 };  // parts the game keeps separate, which each show on their own
 		int                 parts{ 1 };  // places a stack takes: the pack gives each part the game keeps separate its own
 	};
 
@@ -122,7 +123,8 @@ namespace
 		return a_object->GetWeight() >= 5.0f ? Kind::kHeavy : Kind::kSmall;
 	}
 
-	std::vector<Have> Read(RE::PlayerCharacter* a_player)
+	// a_all: with the things that take no room too.
+	std::vector<Have> Read(RE::PlayerCharacter* a_player, bool a_all = false)
 	{
 		std::vector<Have> out;
 		for (auto& [object, data] : a_player->GetInventory()) {
@@ -149,8 +151,9 @@ namespace
 				}
 			}
 			have.worn = std::min(have.worn, count);
-			if (all) have.parts = std::max(1, apart + (count > copies ? 1 : 0));
-			if (have.kind != rules::Kind::kNoRoom) out.push_back(have);
+			have.split = std::max(1, apart + (count > copies ? 1 : 0));
+			if (all) have.parts = have.split;
+			if (a_all || have.kind != rules::Kind::kNoRoom) out.push_back(have);
 		}
 		// The same order every time, whatever the game's own.
 		std::sort(out.begin(), out.end(), [](const Have& a, const Have& b) { return a.object->GetFormID() < b.object->GetFormID(); });
@@ -598,15 +601,55 @@ namespace carry
 				found->second.turned ? "true" : "false", rules::Stacks(have->kind) ? "true" : "false", rules::Stacks(have->kind) ? have->count - have->worn : 1);
 		}
 		std::string slots, loose, put;
+		int         rows = Height();
 		if (mode == kHardcore) {
 			const auto  loadout = Assign(haves);
 			Remember(loadout);
+			// What takes no room, such as keys and quest things, and anything not yet found a place, sits under the
+			// pouch's own squares, so that all of it is in the one grid.
+			std::vector<rules::Tile>          under;
+			std::map<std::uint64_t, RE::FormID> theirs;
+			const auto add = [&](std::uint64_t a_key, rules::Kind a_kind, RE::FormID a_id) {
+				under.push_back({ a_key, a_kind == rules::Kind::kNoRoom ? rules::Kind::kSmall : a_kind });
+				theirs[a_key] = a_id;
+			};
+			const auto everything = Read(a_player, true);
+			for (const auto& have : everything) {
+				const auto id = have.object->GetFormID();
+				const int  spare = have.count - have.worn;
+				if (spare <= 0 || have.object->IsGold()) continue;
+				if (have.kind == rules::Kind::kNoRoom) {
+					for (int i = 0; i < have.split; ++i) add(Key(have, 160 + i), have.kind, id);
+				} else if (InGrid(have)) {
+					for (int i = 0; i < Tiles(have); ++i) {
+						if (std::ranges::find(over, Key(have, i)) != over.end()) add(Key(have, i), have.kind, id);
+					}
+					for (int i = rules::Stacks(have.kind) ? 1 : have.split; i < have.split; ++i) add(Key(have, 160 + i), rules::Kind::kSmall, id);
+				} else {
+					for (int i = Hanging(loadout, have); i < Tiles(have); ++i) add(Key(have, i), have.kind, id);
+				}
+			}
+			rules::Spots places;
+			int          deep = 6;
+			while (!under.empty() && !rules::Pack(under, kPouchWidth, deep, places).empty() && deep < 200) {
+				places.clear();
+				deep += 6;
+			}
+			for (const auto& tile : under) {
+				const auto found = places.find(tile.key);
+				if (found == places.end()) continue;
+				const auto size = rules::Turned(rules::SizeOf(tile.kind), found->second.turned);
+				rows = std::max(rows, kPouchHeight + found->second.y + size.h);
+				list += std::format(R"({}{{"key":{},"id":"{:08X}","x":{},"y":{},"w":{},"h":{},"turned":{},"stack":{},"n":1,"free":true}})", list.empty() ? "" : ",", tile.key,
+					theirs[tile.key], found->second.x, kPouchHeight + found->second.y, size.w, size.h, found->second.turned ? "true" : "false",
+					rules::IsGear(tile.kind) && tile.kind != rules::Kind::kAmmo && tile.kind != rules::Kind::kTorch || rules::IsArmour(tile.kind) ? "false" : "true");
+			}
 			for (int i = 0; i < rules::kSlots; ++i) {
 				const auto id = static_cast<RE::FormID>(loadout.stowed.slot[i] >> 8);
 				if (id) slots += std::format(R"({}"{}":"{:08X}")", slots.empty() ? "" : ",", rules::SlotName(i), id);
 			}
 		}
-		return std::format(R"("mode":{},"gw":{},"gh":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],"put":[{}],)", mode, Width(), Height(),
+		return std::format(R"("mode":{},"gw":{},"gh":{},"cap":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],"put":[{}],)", mode, Width(), rows, Height(),
 			over.size(), list, slots, loose, put);
 	}
 

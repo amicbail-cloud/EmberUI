@@ -252,15 +252,16 @@ function render(){
   $('head').innerHTML=COLS.map(function(c,n){var t=c[0]!=='vw'?c[1]:trading()?'Price':data.pick?'Chance':c[1];return '<button class="'+(n?(c[0]==='type'?'col ty':'col'):'nm')+'" data-sort="'+c[0]+'" style="'+(n?'':'text-align:left')+'">'+t.toUpperCase()+(sort===c[0]?(dir>0?' \u25B2':' \u25BC'):'')+'</button>'}).join('');
   var none='<div style="color:var(--muted);padding:14px">Nothing here.</div>';
   var st=style(),also=st===2?untiled():[];
+  if(also.length&&also.length!==missed){missed=also.length;send('log:without a square: '+also.map(function(x){return x.n}).join(', ').slice(0,300))}
   // The sort buttons stay above boxes too. In Packed you do the arranging yourself.
   $('head').style.display=st===2&&!looting()?'none':'flex';$('head').style.paddingLeft=st?'10px':'56px';
-  $('list').innerHTML=st===2&&!looting()?(also.length?'<div class="sec">Outside the pouch</div>'+boxes(also,'theirs',50,13,1):''):
+  $('list').innerHTML=st===2&&!looting()?(also.length?'<div style="height:8px"></div>'+boxes(also,'theirs',50,13,1):''):
     st?boxes(shown(data.items),'theirs',72,9,looting()?9:10):shown(data.items).map(function(x){return row(x,'theirs',true)}).join('')||none;
   // Your side of a container: the heading stays put and only the rows under it scroll.
   var still=looting()&&st<2,kept=$('minelist')?$('minelist').scrollTop:0;
   $('sheetpn').style.display=data.screen==='magic'?'none':still?'flex':'block';$('sheetpn').style.flexDirection='column';$('sheetpn').style.overflowY=still?'hidden':'auto';
   $('mine').style.cssText=!looting()?'display:none':still?'display:flex;flex-direction:column;flex:1;min-height:0;margin-top:8px':'display:block;margin-top:8px';
-  $('mine').innerHTML=!looting()?'':st===2?(also.length?'<div class="sec">Outside the pouch</div>'+boxes(also,'mine',46,12,1):''):st===1?'<div id="minelist" style="flex:1;overflow-y:auto">'+boxes(shown(own()),'mine',70,8,11)+'</div>':
+  $('mine').innerHTML=!looting()?'':st===2?(also.length?'<div style="height:8px"></div>'+boxes(also,'mine',46,12,1):''):st===1?'<div id="minelist" style="flex:1;overflow-y:auto">'+boxes(shown(own()),'mine',70,8,11)+'</div>':
     '<div style="display:flex;flex:none;height:30px;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"><span class="nm">NAME</span><span class="col">WEIGHT</span><span class="col">'+(trading()?'PRICE':'VALUE')+'</span>'+(data.pick?'<span class="col">CHANCE</span>':'')+'</div><div id="minelist" style="flex:1;overflow-y:auto">'+(shown(own()).map(function(x){return row(x,'mine',false)}).join('')||none)+'</div>';
   if($('minelist'))$('minelist').scrollTop=kept;
   $('msg').textContent=data.msg||'';
@@ -335,17 +336,18 @@ function grid(){
   $('gridbar').style.display=on?'flex':'none';wrap.style.display=show?'block':'none';
   if(!show)box.innerHTML='';  // tiles left behind would still catch the D-pad
   if(!on)return;
-  var used=data.tiles.reduce(function(a,t){return a+t.w*t.h},0);
-  $('gridbar').innerHTML='<span class="sec" style="margin:0">'+(data.mode===2?'Pouch':'Pack')+'</span>'+(show?'<button class="bt" data-turn="1">Turn</button>':'')+'<span style="margin-left:auto;color:var(--muted)">'+(data.mode===2?used+' / '+data.gw*data.gh+' squares'+(data.over?' \u00B7 '+data.over+' will not fit':''):'')+'</span>';
+  var used=data.tiles.reduce(function(a,t){return a+(t.free?0:t.w*t.h)},0);
+  $('gridbar').innerHTML='<span class="sec" style="margin:0">'+(data.mode===2?'Pouch':'Pack')+'</span>'+(show?'<button class="bt" data-turn="1">Turn</button>':'')+'<span style="margin-left:auto;color:var(--muted)">'+(data.mode===2?used+' / '+data.gw*(data.cap||data.gh)+' squares'+(data.over?' \u00B7 '+data.over+' will not fit':''):'')+'</span>';
   if(!show)return;
   var px=46,cells='';
-  for(var y=0;y<data.gh;y++)for(var x=0;x<data.gw;x++)cells+='<div style="position:absolute;left:'+x*px+'px;top:'+y*px+'px;width:'+px+'px;height:'+px+'px;border:1px solid rgba(232,230,223,.1)"></div>';
+  for(var y=0;y<data.gh;y++)for(var x=0;x<data.gw;x++)cells+='<div style="position:absolute;left:'+x*px+'px;top:'+y*px+'px;width:'+px+'px;height:'+px+'px;border:1px solid rgba(232,230,223,'+(data.cap&&y>=data.cap?.04:.1)+')"></div>';
   box.style.width=data.gw*px+'px';box.style.height=data.gh*px+'px';
   // A pack that has grown past its thirteen rows scrolls. Looting, the whole side does.
   var tall=!looting()&&data.gh>13;wrap.style.height=tall?13*px+'px':'';wrap.style.width=data.gw*px+(tall?16:0)+'px';wrap.style.margin=looting()?'0 auto':'';
   var match=shown(own()),whose=tiled(),here=onTile(whose);
   box.innerHTML=cells+data.tiles.map(function(t){var i=whose[t.key];if(!i)return '';var fits=match.indexOf(i)>=0,n=t.stack?rest(i):1;
     return '<button draggable="true" class="tile'+(t.key===here?' on':'')+(i.ench?' ench':'')+(wont(i,'mine')?' wont':'')+'" data-tile="'+t.key+'" data-k="'+i.k+'" data-side="'+(looting()?'mine':'theirs')+'" title="'+i.n+'" style="left:'+(t.x*px+2)+'px;top:'+(t.y*px+2)+'px;width:'+(t.w*px-4)+'px;height:'+(t.h*px-4)+'px;color:'+COLOUR[i.cat]+';opacity:'+(fits?1:.18)+'"'+(fits?'':' data-off="1"')+'>'+filling(i,t.w*px-4,t.h*px-4)+(n>1?'<b>'+n+'</b>':'')+(i.stolen?thief(18):'')+tagged(i,'mine')+'</button>'}).join('')}
+var missed=0;
 // Which thing each tile shows. Two of a kind can be different things, one of them stolen or a favourite.
 var tkey=null;
 function tiled(){var out={},left={},mine=own().filter(function(x){return rest(x)>0});
