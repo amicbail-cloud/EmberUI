@@ -14,13 +14,16 @@ namespace
 		std::int32_t count{ 1 };
 	};
 
-	constexpr Thing kArmourThings[]{ { "Leather Armor", 0x3619E }, { "Leather Helmet", 0x13922 }, { "Leather Bracers", 0x13921 }, { "Leather Boots", 0x13920 },
-		{ "Steel Armor", 0x13952 }, { "Steel Helmet", 0x13954 }, { "Steel Nordic Gauntlets", 0x13953 }, { "Steel Cuffed Boots", 0x13951 } };
+	constexpr Thing kLeatherThings[]{ { "Leather Armor", 0x3619E }, { "Leather Helmet", 0x13922 }, { "Leather Bracers", 0x13921 }, { "Leather Boots", 0x13920 } };
 
-	// One for each place on the body, then more of each kind to be asked about once the places are full.
-	constexpr Thing kWeaponThings[]{ { "Iron Sword", 0x12EB7 }, { "Steel War Axe", 0x13983 }, { "Iron Dagger", 0x1397E }, { "Steel Dagger", 0x13986 },
-		{ "Steel Greatsword", 0x13987 }, { "Staff of Flames", 0x29B73 }, { "Hunting Bow", 0x13985 }, { "Steel Shield", 0x13955 }, { "Iron Arrow", 0x1397D, 30 },
-		{ "Steel Sword", 0x13989 }, { "Iron Sword", 0x12EB7 }, { "Steel Mace", 0x13988 }, { "Steel Battleaxe", 0x13984 }, { "Crossbow", 0 }, { "Iron Shield", 0x12EB6 },
+	constexpr Thing kSteelThings[]{ { "Steel Armor", 0x13952 }, { "Steel Helmet", 0x13954 }, { "Steel Nordic Gauntlets", 0x13953 }, { "Steel Cuffed Boots", 0x13951 } };
+
+	// One for each place on the body.
+	constexpr Thing kSlotThings[]{ { "Iron Sword", 0x12EB7 }, { "Steel War Axe", 0x13983 }, { "Iron Dagger", 0x1397E }, { "Steel Dagger", 0x13986 },
+		{ "Steel Greatsword", 0x13987 }, { "Staff of Flames", 0x29B73 }, { "Hunting Bow", 0x13985 }, { "Steel Shield", 0x13955 }, { "Iron Arrow", 0x1397D, 30 } };
+
+	// More of each kind, to be asked about once the places are full.
+	constexpr Thing kExtraThings[]{ { "Steel Sword", 0x13989 }, { "Iron Sword", 0x12EB7 }, { "Steel Mace", 0x13988 }, { "Steel Battleaxe", 0x13984 }, { "Crossbow", 0 }, { "Iron Shield", 0x12EB6 },
 		{ "Torch", 0x1D4EC }, { "Steel Arrow", 0x1397F, 30 } };
 
 	constexpr Thing kChestThings[]{ { "Potion of Minor Healing", 0x3EADD, 5 }, { "Potion of Minor Magicka", 0x3EADE, 5 }, { "Potion of Minor Stamina", 0x39BE8, 5 },
@@ -139,8 +142,10 @@ namespace
 	{
 		auto*                  mine = a_player->GetActorBase();
 		std::vector<Thing>     things;
-		if (a_wants & testing::kArmour) things.insert(things.end(), std::begin(kArmourThings), std::end(kArmourThings));
-		if (a_wants & testing::kWeapons) things.insert(things.end(), std::begin(kWeaponThings), std::end(kWeaponThings));
+		if (a_wants & testing::kSlots) things.insert(things.end(), std::begin(kSlotThings), std::end(kSlotThings));
+		if (a_wants & testing::kExtras) things.insert(things.end(), std::begin(kExtraThings), std::end(kExtraThings));
+		if (a_wants & testing::kLeather) things.insert(things.end(), std::begin(kLeatherThings), std::end(kLeatherThings));
+		if (a_wants & testing::kSteel) things.insert(things.end(), std::begin(kSteelThings), std::end(kSteelThings));
 		int n = 0;
 		for (const auto& thing : things) {
 			auto* ref = Put(a_player, Find(thing), 110.0f + static_cast<float>(n / 6) * 55.0f, static_cast<float>(n % 6) * 45.0f - 112.0f, 25.0f, mine);

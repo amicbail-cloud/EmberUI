@@ -171,12 +171,14 @@ void Settings::SetPlaces(const std::vector<Chosen>& a_chosen)
 }
 
 static constexpr std::pair<const char*, int> kTests[]{
-		{ "bTestWeapons", testing::kWeapons },
-		{ "bTestArmour", testing::kArmour },
-		{ "bTestChest", testing::kChest },
-		{ "bTestOwned", testing::kOwned },
-		{ "bTestGold", testing::kGold },
-		{ "bTestClear", testing::kClear }
+	{ "bSpawnSlots", testing::kSlots },
+	{ "bSpawnExtras", testing::kExtras },
+	{ "bSpawnLeather", testing::kLeather },
+	{ "bSpawnSteel", testing::kSteel },
+	{ "bSpawnChest", testing::kChest },
+	{ "bSpawnOwned", testing::kOwned },
+	{ "bGiveGold", testing::kGold },
+	{ "bSpawnClear", testing::kClear }
 };
 
 void Settings::TestsDone()

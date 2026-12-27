@@ -5,12 +5,14 @@ namespace testing
 {
 	enum Want : int
 	{
-		kArmour = 1 << 0,
-		kWeapons = 1 << 1,
-		kChest = 1 << 2,
-		kGold = 1 << 3,
-		kOwned = 1 << 4,
-		kClear = 1 << 5
+		kSlots = 1 << 0,
+		kExtras = 1 << 1,
+		kLeather = 1 << 2,
+		kSteel = 1 << 3,
+		kChest = 1 << 4,
+		kOwned = 1 << 5,
+		kGold = 1 << 6,
+		kClear = 1 << 7
 	};
 
 	void Ask(int a_wants);  // chosen in the MCM; done once the game is running again

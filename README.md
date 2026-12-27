@@ -2,7 +2,12 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.43
+## Status: 0.1.44
+
+0.1.44: the Test page came up empty in the game, probably because Skyrim keeps one spelling of a common word like "Test" and the
+menu then found no page of that exact name. It is now called "Spawn and test", and has a box each for a weapon for every slot,
+extra weapons, leather armour, steel armour, a chest and an owned ring. EmberUI no longer fills TrueHUD's log. The character
+beside the inventory was seen working in game.
 
 0.1.43: a Test page in the MCM. Tick what you want and close the menu, and it is put on the ground in front of you: a weapon for
 every place on the body with a few more of each kind, sets of leather and steel armour, a chest of supplies, and a ring that
