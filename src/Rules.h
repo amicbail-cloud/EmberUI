@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace rules
@@ -303,4 +304,119 @@ namespace rules
 			return false;
 		}
 	};
+
+	// ---------- where a weapon can go in Hardcore ----------
+
+	// What is held takes no slot. To put it away there has to be one free.
+	struct Thing
+	{
+		std::uint32_t id{};  // 0 for nothing, or a spell
+		Kind          kind{ Kind::kSmall };
+	};
+
+	struct Board
+	{
+		Thing slot[kSlots]{};
+		Thing right{}, left{};  // a two-handed weapon is in the right
+	};
+
+	enum From : int
+	{
+		kFromThem = -1,
+		kFromRight = -2,
+		kFromLeft = -3  // or a slot
+	};
+
+	struct Shift
+	{
+		std::uint32_t id;
+		int           to;  // a slot
+	};
+
+	struct Option
+	{
+		int                        slot{ -1 };  // goes to this slot,
+		int                        hand{};      // or this hand: 1 right, 2 left, 3 both
+		Board                      after{};     // the hands too
+		std::vector<Shift>         moves{};     // from slot to slot
+		std::vector<Shift>         stows{};     // out of a hand and into a slot
+		std::vector<std::uint32_t> drops{};     // from a slot
+		std::vector<std::uint32_t> lets{};      // dropped from a hand
+		bool                       trade{};     // the two hands change over
+
+		bool Costs() const { return !drops.empty() || !lets.empty(); }
+	};
+
+	inline bool TwoHanded(Kind a_kind) { return a_kind == Kind::kGreatsword || a_kind == Kind::kBattleaxe || a_kind == Kind::kBow || a_kind == Kind::kCrossbow; }
+	inline bool LeftOnly(Kind a_kind) { return a_kind == Kind::kShield || a_kind == Kind::kTorch; }
+
+	// The first free slot that suits it, or -1.
+	inline int FreeSlot(const Board& a_board, Kind a_kind)
+	{
+		for (const int i : SlotsFor(a_kind)) {
+			if (!a_board.slot[i].id) return i;
+		}
+		return -1;
+	}
+
+	// Everywhere it can go, hands first. Nothing at all means it cannot be picked up: every slot for it is full and
+	// so are the hands, with nowhere to put what they hold.
+	inline std::vector<Option> Options(const Board& a_now, Thing a_thing, int a_from)
+	{
+		std::vector<Option> out;
+		Board               base = a_now;
+		if (a_from == kFromRight) base.right = {};
+		if (a_from == kFromLeft) base.left = {};
+		if (a_from >= 0) base.slot[a_from] = {};
+
+		const auto hold = [&](int a_hand) {
+			Option option;
+			option.hand = a_hand;
+			option.after = base;
+			auto&      after = option.after;
+			const bool wide = TwoHanded(after.right.kind) && after.right.id;
+			std::vector<Thing> away;
+			if (after.right.id && (wide || (a_hand & 1))) away.push_back(std::exchange(after.right, {}));
+			if (after.left.id && (a_hand & 2)) away.push_back(std::exchange(after.left, {}));
+			(a_hand == 2 ? after.left : after.right) = a_thing;
+			for (const auto& thing : away) {
+				if ((a_from == kFromRight || a_from == kFromLeft) && a_hand != 3 && !LeftOnly(thing.kind) && !TwoHanded(thing.kind)) {
+					(a_from == kFromRight ? after.right : after.left) = thing;
+					option.trade = true;
+				} else if (const int to = FreeSlot(after, thing.kind); to >= 0) {
+					after.slot[to] = thing;
+					option.stows.push_back({ thing.id, to });
+				} else {
+					option.lets.push_back(thing.id);
+				}
+			}
+			out.push_back(std::move(option));
+		};
+		if (a_thing.kind != Kind::kAmmo) {
+			if (TwoHanded(a_thing.kind)) {
+				if (a_from != kFromRight && a_from != kFromLeft) hold(3);
+			} else {
+				if (!LeftOnly(a_thing.kind) && a_from != kFromRight) hold(1);
+				if (a_from != kFromLeft) hold(2);
+			}
+		}
+		for (const int i : SlotsFor(a_thing.kind)) {
+			if (i == a_from) continue;
+			Option option;
+			option.slot = i;
+			option.after = base;
+			const auto there = std::exchange(option.after.slot[i], a_thing);
+			if (there.id) {
+				if (const int to = FreeSlot(option.after, there.kind); to >= 0) {
+					option.after.slot[to] = there;
+					option.moves.push_back({ there.id, to });
+				} else {
+					option.drops.push_back(there.id);
+				}
+			}
+			out.push_back(std::move(option));
+		}
+		if (a_from == kFromThem && a_thing.kind != Kind::kAmmo && std::all_of(out.begin(), out.end(), [](const Option& a_option) { return a_option.Costs(); })) out.clear();
+		return out;
+	}
 }

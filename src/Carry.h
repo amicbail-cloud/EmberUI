@@ -30,43 +30,26 @@ namespace carry
 	std::vector<Hung> Body(RE::PlayerCharacter* a_player);
 	// How many of these, out of a_count, there is room to pick up.
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count);
-	// Whether a weapon in hand has somewhere to hang.
+	// Whether a thing you have on has somewhere to go when it is taken off. Always, without Hardcore.
 	bool CanStow(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object);
-	// One of the places a thing can go in Hardcore, and what has to make way for it.
-	struct Choice
+	struct Drop
 	{
-		struct Drop
-		{
-			RE::FormID id;
-			int        count;
-			bool       worn;
-		};
-		std::string             text;
-		std::vector<Drop>       drops;
-		std::vector<RE::FormID> away{};    // put back in their own slots
-		int                     slot{ -1 };
-		int                     hand{};    // 1 right, 2 left, 3 both
-		bool                    loose{};   // held with nowhere to hang, so it falls when put away
+		RE::FormID id;
+		int        count;
+		bool       worn;
 	};
-	// Whether the player has to be asked where this goes. True with no choices when there is nowhere at all.
-	bool Ask(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count, std::vector<Choice>& a_choices);
-	// Says where it is to go, before it is picked up.
-	void Make(RE::TESBoundObject* a_object, const Choice& a_choice);
-	// Drops what had to make way, once it has been. The game will not pick a thing up in the same moment as it drops another.
-	void Shed(RE::PlayerCharacter* a_player, const Choice& a_choice);
 	// One of the places a thing can be moved to, and all that would happen if it was.
 	struct Plan
 	{
 		std::string                to;      // a slot, "R", "L" or "wear"
 		std::string                text;
-		std::vector<Choice::Drop>  drops{};
+		std::vector<Drop>          drops{};
 		std::vector<RE::FormID>    off{};   // taken out of a hand, but kept
 		std::vector<RE::FormID>    pack{};  // out of its slot and back to the inventory
-		RE::FormID                 moves{};  // to another slot
-		std::string                movesTo{};
+		std::vector<std::pair<RE::FormID, std::string>> moves{};  // to another slot
+		std::vector<std::pair<RE::FormID, std::string>> stows{};  // out of a hand and into a slot
 		RE::FormID                 other{};  // to the hand that this one leaves
 		bool                       self{};   // this one leaves your hand
-		bool                       loose{};  // held with nowhere to hang
 		int                        hand{};   // 1 right, 2 left, 3 both
 		std::vector<std::uint32_t> after{};
 	};
@@ -74,8 +57,14 @@ namespace carry
 	std::vector<Plan> Plans(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const std::string& a_from, bool a_slots);
 	// Drops what has to go and gives the slots out anew. Moving the thing itself is up to whoever asked.
 	void Begin(RE::PlayerCharacter* a_player, const Plan& a_plan);
-	// Whether taking this off or out of its slot leaves nowhere for it.
-	bool WouldDrop(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, bool a_worn);
+	// Hardcore, picking something up. Whether the player has to be asked where it goes: true with no choices when it
+	// can't be picked up at all, and WhyNot says why.
+	bool        Ask(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count, std::vector<Plan>& a_choices);
+	std::string WhyNot(RE::TESBoundObject* a_object);
+	// Says where it is to go, before it is picked up.
+	void Reserve(RE::TESBoundObject* a_object, const Plan& a_plan);
+	// Drops what had to make way, once it has been. The game will not pick a thing up in the same moment as it drops another.
+	void Shed(RE::PlayerCharacter* a_player, const Plan& a_plan);
 	// Weapons and armour in Hardcore, which never go in without the player saying where.
 	bool Big(RE::TESBoundObject* a_object);
 	void Forget(RE::FormID a_id, const std::string& a_slot);  // out of its slot, back to the inventory

@@ -42,7 +42,7 @@ namespace
 	std::atomic_bool           asking = false;
 	bool                       lying = false;  // of a thing lying about
 	RE::FormID                 asked = 0;      // of this thing in the container
-	std::vector<carry::Choice> choices;
+	std::vector<carry::Plan>   choices;
 	std::size_t                chosen = 0;
 	std::string          cached = R"("loot":null)";
 
@@ -210,6 +210,13 @@ namespace
 			json::Str(game::Clean(a_ref->GetDisplayFullName())), list, selected, json::Bool(owned), lock, picks, json::Bool(pad), keys);
 	}
 
+	// The first that drops nothing.
+	void Start()
+	{
+		const auto first = std::ranges::find_if(choices, [](const carry::Plan& a_plan) { return a_plan.drops.empty(); });
+		chosen = first == choices.end() ? 0 : static_cast<std::size_t>(first - choices.begin());
+	}
+
 	std::string Question(RE::TESObjectREFR* a_ref, RE::TESBoundObject* a_object, const std::string& a_name, std::int32_t a_count, bool a_owned)
 	{
 		chosen = choices.empty() ? 0 : std::min(chosen, choices.size() - 1);
@@ -217,25 +224,25 @@ namespace
 			const auto* form = RE::TESForm::LookupByID(a_id);
 			return form ? game::Clean(form->GetName()) : std::string{};
 		};
-		const auto joined = [&](const auto& a_ids, const auto& a_id) {
-			std::string out;
-			for (const auto& each : a_ids) out += (out.empty() ? "" : ", ") + named(a_id(each));
-			return out;
-		};
 		std::string list;
 		for (const auto& choice : choices) {
-			const auto drops = joined(choice.drops, [](const auto& a_drop) { return a_drop.id; });
-			const auto away = joined(choice.away, [](RE::FormID a_id) { return a_id; });
-			const auto picture = choice.drops.empty() ? static_cast<RE::TESForm*>(a_object) : RE::TESForm::LookupByID(choice.drops.front().id);
-			auto*      shown = picture ? picture->As<RE::TESBoundObject>() : nullptr;
-			list += std::format(R"({}{{"t":{},"drops":{},"away":{},"loose":{},"i":"{}","m":"{}"}})", list.empty() ? "" : ",", json::Str(choice.text), json::Str(drops),
-				json::Str(away), json::Bool(choice.loose), shown ? game::ItemIcon(shown) : "bag", icons::Id(picture, icons::kHud));
+			std::string drops, notes;
+			for (const auto& drop : choice.drops) drops += (drops.empty() ? "" : ", ") + named(drop.id);
+			const auto note = [&](const std::string& a_text) { notes += (notes.empty() ? "" : ",") + json::Str(a_text); };
+			for (const auto& [id, to] : choice.stows) note("Stows " + named(id) + ": " + to);
+			for (const auto& [id, to] : choice.moves) note("Moves " + named(id) + ": " + to);
+			for (const auto id : choice.off) note("Unequips " + named(id));
+			const auto  text = choice.to == "wear" ? choice.text : choice.hand == 3 ? "Equip in both hands" : choice.hand == 2 ? "Equip in left hand" : choice.hand ? "Equip in right hand" : "Stow: " + choice.text;
+			const auto  picture = choice.drops.empty() ? static_cast<RE::TESForm*>(a_object) : RE::TESForm::LookupByID(choice.drops.front().id);
+			auto*       shown = picture ? picture->As<RE::TESBoundObject>() : nullptr;
+			list += std::format(R"({}{{"t":{},"drops":{},"notes":[{}],"i":"{}","m":"{}"}})", list.empty() ? "" : ",", json::Str(text), json::Str(drops), notes,
+				shown ? game::ItemIcon(shown) : "bag", icons::Id(picture, icons::kHud));
 		}
 		std::string keys;
 		if (!choices.empty()) keys = std::format(R"([{},"{}"])", json::Str(game::KeyName("Activate")), a_owned ? "Steal" : "Choose");
 		if (!lying) keys += std::format(R"({}[{},"Back"])", keys.empty() ? "" : ",", json::Str(game::KeyName(Gamepad() ? "Ready Weapon" : "Toggle POV")));
-		return std::format(R"("loot":{{"name":{},"ask":[{}],"items":[],"i":"{}","m":"{}","w":{},"sel":{},"owned":{},"locked":null,"picks":0,"pad":{},"keys":[{}]}})",
-			json::Str(a_count > 1 ? std::format("{} ({})", a_name, a_count) : a_name), list, game::ItemIcon(a_object), icons::Id(a_object, icons::kHud),
+		return std::format(R"("loot":{{"name":{},"ask":[{}],"why":{},"items":[],"i":"{}","m":"{}","w":{},"sel":{},"owned":{},"locked":null,"picks":0,"pad":{},"keys":[{}]}})",
+			json::Str(a_count > 1 ? std::format("{} ({})", a_name, a_count) : a_name), list, json::Str(choices.empty() ? carry::WhyNot(a_object) : std::string{}), game::ItemIcon(a_object), icons::Id(a_object, icons::kHud),
 			std::round(a_object->GetWeight() * static_cast<float>(a_count) * 10.0f) / 10.0f, chosen, json::Bool(a_owned), json::Bool(Gamepad()), keys);
 	}
 
@@ -305,10 +312,11 @@ namespace
 			const auto count = lying ? Amount(a_ref) : item ? item->count : 0;
 			if (!object || !carry::Ask(a_player, object, count, choices) || chosen >= choices.size() || choices[chosen].text != before) {
 				if (!lying && !object) StopAsking();
+				else if (choices.empty() && object) RE::SendHUDMessage::ShowHUDMessage(carry::WhyNot(object).c_str());
 				return;
 			}
 			const auto choice = choices[chosen];
-			carry::Make(object, choice);
+			carry::Reserve(object, choice);
 			if (lying) {
 				claiming = false;
 				// Only then is anything dropped, so that nothing is lost if it could not be picked up.
@@ -366,6 +374,7 @@ namespace
 					StopAsking();
 					asked = item.object->GetFormID();
 					asking = carry::Ask(player, item.object, item.count, choices);
+					Start();
 				}
 			}
 			break;
@@ -547,6 +556,7 @@ namespace loot
 				auto*      object = thing->GetBaseObject();
 				const auto count = Amount(thing);
 				lying = asking = carry::Ask(a_player, object, count, choices);
+				if (fresh) Start();
 				question = asking ? Question(thing, object, game::Clean(thing->GetDisplayFullName()), count, thing->IsCrimeToActivate()) : std::string{};
 			}
 			if (asking) {

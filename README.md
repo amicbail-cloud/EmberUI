@@ -2,7 +2,13 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.47
+## Status: 0.1.48
+
+0.1.48: Hardcore's rules written again. What is in your hands takes no slot. Picking up a weapon offers to equip it, which stows what
+you held or drops it if no slot fits, or to stow it, which moves what was there to the next slot that fits or drops it if there is
+none. If every choice would drop something it can't be picked up, and says so. A weapon can't be taken out of your hands with no
+slot free. Nothing is dropped for sheathing any more. In Worn and readied a thing in a slot can be equipped, moved or dropped. The
+rules were run through 400,000 made-up situations with nothing lost. Not yet tried in game.
 
 0.1.47: in Hardcore, picking a place that dropped something put the old thing down but left the new one on the ground, as the log of
 a play-test showed. The new one is now picked up first, and nothing is dropped if it can't be. Not yet tried in game.

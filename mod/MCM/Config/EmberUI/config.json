@@ -825,7 +825,7 @@
           "id": "iHardcore:Main",
           "type": "enum",
           "text": "Hardcore carry capacity",
-          "help": "The only setting that limits what you carry by more than weight. Works with any style. Weapons and armour must be worn, hung in a slot or held, and small things go in a pouch. Anything with nowhere to go is set down. Keep a spare save before turning on.",
+          "help": "The only setting that limits what you carry by more than weight. Works with any style. Weapons and armour must be worn, stowed in a slot or held, and small things go in a pouch. Picking up a weapon asks: equip it, or stow it. What was there moves to a free slot, or is dropped if there is none. Keep a spare save before turning on.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [

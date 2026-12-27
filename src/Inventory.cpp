@@ -1189,9 +1189,14 @@ namespace
 		for (const auto& plan : a_plans) {
 			std::vector<RE::FormID> drops;
 			for (const auto& drop : plan.drops) drops.push_back(drop.id);
-			list += std::format(R"({}{{"to":"{}","t":{},"drops":{},"off":{},"pack":{},"moves":{},"movesto":{},"other":{},"self":{},"loose":{}}})", list.empty() ? "" : ",", plan.to,
-				json::Str(plan.text), joined(drops), joined(plan.off), joined(plan.pack), json::Str(name(plan.moves)), json::Str(plan.movesTo), json::Str(name(plan.other)),
-				json::Bool(plan.self), json::Bool(plan.loose));
+			std::string notes;
+			const auto  note = [&](const std::string& a_text) { notes += (notes.empty() ? "" : ",") + json::Str(a_text); };
+			for (const auto& [id, to] : plan.stows) note(name(id) + " is stowed: " + to);
+			for (const auto& [id, to] : plan.moves) note(name(id) + " moves to: " + to);
+			if (plan.other) note(name(plan.other) + " goes to your other hand");
+			for (const auto id : plan.pack) note(name(id) + " goes to your inventory");
+			list += std::format(R"({}{{"to":"{}","t":{},"drops":{},"off":{},"notes":[{}],"self":{}}})", list.empty() ? "" : ",", plan.to, json::Str(plan.text), joined(drops),
+				joined(plan.off), notes, json::Bool(plan.self));
 		}
 		const auto body = std::format(R"({{"k":{},"id":"{:08X}","from":"{}","n":{},"t":[{}]}})", a_index, a_row.object->GetFormID(), a_from, json::Str(Named(a_row, 1)), list);
 		prisma->InteropCall(view, "inventoryMoves", body.c_str());
@@ -1360,7 +1365,12 @@ namespace
 			return;
 		}
 		if (row.object && ((screen == Screen::kContainer && verb.starts_with("take") && !Picking()) || (screen == Screen::kTrade && verb == "buy")) && carry::Big(row.object)) {
-			Offer(index, row, screen == Screen::kTrade ? "shop" : "them", carry::Plans(player, row.object, "them", true));
+			const auto plans = carry::Plans(player, row.object, "them", true);
+			if (plans.empty()) {
+				Send(carry::WhyNot(row.object) + ".");
+			} else {
+				Offer(index, row, screen == Screen::kTrade ? "shop" : "them", plans);
+			}
 			return;
 		}
 		if (screen == Screen::kMagic || (screen == Screen::kFavourites && !row.object)) {
@@ -1406,17 +1416,31 @@ namespace
 			}
 			Offer(index, row, from, plans);
 			return;
-		} else if (verb == "unequip" && !from.empty() && carry::WouldDrop(player, object, right || left)) {
-			// There is no pack to put it in, so say so first.
-			carry::Plan plan{ "drop", "Nowhere to put it" };
+		} else if (verb == "hold") {
+			// Out of its slot and into the hand it is for. Asked first if that means dropping something.
+			auto       plans = carry::Plans(player, object, from, SlotsShown());
+			const auto hand = std::ranges::find_if(plans, [](const carry::Plan& a_plan) { return a_plan.hand != 0; });
+			if (hand == plans.end()) {
+				Send();
+			} else if (hand->drops.empty()) {
+				const auto to = hand->to;
+				Put(player, equip, row, from, to);
+			} else {
+				Offer(index, row, from, { *hand });
+			}
+			return;
+		} else if (verb == "drop" && !from.empty()) {
+			carry::Plan plan{ "drop", "On the ground" };
 			plan.drops.push_back({ object->GetFormID(), 1, right || left });
 			Offer(index, row, from, { plan });
 			return;
 		} else if (verb == "unequip" && !right && !left) {
 			carry::Forget(object->GetFormID(), from);
 		} else if (verb == "unequip") {
-			if (Settings::Get().hardcore && !carry::CanStow(player, object)) {
-				Send("You've already stowed a weapon there. Keep hold of it, or drop it.");
+			if (!carry::CanStow(player, object)) {
+				const auto why = object->Is(RE::FormType::Armor) && !object->As<RE::TESObjectARMO>()->IsShield() ? "You have nowhere to put it. Drop it instead." : "You have no free slot to stow it. Drop it, or free a slot.";
+				RE::SendHUDMessage::ShowHUDMessage(why);
+				Send(why);
 				return;
 			}
 			const RE::BGSEquipSlot* hand = OneHanded(object) ? slot(left && !right) : nullptr;
