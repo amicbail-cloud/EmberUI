@@ -49,7 +49,9 @@ button.bx:hover,.tile:hover{border-color:#cdbb8c}
 button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc);background:radial-gradient(circle,rgba(217,181,106,.5),rgba(58,46,22,.94) 85%)}
 .bx b,.tile b{position:absolute;right:4px;bottom:0;font-size:17px;color:var(--ink)}
 .bx em{position:absolute;left:3px;bottom:2px;font-style:normal;font-size:13px;line-height:15px;padding:0 4px;color:#14130f;background:var(--acc);text-shadow:none;border-radius:2px}
-.bx u{position:absolute;left:4px;top:-1px;text-decoration:none;font-size:15px;color:#f1e6c6}.bx s{position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--bad)}</style></head><body><div id="stage" style="display:none">
+.bx u{position:absolute;left:4px;top:-1px;text-decoration:none;font-size:15px;color:#f1e6c6}.bx s{position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+#making{position:absolute;right:40px;top:1034px;width:420px;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:18px;color:var(--muted)}#making b{color:#f1e6c6}
+#making div{width:100%;height:6px;margin-top:3px;border:1px solid #6d6a5e;background:#0b0b0a}#making i{display:block;height:100%;background:linear-gradient(90deg,#9a7a35,#f0d08a)}</style></head><body><div id="stage" style="display:none">
 <div class="shade"></div>
 <div style="position:absolute;left:40px;top:14px;width:300px"><div class="cz" id="title" style="font-size:36px">INVENTORY</div><div class="knot" style="width:260px"></div></div>
 <div style="position:absolute;left:760px;top:22px;width:300px">
@@ -70,6 +72,7 @@ button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc)
 <div class="pn" id="sheetpn" style="left:744px;top:96px;width:600px;height:930px;overflow-y:auto"><div style="display:flex;align-items:center;gap:8px"><span class="cz" id="sheettitle" style="font-size:23px;margin-right:auto">Worn and readied</span><span id="sheetbtns" style="display:flex;gap:8px"><button class="bt" data-sheet="classic">Classic</button><button class="bt" data-sheet="ied">IED</button></span></div><div id="worn"></div><div id="favs" style="display:none"></div><div id="mine" style="display:none;margin-top:8px"></div></div>
 <div class="pn" id="wornpn" style="left:1356px;top:96px;width:534px;display:none;overflow-y:auto"><div id="wornhead" style="display:flex;align-items:center;gap:8px"><span class="cz" style="font-size:23px;margin-right:auto">Worn and readied</span></div></div>
 <div class="pn" id="card" style="left:1550px;bottom:70px;width:340px;display:none"></div>
+<div id="making" style="display:none"></div>
 <div id="hints" style="position:absolute;left:40px;top:1040px;display:flex;gap:22px;color:var(--muted)"></div>
 <div id="view" style="position:absolute;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center"></div>
 </div>
@@ -99,8 +102,14 @@ var PICS={};
 function pic(id,size,instead){
  if(id&&PICS[id])return '<i class="pic p_'+id+'" style="width:'+size+'px;height:'+size+'px"></i>';
  return id?'<i class="wait" data-m="'+id+'" data-s="'+size+'">'+instead+'</i>':instead}
+// The first time things are seen their pictures have to be made, which takes a while.
+function making(p){var b=$('making');clearTimeout(making.t);
+ if(p==='off'){b.style.display='';b.innerHTML='<span>Item pictures could not be made. Line icons are used.</span>';making.t=setTimeout(function(){b.style.display='none'},8000);return}
+ if(!p){if(b.style.display==='')b.innerHTML='<span>Item pictures ready</span><div><i style="width:100%"></i></div>';making.t=setTimeout(function(){b.style.display='none'},1500);return}
+ b.style.display='';b.innerHTML='<span>Making item pictures, keep this open</span><b>'+p[0]+' / '+p[1]+'</b><div><i style="width:'+(p[1]?p[0]/p[1]*100:0)+'%"></i></div>'}
 window.itemPictures=function(json){
- var m=JSON.parse(json),sheet=document.getElementById('pics').sheet;
+ var m=JSON.parse(json);if('_' in m){making(m._);delete m._}
+ var sheet=document.getElementById('pics').sheet;
  Object.keys(m).forEach(function(id){
   sheet.insertRule('.p_'+id+'{background-image:url(data:image/png;base64,'+m[id]+')}',sheet.cssRules.length);PICS[id]=1;measure(id,'data:image/png;base64,'+m[id]);
   [].forEach.call(document.querySelectorAll('[data-m="'+id+'"]'),function(e){e.outerHTML=pic(id,e.getAttribute('data-s'),'')})})};

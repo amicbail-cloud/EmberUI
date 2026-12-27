@@ -22,8 +22,8 @@ namespace
 	constexpr int  kLoadFrames = 240;   // how long a model gets to load
 	constexpr int  kSettle = 4;         // frames for an item's textures to arrive
 	constexpr int  kSettleMagic = 12;   // and for a spell's effect to get going
-	constexpr int  kGiveUp = 8;         // failures in a row, with nothing ever drawn, before stopping
-	constexpr int  kLogged = 12;        // how many attempts are described in the log
+	constexpr int  kTries = 3;          // blanks in a row, with nothing ever drawn, before the next way is tried
+	constexpr int  kLogged = 24;        // how many attempts are described in the log
 
 	enum class State
 	{
@@ -43,12 +43,28 @@ namespace
 		std::string text;  // the finished picture, ready for the page
 	};
 
+	// One surface, read back after the stage was drawn over black and over white.
+	struct Shot
+	{
+		const char*               from = "";
+		int                       side = 0;
+		std::vector<std::uint8_t> black, white;
+	};
+
+	// The ways of getting the game to draw, tried in turn until one works.
+	enum Way : int
+	{
+		kUnseen,  // from a menu that is always there, while something else pauses the game
+		kPausing,  // from a menu that pauses the game itself, set up as Elerium UI's is
+		kWays
+	};
+	constexpr std::array kWayNames{ "always there", "pausing" };
+
 	struct Job
 	{
 		RE::FormID        id = 0;
 		std::string       file;
-		int               side = 0;
-		std::vector<std::uint8_t> black, white;  // what was drawn; empty means look on disk
+		std::vector<Shot> shots;  // what was drawn; empty means look on disk
 		std::uint32_t     round = 0;
 	};
 
@@ -59,7 +75,9 @@ namespace
 	std::deque<RE::FormID>                wanted;
 	std::deque<Job>                       jobs;
 	std::uint32_t                         round_ = 0;  // goes up when everything is forgotten, so late work is dropped
-	bool                                  worked = false;
+	std::atomic_bool                      worked = false;
+	std::atomic_int                       way = kUnseen;
+	std::atomic<const char*>              drawnTo = nullptr;  // the surface that turned out to have the drawing on it
 	bool                                  stopped = false;
 	int                                   failures = 0;
 	int                                   logged = 0;
@@ -106,7 +124,7 @@ namespace
 				jobs.pop_front();
 			}
 
-			if (job.black.empty()) {
+			if (job.shots.empty()) {
 				const auto png = job.file.empty() ? std::string{} : ReadFile(job.file);
 				if (picture::Whole(png)) {
 					Finish(job, png);
@@ -121,8 +139,18 @@ namespace
 				continue;
 			}
 
-			auto       cut = picture::CutOut(job.black, job.white, job.side);
-			const bool good = !cut.rgba.empty();
+			picture::Cut cut;
+			std::string  seen;
+			const char*  from = nullptr;
+			for (const auto& shot : job.shots) {
+				auto one = picture::CutOut(shot.black, shot.white, shot.side);
+				seen += std::format("{}{} {} of {}x{}", seen.empty() ? "" : ", ", shot.from, one.covered, shot.side, shot.side);
+				if (!from && !one.rgba.empty()) {
+					cut = std::move(one);
+					from = shot.from;
+				}
+			}
+			const bool good = from != nullptr;
 			if (good) {
 				picture::Brighten(cut.rgba);
 			}
@@ -136,22 +164,40 @@ namespace
 			}
 			if (logged < kLogged) {
 				++logged;
-				logger::info("Picture {:08X}: {}, {} pixels found in a square of {}, clipped {}", job.id, good ? "made" : "nothing drawn",
-					cut.covered, job.side, cut.clipped);
+				logger::info("Picture {:08X}: {} ({} menu; pixels drawn: {}), clipped {}", job.id, good ? "made" : "blank", kWayNames[way], seen, cut.clipped);
 			}
 			if (good) {
+				if (!worked) {
+					logger::info("Pictures: working, from the {} menu, read from the {} surface", kWayNames[way], from);
+				}
+				drawnTo = from;
 				worked = true;
 				failures = 0;
 				if (!job.file.empty()) {
 					WriteFile(job.file, png);
 				}
-			} else {
-				if (const auto found = entries.find(job.id); found != entries.end()) {
+				continue;
+			}
+			const auto found = entries.find(job.id);
+			if (worked || stopped) {
+				if (found != entries.end()) {
 					found->second.state = State::kFailed;
 				}
-				if (++failures >= kGiveUp && !worked && !stopped) {
+				continue;
+			}
+			// Nothing has ever been drawn, so this says nothing about the item: it gets another go.
+			if (found != entries.end()) {
+				found->second.state = State::kWanted;
+				wanted.push_back(job.id);
+			}
+			if (++failures >= kTries) {
+				failures = 0;
+				if (way + 1 < kWays) {
+					++way;
+					logger::info("Pictures: nothing drawn, so trying from the {} menu", kWayNames[way]);
+				} else {
 					stopped = true;
-					logger::warn("Pictures: the game drew nothing {} times, so they are off until it is restarted. Line icons are used.", failures);
+					logger::warn("Pictures: the game drew nothing in any way tried, so they are off until it is restarted. Line icons are used.");
 				}
 			}
 		}
@@ -448,6 +494,7 @@ namespace
 		ID3D11Device*           device = nullptr;
 		ID3D11DeviceContext*    context = nullptr;
 		ID3D11RenderTargetView* window = nullptr;
+		ID3D11RenderTargetView* frame = nullptr;
 	};
 
 	Graphics Card()
@@ -458,137 +505,218 @@ namespace
 		}
 		auto& data = renderer->GetRuntimeData();
 		return { reinterpret_cast<ID3D11Device*>(data.forwarder), reinterpret_cast<ID3D11DeviceContext*>(data.context),
-			reinterpret_cast<ID3D11RenderTargetView*>(data.renderWindows[0].renderView) };
+			reinterpret_cast<ID3D11RenderTargetView*>(data.renderWindows[0].renderView),
+			reinterpret_cast<ID3D11RenderTargetView*>(data.renderTargets[RE::RENDER_TARGETS::kFRAMEBUFFER].RTV) };
 	}
 
-	ID3D11Texture2D*     kept = nullptr;  // the whole screen as it was
-	ID3D11Texture2D*     black = nullptr;
-	ID3D11Texture2D*     white = nullptr;
-	D3D11_TEXTURE2D_DESC screenDesc{};
-	int                  most = 0;  // the largest square that can be read
-	int                  side = 0;  // the square read this time
-	bool                 unreadable = false;
+	// Somewhere the game may draw the stage. What is bound when a menu draws is not always where the stage
+	// ends up, so each likely surface is watched until one is seen to have the drawing on it.
+	struct Surface
+	{
+		const char*             from = "";
+		ID3D11RenderTargetView* view = nullptr;    // held for this frame only
+		ID3D11Texture2D*        screen = nullptr;  // held for this frame only
+		D3D11_TEXTURE2D_DESC    desc{};
+		ID3D11Texture2D*        kept = nullptr;  // the whole surface as it was
+		ID3D11Texture2D*        black = nullptr;
+		ID3D11Texture2D*        white = nullptr;
+		D3D11_TEXTURE2D_DESC    made{};
+		int                     most = 0;  // the largest square that can be read
+		int                     side = 0;  // the square read this time
+		bool                    read = false;  // was read this time
+	};
+	constexpr std::array             kNames{ "bound", "drawn", "window", "frame" };
+	std::array<Surface, kNames.size()> surfaces;
+	ID3D11RenderTargetView*          after = nullptr;  // what the game left bound after drawing the stage
+	bool                             unreadable = false;
 
 	void DropTextures()
 	{
-		Free(kept);
-		Free(black);
-		Free(white);
-		screenDesc = {};
+		for (auto& surface : surfaces) {
+			Free(surface.kept);
+			Free(surface.black);
+			Free(surface.white);
+			surface.made = {};
+			surface.read = false;
+		}
+		Free(after);
 	}
 
-	bool MakeTextures(ID3D11Device* a_device, const D3D11_TEXTURE2D_DESC& a_screen)
+	bool MakeTextures(ID3D11Device* a_device, Surface& a_surface)
 	{
-		if (kept && screenDesc.Width == a_screen.Width && screenDesc.Height == a_screen.Height && screenDesc.Format == a_screen.Format) {
+		const auto& want = a_surface.desc;
+		if (a_surface.kept && a_surface.made.Width == want.Width && a_surface.made.Height == want.Height && a_surface.made.Format == want.Format) {
 			return true;
 		}
-		DropTextures();
-		if (a_screen.SampleDesc.Count != 1 || OrderOf(a_screen.Format) == Order::kNone) {
-			unreadable = true;
-			logger::warn("Pictures: the screen's format ({}, {} samples) can't be read, so line icons are used", static_cast<int>(a_screen.Format),
-				a_screen.SampleDesc.Count);
-			return false;
-		}
-		most = static_cast<int>(std::min(a_screen.Width, a_screen.Height)) * 9 / 10;
+		Free(a_surface.kept);
+		Free(a_surface.black);
+		Free(a_surface.white);
+		a_surface.made = {};
+		a_surface.most = static_cast<int>(std::min(want.Width, want.Height)) * 9 / 10;
 		D3D11_TEXTURE2D_DESC desc{};
-		desc.Width = a_screen.Width;
-		desc.Height = a_screen.Height;
+		desc.Width = want.Width;
+		desc.Height = want.Height;
 		desc.MipLevels = desc.ArraySize = 1;
-		desc.Format = a_screen.Format;
+		desc.Format = want.Format;
 		desc.SampleDesc.Count = 1;
 		desc.Usage = D3D11_USAGE_DEFAULT;
-		bool good = SUCCEEDED(a_device->CreateTexture2D(&desc, nullptr, &kept));
-		desc.Width = desc.Height = static_cast<UINT>(most);
+		bool good = SUCCEEDED(a_device->CreateTexture2D(&desc, nullptr, &a_surface.kept));
+		desc.Width = desc.Height = static_cast<UINT>(a_surface.most);
 		desc.Usage = D3D11_USAGE_STAGING;
 		desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-		good = good && SUCCEEDED(a_device->CreateTexture2D(&desc, nullptr, &black)) && SUCCEEDED(a_device->CreateTexture2D(&desc, nullptr, &white));
+		good = good && SUCCEEDED(a_device->CreateTexture2D(&desc, nullptr, &a_surface.black)) && SUCCEEDED(a_device->CreateTexture2D(&desc, nullptr, &a_surface.white));
 		if (!good) {
-			DropTextures();
+			Free(a_surface.kept);
+			Free(a_surface.black);
+			Free(a_surface.white);
 			return false;
 		}
-		screenDesc = a_screen;
-		logger::info("Pictures: reading from {}x{}, format {}", a_screen.Width, a_screen.Height, static_cast<int>(a_screen.Format));
+		a_surface.made = want;
+		logger::info("Pictures: {} surface is {}x{}, format {}", a_surface.from, want.Width, want.Height, static_cast<int>(want.Format));
 		return true;
 	}
 
-	// Draws the stage, then puts the screen back as it was, all before anyone sees it. With a model given, it
-	// is drawn once over black and once over white, and a square round it is copied out each time.
-	bool Draw(RE::Inventory3DManager* a_manager, const Graphics& a_card, RE::NiAVObject* a_model)
+	// Takes hold of a surface for this frame, unless it can't be read or is one already held.
+	void Hold(std::size_t a_which, ID3D11RenderTargetView* a_view, ID3D11Device* a_device)
 	{
-		// What is bound now is what menus are drawn to. With an upscaler that is not the window itself.
-		ID3D11RenderTargetView* view = nullptr;
-		a_card.context->OMGetRenderTargets(1, &view, nullptr);
-		if (!view && a_card.window) {
-			view = a_card.window;
-			view->AddRef();
-		}
-		if (!view) {
-			return false;
+		auto& surface = surfaces[a_which];
+		surface.from = kNames[a_which];
+		if (!a_view) {
+			return;
 		}
 		ID3D11Resource*  resource = nullptr;
 		ID3D11Texture2D* screen = nullptr;
-		view->GetResource(&resource);
+		a_view->GetResource(&resource);
 		if (resource) {
 			resource->QueryInterface(__uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&screen));
 			resource->Release();
 		}
-		D3D11_TEXTURE2D_DESC desc{};
-		if (screen) {
-			screen->GetDesc(&desc);
+		if (!screen) {
+			return;
 		}
-		if (!screen || !MakeTextures(a_card.device, desc)) {
+		D3D11_TEXTURE2D_DESC desc{};
+		screen->GetDesc(&desc);
+		const bool had = std::ranges::any_of(surfaces, [&](const Surface& a_other) { return a_other.screen == screen; });
+		surface.desc = desc;
+		if (had || desc.SampleDesc.Count != 1 || OrderOf(desc.Format) == Order::kNone || !MakeTextures(a_device, surface)) {
 			Free(screen);
-			Free(view);
+			return;
+		}
+		surface.screen = screen;
+		surface.view = a_view;
+		a_view->AddRef();
+	}
+
+	// Draws the stage, then puts every surface back as it was, all before anyone sees it. With a model given,
+	// it is drawn once over black and once over white, and a square round it is copied out each time.
+	bool Draw(RE::Inventory3DManager* a_manager, const Graphics& a_card, RE::NiAVObject* a_model)
+	{
+		ID3D11RenderTargetView* bound = nullptr;
+		a_card.context->OMGetRenderTargets(1, &bound, nullptr);
+		Hold(0, bound, a_card.device);
+		Hold(1, after, a_card.device);
+		Hold(2, a_card.window, a_card.device);
+		Hold(3, a_card.frame, a_card.device);
+		Free(bound);
+
+		const auto letGo = [&]() {
+			for (auto& surface : surfaces) {
+				Free(surface.screen);
+				Free(surface.view);
+			}
+		};
+		if (std::ranges::none_of(surfaces, [](const Surface& a_one) { return a_one.screen != nullptr; })) {
+			if (!unreadable) {
+				unreadable = true;
+				logger::warn("Pictures: none of the game's surfaces can be read (bound is format {}, {} samples), so line icons are used",
+					static_cast<int>(surfaces[0].desc.Format), surfaces[0].desc.SampleDesc.Count);
+			}
 			return false;
 		}
 
-		D3D11_BOX box{};
-		bool      good = true;
-		if (a_model) {
-			Spot       spot;
-			const auto size = RE::BSGraphics::Renderer::GetScreenSize();
-			good = Locate(a_model, spot);
-			if (good) {
-				const float scale = static_cast<float>(desc.Height) / static_cast<float>(size.height);
-				side = std::clamp(static_cast<int>(spot.radius * 2.16f * scale), 16, most);
-				const auto edge = [&](float a_middle, UINT a_room) {
-					return static_cast<UINT>(std::clamp(static_cast<int>(a_middle) - side / 2, 0, static_cast<int>(a_room) - side));
-				};
-				box.left = edge(spot.x * static_cast<float>(desc.Width) / static_cast<float>(size.width), desc.Width);
-				box.top = edge(spot.y * scale, desc.Height);
-				box.right = box.left + static_cast<UINT>(side);
-				box.bottom = box.top + static_cast<UINT>(side);
-				box.back = 1;
-			}
+		Spot       spot;
+		const auto size = RE::BSGraphics::Renderer::GetScreenSize();
+		if (a_model && !Locate(a_model, spot)) {
+			letGo();
+			return false;
 		}
-		if (good) {
-			a_card.context->CopyResource(kept, screen);
-			if (a_model) {
-				for (const bool light : { false, true }) {
-					const float shade = light ? 1.0f : 0.0f;
-					const float colour[4]{ shade, shade, shade, 0.0f };
-					a_card.context->ClearRenderTargetView(view, colour);
-					a_manager->Render();
-					a_card.context->CopySubresourceRegion(light ? white : black, 0, 0, 0, 0, screen, 0, &box);
+		// The one with the drawing on it can turn up under another name, and then all are read again.
+		const char* known = drawnTo;
+		if (known && std::ranges::none_of(surfaces, [&](const Surface& a_one) { return a_one.screen && known == a_one.from; })) {
+			known = nullptr;
+		}
+		std::array<D3D11_BOX, kNames.size()> boxes{};
+		for (std::size_t i = 0; i < surfaces.size(); ++i) {
+			auto& surface = surfaces[i];
+			if (!surface.screen) {
+				if (a_model) {
+					surface.read = false;
 				}
-			} else {
-				a_manager->Render();
+				continue;
 			}
-			a_card.context->CopyResource(screen, kept);
+			a_card.context->CopyResource(surface.kept, surface.screen);
+			if (!a_model) {
+				continue;
+			}
+			surface.read = !known || known == surface.from;
+			const float scale = static_cast<float>(surface.desc.Height) / static_cast<float>(size.height);
+			// Until one has worked, as much as can be read is, in case the model is not where it should be.
+			surface.side = worked ? std::clamp(static_cast<int>(spot.radius * 2.16f * scale), 16, surface.most) : surface.most;
+			const auto edge = [&](float a_middle, UINT a_room) {
+				return static_cast<UINT>(std::clamp(static_cast<int>(a_middle) - surface.side / 2, 0, static_cast<int>(a_room) - surface.side));
+			};
+			auto& box = boxes[i];
+			box.left = edge(spot.x * static_cast<float>(surface.desc.Width) / static_cast<float>(size.width), surface.desc.Width);
+			box.top = edge(spot.y * scale, surface.desc.Height);
+			box.right = box.left + static_cast<UINT>(surface.side);
+			box.bottom = box.top + static_cast<UINT>(surface.side);
+			box.back = 1;
 		}
-		Free(screen);
-		Free(view);
-		return good;
+		const auto render = [&]() {
+			a_manager->Render();
+			ID3D11RenderTargetView* left = nullptr;
+			a_card.context->OMGetRenderTargets(1, &left, nullptr);
+			if (left) {
+				Free(after);
+				after = left;
+			}
+		};
+		if (a_model) {
+			for (const bool light : { false, true }) {
+				const float shade = light ? 1.0f : 0.0f;
+				const float colour[4]{ shade, shade, shade, 0.0f };
+				for (const auto& surface : surfaces) {
+					if (surface.screen) {
+						a_card.context->ClearRenderTargetView(surface.view, colour);
+					}
+				}
+				render();
+				for (std::size_t i = 0; i < surfaces.size(); ++i) {
+					if (surfaces[i].screen && surfaces[i].read) {
+						a_card.context->CopySubresourceRegion(light ? surfaces[i].white : surfaces[i].black, 0, 0, 0, 0, surfaces[i].screen, 0, &boxes[i]);
+					}
+				}
+			}
+		} else {
+			render();
+		}
+		for (const auto& surface : surfaces) {
+			if (surface.screen) {
+				a_card.context->CopyResource(surface.screen, surface.kept);
+			}
+		}
+		letGo();
+		return true;
 	}
 
-	bool Fetch(ID3D11DeviceContext* a_context, ID3D11Texture2D* a_copy, std::vector<std::uint8_t>& a_out, bool a_wait)
+	bool Fetch(ID3D11DeviceContext* a_context, const Surface& a_surface, ID3D11Texture2D* a_copy, std::vector<std::uint8_t>& a_out, bool a_wait)
 	{
 		D3D11_MAPPED_SUBRESOURCE map{};
 		if (!a_copy || FAILED(a_context->Map(a_copy, 0, D3D11_MAP_READ, a_wait ? 0 : D3D11_MAP_FLAG_DO_NOT_WAIT, &map))) {
 			return false;
 		}
-		const auto order = OrderOf(screenDesc.Format);
-		const auto across = static_cast<std::size_t>(side);
+		const auto order = OrderOf(a_surface.made.Format);
+		const auto across = static_cast<std::size_t>(a_surface.side);
 		a_out.resize(across * across * 4);
 		for (std::size_t y = 0; y < across; ++y) {
 			const auto* from = static_cast<const std::uint8_t*>(map.pData) + map.RowPitch * y;
@@ -795,7 +923,16 @@ namespace
 				// The card is given a few frames to finish, so the game does not wait for it.
 				const bool wait = ++frames > 6;
 				Job        job;
-				if (!Fetch(card.context, white, job.white, wait) || !Fetch(card.context, black, job.black, wait)) {
+				const bool got = std::ranges::all_of(surfaces, [&](const Surface& a_surface) {
+					if (!a_surface.read) {
+						return true;
+					}
+					auto& shot = job.shots.emplace_back();
+					shot.from = a_surface.from;
+					shot.side = a_surface.side;
+					return Fetch(card.context, a_surface, a_surface.white, shot.white, wait) && Fetch(card.context, a_surface, a_surface.black, shot.black, wait);
+				});
+				if (!got || job.shots.empty()) {
 					if (wait) {
 						Fail("the drawing could not be read back");
 					}
@@ -806,7 +943,6 @@ namespace
 					found->second.state = State::kTaken;
 					job.id = current;
 					job.file = found->second.file;
-					job.side = side;
 					job.round = round_;
 					jobs.push_back(std::move(job));
 					wake.notify_one();
@@ -821,9 +957,41 @@ namespace
 		}
 	}
 
+	// How far along the pictures are, for the bar in our screens. The count starts afresh once all are done.
+	std::string Progress()
+	{
+		static int         made = 0;
+		static std::string last;
+		int                left = 0, ready = 0;
+		bool               off = false;
+		{
+			std::scoped_lock guard(lock);
+			off = stopped || unreadable;
+			for (const auto& [id, entry] : entries) {
+				if (entry.state == State::kWanted || entry.state == State::kTaken || id == current) {
+					++left;
+				} else if (entry.state != State::kLooking) {
+					++ready;
+				}
+			}
+		}
+		static int before = 0;  // how many were finished when this lot began
+		if (!left || ready < before) {
+			before = ready;
+		}
+		made = ready - before;
+		auto next = off ? std::string(R"("_":"off")") : left ? std::format(R"("_":[{},{}])", made, made + left) : std::string(R"("_":null)");
+		return next == last ? std::string{} : (last = std::move(next));
+	}
+
 	// Hands each page the pictures it asked for, a few at a time.
 	void Deliver()
 	{
+		if (give[icons::kMenus] && inventory::IsOpen()) {
+			if (const auto progress = Progress(); !progress.empty()) {
+				give[icons::kMenus]("{" + progress + "}");
+			}
+		}
 		for (int page = 0; page < icons::kPages; ++page) {
 			if (!give[page] || asked[page].empty()) {
 				continue;
@@ -852,11 +1020,56 @@ namespace
 		}
 	}
 
-	// Nothing to see: it is only here because the game draws items from within a menu's own drawing step.
+	void Ask(std::string_view a_menu, RE::UI_MESSAGE_TYPE a_type)
+	{
+		if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
+			queue->AddMessage(RE::BSFixedString(a_menu), a_type, nullptr);
+		}
+	}
+
+	bool Waiting()
+	{
+		std::scoped_lock guard(lock);
+		return !stopped && !unreadable && (current || !wanted.empty());
+	}
+
+	std::atomic_bool easel = false;  // the pausing menu below is up
+
+	// Nothing to see: the game only draws items from within a menu's own drawing step. This one is up only
+	// while one of our screens is, and there are pictures to make. Its settings are those of Elerium UI's
+	// inventory, which is known to be able to draw them.
+	class Easel : public RE::IMenu
+	{
+	public:
+		static constexpr auto NAME = "EmberUIPicturesPaused"sv;
+
+		Easel()
+		{
+			menuFlags.set(RE::UI_MENU_FLAGS::kPausesGame, RE::UI_MENU_FLAGS::kDisablePauseMenu, RE::UI_MENU_FLAGS::kUsesMenuContext,
+				RE::UI_MENU_FLAGS::kCustomRendering);
+			depthPriority = 3;
+			easel = true;
+		}
+
+		~Easel() override { easel = false; }
+
+		static RE::IMenu* Create() { return new Easel(); }
+
+		void PostDisplay() override
+		{
+			Step();
+			// It pauses the game, so it must never outstay the screen it is for.
+			if (!inventory::IsOpen() || !Waiting()) {
+				Ask(NAME, RE::UI_MESSAGE_TYPE::kHide);
+			}
+		}
+	};
+
+	// Always there. It hands out the pictures, and does the drawing too unless that has to be done above.
 	class Studio : public RE::IMenu
 	{
 	public:
-		static constexpr auto NAME = "EmberUIPictures";
+		static constexpr auto NAME = "EmberUIPictures"sv;
 
 		Studio()
 		{
@@ -870,7 +1083,17 @@ namespace
 
 		void PostDisplay() override
 		{
-			Step();
+			if (way == kUnseen || !inventory::IsOpen()) {
+				if (!easel) {
+					Step();
+				}
+			} else if (!easel && Waiting()) {
+				static std::chrono::steady_clock::time_point asked_;
+				if (const auto now = std::chrono::steady_clock::now(); now - asked_ > 500ms) {
+					asked_ = now;
+					Ask(Easel::NAME, RE::UI_MESSAGE_TYPE::kShow);
+				}
+			}
 			Deliver();
 		}
 	};
@@ -900,6 +1123,7 @@ namespace icons
 		}
 		ReadSkipped();
 		ui->Register(Studio::NAME, Studio::Create);
+		ui->Register(Easel::NAME, Easel::Create);
 		std::thread(Work).detach();
 	}
 
@@ -915,9 +1139,7 @@ namespace icons
 		}
 		last = now;
 		if (!ui->IsMenuOpen(Studio::NAME)) {
-			if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
-				queue->AddMessage(RE::BSFixedString(Studio::NAME), RE::UI_MESSAGE_TYPE::kShow, nullptr);
-			}
+			Ask(Studio::NAME, RE::UI_MESSAGE_TYPE::kShow);
 		}
 	}
 
@@ -950,6 +1172,9 @@ namespace icons
 		wanted.clear();
 		jobs.clear();
 		stopped = false;
+		if (!worked) {
+			way = kUnseen;
+		}
 		failures = 0;
 		logged = 0;
 		std::error_code ec;
