@@ -30,7 +30,7 @@ namespace
 	struct
 	{
 		RE::FormID id{};
-		int        hand{};  // 1 right, 2 left, 3 both
+		int        hand{};  // 1 right, 2 left, 3 both, 4 worn
 		std::chrono::steady_clock::time_point since{};
 	} wanted;                 // to go straight to a hand once it arrives, as chosen
 	int                       packRows = kPackHeight;  // how far down the pack goes now
@@ -287,7 +287,7 @@ namespace
 		std::map<std::uint64_t, std::pair<const Have*, bool>> whose;  // and whether it only just came off
 		std::vector<rules::Hang>                              things;
 		for (const auto& have : a_haves) {
-			if (!rules::IsGear(have.kind)) continue;
+			if (!rules::Stows(have.kind)) continue;
 			const auto id = have.object->GetFormID();
 			const int  came = arrived.contains(id) ? arrived[id] : 0;
 			const int  off = removed.contains(id) ? removed[id] : 0;
@@ -308,7 +308,7 @@ namespace
 		std::map<std::uint64_t, int> rank;
 		for (const auto& thing : things) rank[thing.key] = thing.rank;
 		for (const auto key : out.stowed.Fill(things, hung)) {
-			if (rank[key] == 2) out.homeless.emplace_back(whose[key]);
+			if (rank[key] == 2 && rules::IsGear(whose[key].first->kind)) out.homeless.emplace_back(whose[key]);
 		}
 		return out;
 	}
@@ -335,6 +335,12 @@ namespace
 	void Remember(const Loadout& a_loadout)
 	{
 		for (int i = 0; i < rules::kSlots; ++i) hung[i] = static_cast<std::uint32_t>(a_loadout.stowed.slot[i] >> 8);
+	}
+
+	// Copies of this that hang in a slot.
+	int Hanging(const Loadout& a_loadout, const Have& a_have)
+	{
+		return static_cast<int>(std::ranges::count_if(a_loadout.stowed.slot, [&](std::uint64_t a_key) { return a_key && (a_key >> 8) == a_have.object->GetFormID(); }));
 	}
 
 	bool PlacesFree(RE::PlayerCharacter* a_player, const RE::TESObjectARMO* a_armor, std::uint32_t a_claimed)
@@ -365,8 +371,9 @@ namespace
 		for (const auto& have : a_haves) {
 			if (!rules::IsArmour(have.kind)) continue;
 			const auto id = have.object->GetFormID();
-			const int  came = std::min(arrived.contains(id) ? arrived[id] : 0, Tiles(have));
-			const int  off = std::min(removed.contains(id) ? removed[id] : 0, Tiles(have) - came);
+			const int  spare = Tiles(have) - Hanging(loadout, have);  // a helmet can be on the belt
+			const int  came = std::min(arrived.contains(id) ? arrived[id] : 0, spare);
+			const int  off = std::min(removed.contains(id) ? removed[id] : 0, spare - came);
 			int        drop = off;  // taken off: there is no pack to put it in
 			if (came > 0) {
 				const auto* armor = have.object->As<RE::TESObjectARMO>();
@@ -397,7 +404,7 @@ namespace
 			for (const auto& have : a_haves) {
 				if (!rules::IsArmour(have.kind)) continue;
 				const auto id = have.object->GetFormID();
-				const int  came = std::min(arrived.contains(id) ? arrived[id] : 0, Tiles(have));
+				const int  came = std::min(arrived.contains(id) ? arrived[id] : 0, Tiles(have) - Hanging(loadout, have));
 				if (came <= 0) continue;
 				const auto* armor = have.object->As<RE::TESObjectARMO>();
 				const bool  wear = armor && PlacesFree(a_player, armor, claimed);
@@ -612,7 +619,7 @@ namespace carry
 		std::map<std::uint32_t, const Have*> whose;
 		bool                                 used[rules::kSlots]{};
 		for (const auto& have : haves) {
-			if (!rules::IsGear(have.kind)) continue;
+			if (!rules::Stows(have.kind)) continue;
 			whose[have.object->GetFormID()] = &have;
 			for (const bool left : { false, true }) {
 				const int slot = have.worn > 0 && (left ? have.left : have.right) ? Sheath(have.kind, left) : -1;
@@ -719,20 +726,60 @@ namespace carry
 		if (hard && rules::IsArmour(kind)) {
 			const auto* armor = a_object->As<RE::TESObjectARMO>();
 			const auto  parts = armor ? armor->GetSlotMask().underlying() : 0u;
-			Plan        plan{ "wear", "Wear it" };
-			for (const auto& [object, data] : a_player->GetInventory()) {
-				const auto* worn = object ? object->As<RE::TESObjectARMO>() : nullptr;
-				if (!worn || !data.second || !data.second->IsWorn() || !(worn->GetSlotMask().underlying() & parts)) continue;
-				if (rules::IsArmour(KindOf(object))) plan.drops.push_back({ object->GetFormID(), 1, true });
-				else plan.off.push_back(object->GetFormID());
+			const auto  loadout = Assign(haves);
+			std::vector<std::uint32_t> now;
+			for (const auto key : loadout.stowed.slot) now.push_back(static_cast<std::uint32_t>(key >> 8));
+			const bool fromBelt = a_from == rules::SlotName(rules::kHelm);
+			if (fromBelt) now[rules::kHelm] = 0;
+			if (a_from == "them" || fromBelt) {
+				Plan plan{ "wear", "Wear it" };
+				plan.after = now;
+				for (const auto& [object, data] : a_player->GetInventory()) {
+					const auto* worn = object ? object->As<RE::TESObjectARMO>() : nullptr;
+					if (!worn || !data.second || !data.second->IsWorn() || !(worn->GetSlotMask().underlying() & parts)) continue;
+					const auto other = KindOf(object);
+					if (other == Kind::kHead && !plan.after[rules::kHelm]) {
+						plan.after[rules::kHelm] = object->GetFormID();
+						plan.stows.push_back({ object->GetFormID(), "On belt" });
+					} else if (rules::IsArmour(other)) {
+						plan.drops.push_back({ object->GetFormID(), 1, true });
+					} else {
+						plan.off.push_back(object->GetFormID());
+					}
+				}
+				out.push_back(std::move(plan));
 			}
+			if (kind == Kind::kHead && !fromBelt) {
+				Plan plan{ rules::SlotName(rules::kHelm), "On belt" };
+				plan.after = now;
+				plan.self = a_from != "them";
+				if (now[rules::kHelm]) plan.drops.push_back({ now[rules::kHelm], 1, false });
+				plan.after[rules::kHelm] = id;
+				out.push_back(std::move(plan));
+			}
+			return out;
+		}
+		if (!hard && kind == Kind::kHead) {
+			Plan plan;
 			plan.after.assign(std::begin(hung), std::end(hung));
-			out.push_back(std::move(plan));
+			auto& belt = plan.after[rules::kHelm];
+			if (a_from == rules::SlotName(rules::kHelm)) {
+				plan.to = "wear";
+				plan.text = "Wear it";
+				belt = 0;
+			} else {
+				plan.to = rules::SlotName(rules::kHelm);
+				plan.text = "On belt";
+				plan.self = a_from != "pack";
+				if (belt && belt != id && carried(belt)) plan.pack.push_back(belt);
+				belt = id;
+			}
+			if (a_slots) out.push_back(std::move(plan));
 			return out;
 		}
 		if (!rules::IsGear(kind)) return out;
 
-		static const char* labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left of belt", "Right of belt" };
+		static const char* labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left of belt", "Right of belt", "On belt" };
 		if (hard) {
 			const auto   loadout = Assign(haves);
 			rules::Board board;
@@ -861,7 +908,7 @@ namespace carry
 	void Load(SKSE::SerializationInterface* a_save, std::uint32_t a_length)
 	{
 		std::uint32_t old[rules::kSlots]{};
-		if (a_length != sizeof(old) || a_save->ReadRecordData(old, sizeof(old)) != sizeof(old)) return;
+		if (a_length > sizeof(old) || a_save->ReadRecordData(old, a_length) != a_length) return;  // shorter from before there were as many slots
 		for (int i = 0; i < rules::kSlots; ++i) {
 			RE::FormID id = 0;
 			hung[i] = old[i] && a_save->ResolveFormID(old[i], id) ? id : 0;
@@ -888,8 +935,8 @@ namespace carry
 	{
 		if (CarryMode() != kHardcore) return true;
 		const auto kind = KindOf(a_object);
-		if (rules::IsArmour(kind)) return false;
-		if (!rules::IsGear(kind) || kind == rules::Kind::kAmmo) return true;
+		if (rules::IsArmour(kind) && kind != rules::Kind::kHead) return false;
+		if (!rules::Stows(kind) || kind == rules::Kind::kAmmo) return true;
 		return Assign(Read(a_player)).stowed.Take(1, kind);
 	}
 
@@ -913,6 +960,7 @@ namespace carry
 	{
 		for (std::size_t i = 0; i < a_plan.after.size() && i < rules::kSlots; ++i) hung[i] = a_plan.after[i];
 		wanted = {};
+		if (a_plan.to == "wear") wanted = { a_object->GetFormID(), 4, std::chrono::steady_clock::now() };
 		if (a_plan.hand) wanted = { a_object->GetFormID(), a_plan.hand, std::chrono::steady_clock::now() };
 		logger::info("Hardcore: {:08X} to {}, dropping {}", a_object->GetFormID(), a_plan.text, a_plan.drops.size());
 	}

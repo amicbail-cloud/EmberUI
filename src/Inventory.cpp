@@ -1424,7 +1424,7 @@ namespace
 		} else if (verb == "hold") {
 			// Out of its slot and into the hand it is for. Asked first if that means dropping something.
 			auto       plans = carry::Plans(player, object, from, SlotsShown());
-			const auto hand = std::ranges::find_if(plans, [](const carry::Plan& a_plan) { return a_plan.hand != 0; });
+			const auto hand = std::ranges::find_if(plans, [](const carry::Plan& a_plan) { return a_plan.hand != 0 || a_plan.to == "wear"; });
 			if (hand == plans.end()) {
 				Send();
 			} else if (hand->drops.empty()) {

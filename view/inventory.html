@@ -173,7 +173,8 @@ function send(s){if(window.inventoryAction)window.inventoryAction(s)}
 function act(verb){var i=selected();if(trading()&&/^(buy|sell)/.test(verb)){offer(verb);return}if(verb==='takeall'){send('takeall:0:0');return}if(verb==='pairset'){send('pairset:0:0');return}if(!i){return}if(i.pair){if(verb==='pairuse'||verb==='pairdel')pairAct(verb,i.pair);return}viewing=false;send(verb+':'+i.k+':'+i.id+(verb==='move'||verb==='hold'||((verb==='unequip'||verb==='drop')&&body)?':'+here():''))}
 function here(){var c=body&&cells()[spot];return c?c.dataset.slot||'worn':'pack'}
 var GEAR={sword:1,axe:1,mace:1,dagger:1,staff:1,gsword:1,gaxe:1,bow:1,xbow:1,shield:1,torch:1};
-function places(i){return i.type!=='Ammunition'&&!!GEAR[i.sub]}
+function places(i){return i.type!=='Ammunition'&&(!!GEAR[i.sub]||/\bhead\b/.test(i.slot)&&!/\bbody\b/.test(i.slot))}
+function inslot(){return /^(back|bow|shield|hip|dag|helm)/.test(here())}
 // The slots on the body are there to be used.
 function slotted(){return data.mode===2||!!data.ied}
 function actions(i){var a=[];
@@ -189,8 +190,8 @@ function actions(i){var a=[];
   // Something you have on, or in a slot: taken off, or moved to somewhere else it fits.
   if(body&&data.screen==='items'&&(i.worn||places(i))){
     // With Hardcore a thing in a slot has no inventory to go back to, so it is taken in hand, moved or dropped.
-    if(places(i)&&here()!=='R'&&here()!=='L')a.push(['hold','Equip','E']);
-    if(here()==='R'||here()==='L'||!places(i)||data.mode!==2)a.push(['unequip','Unequip',places(i)&&here()!=='R'&&here()!=='L'?'U':'E']);
+    if(places(i)&&inslot())a.push(['hold','Equip','E']);
+    if(!inslot()||data.mode!==2)a.push(['unequip','Unequip',inslot()?'U':'E']);
     if(places(i))a.push(['move','Move','M']);
     if(!i.quest)a.push(['drop','Drop','R']);
     a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
@@ -285,7 +286,7 @@ function render(){
   $('hints').innerHTML=keys.map(function(h){var tag=h[2]?'button':'span';return '<'+tag+' '+(h[2]||'')+' style="white-space:nowrap'+(h[3]?';color:var(--ink)':'')+'"><b style="border:1px solid '+(h[3]?'var(--acc);background:var(--acc);color:#14130f;text-shadow:none':'#6a685e;color:var(--ink)')+';border-radius:3px;padding:0 6px">'+h[0]+'</b> '+h[1]+'</'+tag+'>'}).join('');}
 var PADNAME={hold:'A',read:'A',pairuse:'A',pairdel:'X',pairset:'X',unequip:'A',equip:'A',right:'RT',left:'LT',drop:'X',move:'X',favourite:'Y',take:'A',store:'A',takeone:'X',storeone:'X',takeall:'Y',buy:'A',sell:'A',buyone:'X',sellone:'X'};
 // On the inventory screen the triggers change panel, so A takes the right hand and LS the left.
-function keyOf(a){return !data.pad?a[2]:body&&a[0]==='drop'?'LS':body&&a[0]==='unequip'&&a[2]==='U'?'Y':body&&a[0]==='favourite'&&data.mode!==2&&selected()&&places(selected())&&here()!=='R'&&here()!=='L'?'':data.screen==='items'&&a[0]==='right'?'A':data.screen==='items'&&!body&&a[0]==='move'?'LS':data.screen==='items'&&a[0]==='left'?(!body&&slotted()&&selected()&&places(selected())?'':'LS'):PADNAME[a[0]]}
+function keyOf(a){return !data.pad?a[2]:body&&a[0]==='drop'?'LS':body&&a[0]==='unequip'&&a[2]==='U'?'Y':body&&a[0]==='favourite'&&data.mode!==2&&selected()&&places(selected())&&inslot()?'':data.screen==='items'&&a[0]==='right'?'A':data.screen==='items'&&!body&&a[0]==='move'?'LS':data.screen==='items'&&a[0]==='left'?(!body&&slotted()&&selected()&&places(selected())?'':'LS'):PADNAME[a[0]]}
 var CARRY={sword:['hipL','hipR'],axe:['hipL','hipR'],mace:['hipL','hipR'],torch:['hipR'],dagger:['dagL','dagR'],staff:['back1','back2'],gsword:['back1','back2'],gaxe:['back1','back2'],bow:['bow'],xbow:['bow'],shield:['shield'],potion:['belt']};
 function cell(label,ghost,item,text,off,held,at){var full=!off&&(item||text);return '<button class="cell'+(full?' full':'')+(off?' off':'')+(full&&item&&picked(item)?' on':'')+'"'+(at?' data-slot="'+at+'"':'')+(full&&item?' data-worn="'+item.k+'"':'')+'>'+(item&&!off?pic(item.m,46,icon(P[item.i],22)):full&&held?pic(held.m,46,icon(P[held.i],22)):icon(P[ghost],22))+'<span style="min-width:0"><small>'+label+'</small><b>'+(off?'Needs IED':item?item.n+(item.c>1&&item.worn?' ('+item.c+')':''):text||'Empty')+'</b></span></button>'}
 function group(title,cells,cols){return '<div class="sec">'+title+'</div><div class="grid"'+(cols?' style="grid-template-columns:repeat('+cols+',minmax(0,1fr))"':'')+'>'+cells.join('')+'</div>'}
@@ -381,7 +382,7 @@ function worn(){
     +group('Head and torso',[cell('Helmet','armor',covers('head'),'',false,null,'head'),cell('Amulet','gem',covers('amulet'),'',false,null,'amulet'),cell('Body','armor',covers('body'),'',false,null,'body')]);
   [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display=hard?'none':''});
   if(ied)html+=group('Back',[stow('back1','Great or staff','sword'),stow('back2','Great or staff','sword'),stow('bow','Bow or crossbow','bow'),stow('shield','Shield only','shield'),quiver])
-    +group('Hips',[stow('hipL','Left hip','sword'),stow('hipR','Right hip or torch','sword'),stow('belt','Belt potion','potion'),stow('dagL','Left dagger','dagger'),stow('dagR','Right dagger','dagger')]);
+    +group('Hips',[stow('hipL','Left hip','sword'),stow('hipR','Right hip or torch','sword'),stow('belt','Belt potion','potion'),stow('dagL','Left dagger','dagger'),stow('dagR','Right dagger','dagger'),stow('helm','Helmet on belt','armor')]);
   html+=group('Hands and feet',[cell('Gauntlets','armor',covers('hands'),'',false,null,'hands'),cell('Ring','gem',covers('ring'),'',false,null,'ring'),cell('Boots','armor',covers('feet'),'',false,null,'feet')]);
   if(!ied)html+=group('Ammunition',[quiver]);
   // Anything on you that has no slot above, such as a cloak or a second ring.
@@ -498,7 +499,7 @@ function placing(){if(!place)return;var on=targets(),t=place.t[place.at],all=cel
   [].forEach.call(document.querySelectorAll('#leftpn,#sheetpn,#wornpn'),function(p){p.className='pn'+(p.contains($('worn'))?'':' dim')});
   var c=on[place.at];if(c){c.className+=' here';c.scrollIntoView({block:'nearest'})}
   var red=function(x){return '<p class="warn">'+x+'</p>'},say=function(x){return '<p style="color:var(--muted)">'+x+'</p>'};
-  place.word=t.to==='drop'?'Drop it':(place.from==='them'?'Take':place.from==='shop'?'Buy':place.from==='pack'?(/^[RL]$/.test(t.to)?'Equip':'Stow'):place.t.length<2&&/^[RL]$/.test(t.to)?'Equip':'Move')+(t.drops?' and drop':t.off||(t.self&&data.mode!==2)?' and unequip':'');
+  place.word=t.to==='drop'?'Drop it':t.to==='wear'?'Wear'+(t.drops?' and drop':''):(place.from==='them'?'Take':place.from==='shop'?'Buy':place.from==='pack'?(/^[RL]$/.test(t.to)?'Equip':'Stow'):place.t.length<2&&/^[RL]$/.test(t.to)?'Equip':'Move')+(t.drops?' and drop':t.off||(t.self&&data.mode!==2)?' and unequip':'');
   box.innerHTML='<div class="cz" style="font-size:25px">'+place.n+'</div><div class="knot"></div><div class="ln"><span>'+(t.to==='drop'?'':'To')+'</span><b>'+t.t+'</b></div>'
     +(t.drops?red('Drops '+t.drops):'')+(t.off?red('Unequips '+t.off):'')+(t.self?red('Unequips '+place.n):'')
     +(t.notes||[]).map(say).join('')

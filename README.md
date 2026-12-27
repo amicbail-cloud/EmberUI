@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.49
+## Status: 0.1.50
+
+0.1.50: a helmet can hang on the belt, in a place of its own beside the hips, and is seen there with Immersive Equipment Displays.
+In Hardcore a helmet you change goes there if it is empty, and is dropped if not. Not yet tried in game.
 
 0.1.49: what you picked up in Hardcore vanished, whichever place was chosen. The game was asked to pick up none of it, and did: the
 thing left the ground and nothing was got. The number is now given, and if a thing still leaves the ground without arriving it is

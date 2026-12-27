@@ -73,6 +73,7 @@ namespace
 		case Kind::kCrossbow: return { a_hung.id, "WeaponBow", false };
 		case Kind::kShield: return { a_hung.id, "ShieldBack", false };
 		case Kind::kTorch: return { a_hung.id, "WeaponAxeReverse", false };
+		case Kind::kHead: return { a_hung.id, "ExtraPelvisArmorHelmet1", false };
 		case Kind::kAmmo: return { a_hung.id, "Quiver", false };
 		default: return {};
 		}
