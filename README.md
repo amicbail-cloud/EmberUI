@@ -7,7 +7,8 @@ A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 0.1.33: the first play test of 0.1.32 made no item pictures: each model loaded, but nothing was found where the drawing was
 looked for. Every surface the game may draw on is now watched, and if all stay blank a second way of drawing is tried. The
 log names the way and the surface that worked. A bar at the bottom right shows how far along the pictures are. Placing the
-HUD on screen opened as meant, with the menu closing itself. Not yet tried in game.
+HUD on screen opened as meant, with the menu closing itself. In Hardcore, a weapon you have put away now shows where it
+hangs on the body and not in the hand. Not yet tried in game.
 
 0.1.32: place the HUD on screen. Screen layout in the MCM has a switch that closes the menu, freezes the game and lets you
 move the real HUD about on a grid of five rows and five columns. W A S D, the arrows or the D-pad move a part; up and down

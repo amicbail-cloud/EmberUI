@@ -553,15 +553,24 @@ namespace carry
 				tile.key, have->object->GetFormID(), found->second.x, found->second.y, size.w, size.h,
 				found->second.turned ? "true" : "false", rules::Stacks(have->kind) ? have->count - have->worn : 1);
 		}
-		std::string slots, loose;
+		std::string slots, loose, put;
 		if (mode == kHardcore) {
-			const auto loadout = Assign(haves);
+			const auto  loadout = Assign(haves);
+			const auto* state = a_player->AsActorState();
+			const bool  drawn = state && state->IsWeaponDrawn();
 			for (int i = 0; i < rules::kSlots; ++i) {
 				if (loadout.stowed.slot[i]) {
-					// Only what is really hung there, not what is in a hand and would be.
-					const bool inHand = (loadout.stowed.slot[i] & 0xFF) >= 128;
-					if (!inHand || i == rules::kQuiver) {
-						slots += std::format(R"({}"{}":"{:08X}")", slots.empty() ? "" : ",", rules::SlotName(i), loadout.stowed.slot[i] >> 8);
+					// Only what is really hung there. The game still counts a weapon as in the hand once it is put
+					// away, but then it is on the body. A torch stays in the hand, drawn or not.
+					const auto  id = static_cast<RE::FormID>(loadout.stowed.slot[i] >> 8);
+					const bool  equipped = (loadout.stowed.slot[i] & 0xFF) >= 128;
+					const auto* object = RE::TESForm::LookupByID<RE::TESBoundObject>(id);
+					const bool  inHand = equipped && i != rules::kQuiver && (drawn || (object && object->Is(RE::FormType::Light)));
+					if (!inHand) {
+						slots += std::format(R"({}"{}":"{:08X}")", slots.empty() ? "" : ",", rules::SlotName(i), id);
+						if (equipped && i != rules::kQuiver) {
+							put += std::format(R"({}"{:08X}")", put.empty() ? "" : ",", id);
+						}
 					}
 				}
 			}
@@ -569,8 +578,8 @@ namespace carry
 				loose += std::format(R"({}"{:08X}")", loose.empty() ? "" : ",", have->object->GetFormID());
 			}
 		}
-		return std::format(R"("mode":{},"gw":{},"gh":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],)", mode, Width(), Height(),
-			over.size(), list, slots, loose);
+		return std::format(R"("mode":{},"gw":{},"gh":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],"put":[{}],)", mode, Width(), Height(),
+			over.size(), list, slots, loose, put);
 	}
 
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count)

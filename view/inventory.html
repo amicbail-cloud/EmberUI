@@ -294,7 +294,9 @@ function worn(){
   // Stow slots are worked out from what is carried, favourites first.
   if(ied&&!off&&!hard)mine.filter(function(x){return !x.worn&&CARRY[x.sub]}).sort(function(a,b){return (b.fav?1:0)-(a.fav?1:0)}).forEach(function(x){for(var n=0;n<Math.min(x.c,2);n++){var k=CARRY[x.sub].filter(function(k){return !auto[k]})[0];if(k)auto[k]=x}});
   function stow(k,label,ghost){return cell(label,ghost,auto[k],'',off)}
-  var html=group('In your hands',[cell('Right hand','sword',inHand('R',data.rhand),data.rhand,false,data.rpic),cell('Left hand','shield',inHand('L',data.lhand),data.lhand,false,data.lpic)],2)
+  // Put away, a weapon hangs on the body and the hand is empty.
+  function hand(label,ghost,h,name,p){var i=inHand(h,name);return hard&&i&&(data.put||[]).indexOf(i.id)>=0?cell(label,ghost,null,'',false):cell(label,ghost,i,name,false,p)}
+  var html=group('In your hands',[hand('Right hand','sword','R',data.rhand,data.rpic),hand('Left hand','shield','L',data.lhand,data.lpic)],2)
     +group('Head and torso',[cell('Helmet','armor',covers('head')),cell('Amulet','gem',covers('amulet')),cell('Body','armor',covers('body'))]);
   [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display=hard?'none':''});
   if(ied)html+=group('Back',[stow('back1','Great or staff','sword'),stow('back2','Great or staff','sword'),stow('bow','Bow or crossbow','bow'),stow('shield','Shield only','shield'),quiver])
