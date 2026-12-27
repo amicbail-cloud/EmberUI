@@ -7,6 +7,7 @@
 #include "Icons.h"
 #include "Json.h"
 #include "Loot.h"
+#include "Placing.h"
 #include "PrismaUI_API.h"
 #include "Quests.h"
 #include "Settings.h"
@@ -48,6 +49,9 @@ namespace
 
 	bool Covered()
 	{
+		if (placing::Active()) {
+			return false;  // frozen, with the HUD on show to be moved about
+		}
 		auto* ui = RE::UI::GetSingleton();
 		// The wheel is ours to draw even when the game is paused behind it.
 		return !ui || !ui->IsShowingMenus() || (ui->GameIsPaused() && !favourites::Open()) ||
@@ -170,8 +174,8 @@ namespace
 			std::format(R"("type":{{"font":{},"size":{},"sub":{},"talk":{}}},"lootScale":{},"handsStyle":{},"hudStyle":{})", settings.font, settings.subtitleSize, settings.subtitlePlace, settings.talkPlace, settings.lootScale, settings.handsStyle, settings.hudStyle), body);
 		SendIfChanged(lastSubtitle, subtitles::Update(settings), body);
 		std::string layout;
-		for (const auto& place : settings.places) {
-			layout += std::format(R"({}"{}":[{},{}])", layout.empty() ? "" : ",", place.key, place.zone, place.order);
+		for (const auto& place : settings.Places()) {
+			layout += std::format(R"({}"{}":[{},{},{}])", layout.empty() ? "" : ",", place.key, place.zone, place.order, place.face);
 		}
 		SendIfChanged(lastLayout, R"("layout":{)" + layout + "}", body);
 		SendIfChanged(lastCompass, game::Compass(player), body);
@@ -207,6 +211,9 @@ namespace
 			Send(waiting);
 		}
 		held.clear();
+		if (placing::Due() && !wheel) {
+			placing::Open();
+		}
 	}
 
 	// The game's HUD is hidden from its own frame, after it has drawn itself, so it never shows through.
@@ -284,7 +291,8 @@ namespace
 	class Events :
 		public RE::BSTEventSink<RE::MenuOpenCloseEvent>,
 		public RE::BSTEventSink<RE::TESMagicEffectApplyEvent>,
-		public RE::BSTEventSink<RE::LevelIncrease::Event>
+		public RE::BSTEventSink<RE::LevelIncrease::Event>,
+		public RE::BSTEventSink<SKSE::ModCallbackEvent>
 	{
 	public:
 		static Events* Get()
@@ -298,6 +306,10 @@ namespace
 			// MCM lives inside the journal menu, so read the switches again when it closes.
 			if (a_event && !a_event->opening && a_event->menuName == RE::JournalMenu::MENU_NAME) {
 				Settings::Get().Load();
+				if (Settings::Get().placeHud) {
+					Settings::Get().PlaceDone();
+					placing::Ask();
+				}
 			}
 			// The player stops updating while the game is paused, so hide from here.
 			SKSE::GetTaskInterface()->AddTask([]() {
@@ -325,6 +337,15 @@ namespace
 		{
 			if (a_event && Settings::Get().notifications != Settings::kOff) {
 				Post(std::format(R"("banner":{{"eyebrow":"Level up","title":"Level {}","text":"Open your skills menu to choose an attribute."}})", a_event->newLevel));
+			}
+			return RE::BSEventNotifyControl::kContinue;
+		}
+
+		// SkyUI says when anything in an MCM page is clicked.
+		RE::BSEventNotifyControl ProcessEvent(const SKSE::ModCallbackEvent* a_event, RE::BSTEventSource<SKSE::ModCallbackEvent>*) override
+		{
+			if (a_event && a_event->eventName == "SKICP_optionSelected") {
+				placing::Watch();
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
@@ -368,6 +389,10 @@ namespace hud
 		if (auto* source = RE::LevelIncrease::GetEventSource()) {
 			source->AddEventSink(Events::Get());
 		}
+		if (auto* source = SKSE::GetModCallbackEventSource()) {
+			source->AddEventSink(Events::Get());
+		}
+		placing::Install(prisma, view, []() { resend = true; });
 		vanilla::Listen(Message, Notice, LowMagicka);
 		PlayerUpdate::Install();
 		HudFrame::Install();
@@ -384,5 +409,6 @@ namespace hud
 		quests::Reset();
 		loot::Reset();
 		favourites::Reset();
+		placing::Reset();
 	}
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <span>
 
 // How each part of the HUD shows. MCM Helper writes the player's choices to Data/MCM/Settings/EmberUI.ini.
 struct Settings
@@ -68,19 +69,40 @@ struct Settings
 	static constexpr int kFonts = 11;
 	int calmDelay{ 5 };  // seconds a Dynamic part stays after it last mattered
 
-	// Where each movable part sits. Zones: 0 top left, 1 top centre, 2 top right, 3 left centre,
-	// 4 right centre, 5 bottom left, 6 bottom centre, 7 bottom right. Lower order is higher up.
+	// Where each movable part sits: one of 25 positions, five across and five down. 0 to 7 are the eight there were at
+	// first (top left, top centre, top right, left centre, right centre, bottom left, bottom centre, bottom right); the
+	// view's POS table has them all. Lower order is higher up. Face: 0 by position, 1 left to right, 2 right to left.
 	struct Place
 	{
 		const char* key;   // name the view uses
 		const char* name;  // name in the ini keys
 		int         zone;
 		int         order;
+		int         face{ 0 };
 	};
+	static constexpr int kZones = 25;
 	std::array<Place, 11> places{ { { "clock", "Clock", 0, 1 }, { "compass", "Compass", 1, 1 }, { "enemy", "Enemy", 1, 2 },
 		{ "banner", "Banner", 1, 3 }, { "notifications", "Notifications", 2, 1 }, { "location", "Location", 5, 1 },
 		{ "level", "Level", 5, 2 }, { "carrygold", "CarryGold", 5, 3 }, { "bars", "Bars", 5, 4 }, { "shout", "Shout", 7, 1 },
 		{ "equipment", "Equipment", 7, 2 } } };
+	// The Corner style keeps an arrangement of its own.
+	std::array<Place, 9> cornerPlaces{ { { "corner", "CornerHands", 0, 1 }, { "clock", "CornerClock", 2, 1 },
+		{ "compass", "CornerCompass", 1, 1 }, { "enemy", "CornerEnemy", 1, 2 }, { "banner", "CornerBanner", 1, 3 },
+		{ "notifications", "CornerNotifications", 2, 2 }, { "location", "CornerLocation", 5, 1 },
+		{ "level", "CornerLevel", 5, 2 }, { "carrygold", "CornerCarryGold", 5, 3 } } };
+	bool placeHud{ false };  // the MCM's button for moving them about on screen
+
+	struct Chosen
+	{
+		std::string key;
+		int         zone, order, face;
+	};
+
+	std::span<Place>       Places() { return hudStyle == 1 ? std::span<Place>(cornerPlaces) : std::span<Place>(places); }
+	std::span<const Place> Places() const { return hudStyle == 1 ? std::span<const Place>(cornerPlaces) : std::span<const Place>(places); }
+	void                   SetPlaces(const std::vector<Chosen>& a_chosen);  // for the HUD style in use, and kept by the MCM
+	void                   PlaceDone();                                     // turns the MCM's button off again
+	static bool            PlaceWanted();                                   // that button is on in the file at this moment
 
 	static Settings& Get();
 	void             Load();

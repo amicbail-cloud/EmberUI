@@ -78,7 +78,7 @@
           "id": "iHudStyle:Main",
           "type": "enum",
           "text": "HUD style",
-          "help": "Classic: bars, weapons and shout each in their own place. Corner: weapons, spells, shout and arrows as pictures at the top left, with health, magicka and stamina curved round them, the largest outside. Anything else set to top left moves to top right.",
+          "help": "Classic: bars, weapons and shout each in their own place. Corner: weapons, spells, shout and arrows as pictures with health, magicka and stamina curved round them, the largest outside. Each style keeps its own arrangement: see Screen layout.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -900,7 +900,26 @@
       "content": [
         {
           "type": "header",
-          "text": "Position"
+          "text": "On screen"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "bPlaceHud:Main",
+          "type": "toggle",
+          "text": "Place the HUD on screen",
+          "help": "Turn on: the menu closes, the game freezes, and you move the real HUD about on a five by five grid and choose which way each part faces. If the menu stays open, close it yourself. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "By hand, Classic style: position"
         },
         {
           "type": "header",
@@ -921,7 +940,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -952,7 +988,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -983,7 +1036,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1014,7 +1084,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1045,7 +1132,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1076,7 +1180,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1107,7 +1228,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1138,7 +1276,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1169,7 +1324,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1200,7 +1372,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1231,7 +1420,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },

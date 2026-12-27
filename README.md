@@ -2,7 +2,14 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.31
+## Status: 0.1.32
+
+0.1.32: place the HUD on screen. Screen layout in the MCM has a switch that closes the menu, freezes the game and lets you
+move the real HUD about on a grid of five rows and five columns. W A S D, the arrows or the D-pad move a part; up and down
+swap its order with its neighbours before it leaves them. Q and E (LB and RB) choose a part, F (X) swaps the way it faces,
+R (Y) puts everything back, Enter (A) saves and Esc (B) cancels. The mouse can pick and drag. The Classic and Corner styles
+each keep an arrangement of their own. On the right of the screen, parts now face right to left unless told otherwise.
+Not yet tried in game.
 
 0.1.31: item pictures. Things are shown as pictures taken from their own 3D models, modded ones included, in the
 inventory, magic, container and favourites screens, the wheel, quick loot and the hands and ammunition on the HUD.
@@ -19,7 +26,7 @@ style; magic and favourites stay as lists. Among boxes the arrows move every way
 
 HUD style, a menu under HUD parts: Classic, or Corner. In Corner the hands, shout and arrows are pictures in circles at the
 top left, the right hand above and the left below, with health, magicka and stamina curved round them. The one with the
-largest maximum is outside. What was at the top left moves to the top right. Not yet tried in game.
+largest maximum is outside. Not yet tried in game.
 
 In Classic, hands on the HUD can be pictures only: each in a circle, the left a little above the right, with an enchantment's charge
 round the outer half. Orange means nearly empty, a green ring a poisoned blade. Not yet tried in game.

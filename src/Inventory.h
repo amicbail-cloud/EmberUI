@@ -10,4 +10,5 @@ namespace inventory
 	void Reset();                                        // after a load or a new game: close it
 	bool CanOpenFavourites();                            // the favourites list is able to open
 	bool OpenFavourites();
+	void ShowPointer(bool a_show);                       // PrismaUI's pointer, for a screen that has focus
 }

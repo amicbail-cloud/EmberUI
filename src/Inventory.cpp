@@ -1116,6 +1116,8 @@ namespace inventory
 
 	bool IsOpen() { return open; }
 
+	void ShowPointer(bool a_show) { Pointer(a_show); }
+
 	bool CanOpenFavourites() { return prisma && ready && !open && !prisma->HasAnyActiveFocus(); }
 
 	bool OpenFavourites()

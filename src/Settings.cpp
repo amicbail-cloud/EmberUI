@@ -106,10 +106,13 @@ namespace
 		set("iCompassQuest", a_defaults.compassQuest);
 		set("iUnits", a_defaults.units);
 		set("iUndiscovered", a_defaults.undiscovered);
-		for (const auto& place : a_defaults.places) {
-			set("i"s + place.name + "Zone", place.zone);
-			set("i"s + place.name + "Order", place.order);
-		}
+		const auto put = [&](const Settings::Place& a_place) {
+			set("i"s + a_place.name + "Zone", a_place.zone);
+			set("i"s + a_place.name + "Order", a_place.order);
+			set("i"s + a_place.name + "Face", a_place.face);
+		};
+		std::ranges::for_each(a_defaults.places, put);
+		std::ranges::for_each(a_defaults.cornerPlaces, put);
 
 		auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString("bReset:Main"), false);
 		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
@@ -132,6 +135,53 @@ void Settings::SetFavView(int a_view)
 		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
 		vm->DispatchStaticCall("MCM", "SetModSettingInt", args, callback);
 	}
+}
+
+void Settings::SetPlaces(const std::vector<Chosen>& a_chosen)
+{
+	auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+	const auto set = [&](const std::string& a_key, std::int32_t a_value) {
+		if (vm) {
+			auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString((a_key + ":Main").c_str()), std::move(a_value));
+			RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+			vm->DispatchStaticCall("MCM", "SetModSettingInt", args, callback);
+		}
+	};
+	for (auto& place : Places()) {
+		for (const auto& chosen : a_chosen) {
+			if (chosen.key != place.key) {
+				continue;
+			}
+			const auto change = [&](int& a_now, int a_next, const char* a_what) {
+				if (a_now != a_next) {
+					a_now = a_next;
+					set("i"s + place.name + a_what, a_next);
+				}
+			};
+			change(place.zone, std::clamp(chosen.zone, 0, kZones - 1), "Zone");
+			change(place.order, std::clamp(chosen.order, 1, 11), "Order");
+			change(place.face, std::clamp(chosen.face, 0, 2), "Face");
+		}
+	}
+}
+
+void Settings::PlaceDone()
+{
+	placeHud = false;
+	if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
+		auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString("bPlaceHud:Main"), false);
+		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+		vm->DispatchStaticCall("MCM", "SetModSettingBool", args, callback);
+	}
+}
+
+bool Settings::PlaceWanted()
+{
+	std::error_code ec;
+	Values          values;
+	Read(std::filesystem::absolute("Data/MCM/Settings/EmberUI.ini", ec), values);
+	const auto found = values.find("bplacehud");
+	return found != values.end() && found->second != 0;
 }
 
 void Settings::Load()
@@ -165,6 +215,7 @@ void Settings::Load()
 			vm->DispatchStaticCall("MCM", "SetModSettingBool", args, callback);
 		}
 	}
+	placeHud = value("bPlaceHud", 0) != 0;
 	// A part set to 0 follows the "Show everything" switch; 1 to 3 are its own dynamic, on or off.
 	const int  all = std::clamp(value("iAll", kOn), 0, 2);
 	const auto mode = [&](const char* a_key) {
@@ -228,9 +279,14 @@ void Settings::Load()
 
 	// The member initialisers hold the defaults, so read them from a fresh copy.
 	const Settings fresh;
-	for (std::size_t i = 0; i < places.size(); ++i) {
-		const std::string name = places[i].name;
-		places[i].zone = std::clamp(value(("i" + name + "Zone").c_str(), fresh.places[i].zone), 0, 7);
-		places[i].order = std::clamp(value(("i" + name + "Order").c_str(), fresh.places[i].order), 1, 11);
-	}
+	const auto     arrange = [&](auto& a_places, const auto& a_fresh) {
+		for (std::size_t i = 0; i < a_places.size(); ++i) {
+			const std::string name = a_places[i].name;
+			a_places[i].zone = std::clamp(value(("i" + name + "Zone").c_str(), a_fresh[i].zone), 0, kZones - 1);
+			a_places[i].order = std::clamp(value(("i" + name + "Order").c_str(), a_fresh[i].order), 1, 11);
+			a_places[i].face = std::clamp(value(("i" + name + "Face").c_str(), 0), 0, 2);
+		}
+	};
+	arrange(places, fresh.places);
+	arrange(cornerPlaces, fresh.cornerPlaces);
 }
