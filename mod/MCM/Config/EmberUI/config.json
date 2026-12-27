@@ -88,6 +88,19 @@
           }
         },
         {
+          "id": "iHandsStyle:Main",
+          "type": "enum",
+          "text": "Weapon and spell names",
+          "help": "For the Classic HUD style. Shown: the name, its enchantment or cost, and a picture. Hidden: only the picture, with its charge under it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Shown",
+              "Hidden, pictures only"
+            ]
+          }
+        },
+        {
           "type": "header",
           "text": "Each part"
         },
@@ -238,19 +251,6 @@
               "Dynamic",
               "Always on",
               "Always off"
-            ]
-          }
-        },
-        {
-          "id": "iHandsStyle:Main",
-          "type": "enum",
-          "text": "Weapons and spells as",
-          "help": "For the Classic HUD style. Names and pictures: the name, its enchantment or cost, and a picture. Pictures only: each hand is a picture in a circle, with the enchantment's charge round half of it.",
-          "valueOptions": {
-            "sourceType": "ModSettingInt",
-            "options": [
-              "Names and pictures",
-              "Pictures only"
             ]
           }
         },

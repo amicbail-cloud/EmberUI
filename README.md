@@ -2,10 +2,19 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.34
+## Status: 0.1.35
 
-0.1.34: the Corner HUD's bars had no colour in the game, so they are drawn in pieces of plain colour instead. Line icons in
-the circles are larger. Not yet tried in game.
+0.1.35: from the second play test. In the inventory and in containers, View (RS or V) shows the details of what is picked out
+in a box beside it: damage or armour against what you have on, speed, reach, critical damage, stagger, charge, what its
+enchantment does and which plugin it is from. The card at the bottom right is gone from both. LB and RB (Z and C) go on past
+the last category into Worn and readied, where the D-pad or arrows move among the slots. The Corner HUD's bars are solid
+shapes with a smooth change of colour, and have no numbers. "Weapon and spell names" sits under HUD style in the MCM; hidden,
+the Classic HUD shows only the pictures, with no circle. Long things lie from corner to corner in their pictures, and spells
+and shouts keep line icons, in the colour of their element. Pictures from earlier versions are made again once. The game's own
+subtitles no longer show behind these screens. Not yet tried in game.
+
+0.1.34: made item pictures in the game for the first time, from the menu that pauses it. The Corner HUD's bars had no colour in the game, so they are drawn in pieces of plain colour instead. Line icons in
+the circles are larger.
 
 0.1.33: the first play test of 0.1.32 made no item pictures: each model loaded, but nothing was found where the drawing was
 looked for. Every surface the game may draw on is now watched, and if all stay blank a second way of drawing is tried. The

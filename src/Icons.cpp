@@ -21,7 +21,6 @@ namespace
 	constexpr auto kFolder = "Data/SKSE/Plugins/EmberUI/Pictures";
 	constexpr int  kLoadFrames = 240;   // how long a model gets to load
 	constexpr int  kSettle = 4;         // frames for an item's textures to arrive
-	constexpr int  kSettleMagic = 12;   // and for a spell's effect to get going
 	constexpr int  kTries = 3;          // blanks in a row, with nothing ever drawn, before the next way is tried
 	constexpr int  kLogged = 24;        // how many attempts are described in the log
 
@@ -38,7 +37,7 @@ namespace
 	{
 		State       state = State::kLooking;
 		bool        soon = false;  // the HUD or wheel wants it, so it goes first
-		bool        magic = false;
+		bool        weapon = false;
 		std::string file;  // empty for things made in this game, whose ids mean nothing in another
 		std::string text;  // the finished picture, ready for the page
 	};
@@ -54,17 +53,18 @@ namespace
 	// The ways of getting the game to draw, tried in turn until one works.
 	enum Way : int
 	{
-		kUnseen,  // from a menu that is always there, while something else pauses the game
-		kPausing,  // from a menu that pauses the game itself, set up as Elerium UI's is
+		kPausing,  // from a menu that pauses the game itself, set up as Elerium UI's is: worked in the first play test
+		kUnseen,   // from a menu that is always there, while something else pauses the game: drew nothing there
 		kWays
 	};
-	constexpr std::array kWayNames{ "always there", "pausing" };
+	constexpr std::array kWayNames{ "pausing", "always there" };
 
 	struct Job
 	{
 		RE::FormID        id = 0;
 		std::string       file;
 		std::vector<Shot> shots;  // what was drawn; empty means look on disk
+		bool              weapon = false;
 		std::uint32_t     round = 0;
 	};
 
@@ -76,7 +76,7 @@ namespace
 	std::deque<Job>                       jobs;
 	std::uint32_t                         round_ = 0;  // goes up when everything is forgotten, so late work is dropped
 	std::atomic_bool                      worked = false;
-	std::atomic_int                       way = kUnseen;
+	std::atomic_int                       way = kPausing;
 	std::atomic<const char*>              drawnTo = nullptr;  // the surface that turned out to have the drawing on it
 	bool                                  stopped = false;
 	int                                   failures = 0;
@@ -145,6 +145,16 @@ namespace
 			for (const auto& shot : job.shots) {
 				auto one = picture::CutOut(shot.black, shot.white, shot.side);
 				seen += std::format("{}{} {} of {}x{}", seen.empty() ? "" : ", ", shot.from, one.covered, shot.side, shot.side);
+				// Swords, axes and arrows lie across their pictures; of other things, only what is thin as a rod.
+				if (picture::Thin(one, job.weapon ? 0.5 : 0.25)) {
+					const int  side = shot.side * 3 / 2;
+					const bool upright = one.high > one.wide;
+					auto       slanted = picture::CutOut(picture::Slant(shot.black, shot.side, side, upright, 0), picture::Slant(shot.white, shot.side, side, upright, 255), side);
+					if (!slanted.rgba.empty()) {
+						slanted.clipped = one.clipped;
+						one = std::move(slanted);
+					}
+				}
 				if (!from && !one.rgba.empty()) {
 					cut = std::move(one);
 					from = shot.from;
@@ -224,6 +234,24 @@ namespace
 		}
 	}
 
+	// Pictures made by an earlier version in another way are made again.
+	constexpr auto kKindFile = "Data/SKSE/Plugins/EmberUI/Pictures/kind.txt";
+	constexpr int  kKind = 2;
+
+	void DropOld()
+	{
+		int kind = 0;
+		std::ifstream(kKindFile) >> kind;
+		if (kind == kKind) {
+			return;
+		}
+		std::error_code ec;
+		std::filesystem::remove_all(kFolder, ec);
+		std::filesystem::create_directories(kFolder, ec);
+		std::ofstream(kKindFile) << kKind << '\n';
+		logger::info("Pictures: made another way in this version, so all are made again");
+	}
+
 	void ReadSkipped()
 	{
 		std::error_code ec;
@@ -297,8 +325,6 @@ namespace
 		case RE::FormType::SoulGem:
 		case RE::FormType::Light:
 		case RE::FormType::Apparatus:
-		case RE::FormType::Static:  // what a spell or shout shows in the magic menu
-		case RE::FormType::MovableStatic:
 			return ModelOf(a_object) != nullptr;
 		default:
 			return false;
@@ -758,7 +784,6 @@ namespace
 	int        frames = 0;
 	RE::FormID current = 0;
 	bool       brought = false;
-	bool       effect = false;  // the current one is a spell or shout
 
 	void Rest()
 	{
@@ -873,7 +898,6 @@ namespace
 					{
 						std::scoped_lock guard(lock);
 						const auto       found = entries.find(current);
-						effect = found != entries.end() && found->second.magic;
 						if (found != entries.end()) {
 							Note(found->second.file);
 						}
@@ -907,7 +931,7 @@ namespace
 					break;
 				}
 				Centre(model);
-				if (++frames < (effect ? kSettleMagic : kSettle)) {
+				if (++frames < kSettle) {
 					Draw(manager, card, nullptr);
 				} else if (Draw(manager, card, model)) {
 					phase = Phase::kReading;
@@ -943,6 +967,7 @@ namespace
 					found->second.state = State::kTaken;
 					job.id = current;
 					job.file = found->second.file;
+					job.weapon = found->second.weapon;
 					job.round = round_;
 					jobs.push_back(std::move(job));
 					wake.notify_one();
@@ -1121,6 +1146,7 @@ namespace icons
 		if (!ui) {
 			return;
 		}
+		DropOld();
 		ReadSkipped();
 		ui->Register(Studio::NAME, Studio::Create);
 		ui->Register(Easel::NAME, Easel::Create);
@@ -1173,13 +1199,14 @@ namespace icons
 		jobs.clear();
 		stopped = false;
 		if (!worked) {
-			way = kUnseen;
+			way = kPausing;
 		}
 		failures = 0;
 		logged = 0;
 		std::error_code ec;
 		std::filesystem::remove_all(kFolder, ec);
 		std::filesystem::remove(kSkipFile, ec);
+		DropOld();
 		logger::info("Pictures: all forgotten, to be made again");
 	}
 
@@ -1188,18 +1215,9 @@ namespace icons
 		if (!a_form || !Settings::Get().itemPictures) {
 			return {};
 		}
-		// Spells and shouts have a model made for the magic menu, which many of them share.
-		RE::TESBoundObject* object = nullptr;
-		bool                magic = false;
-		if (auto* shout = a_form->As<RE::TESShout>()) {
-			object = static_cast<RE::BGSMenuDisplayObject*>(shout)->GetMenuDisplayObject();
-			magic = true;
-		} else if (auto* spell = a_form->Is(RE::FormType::Spell) ? a_form->As<RE::SpellItem>() : nullptr) {
-			object = spell->GetMenuDisplayObject();
-			magic = true;
-		} else {
-			object = a_form->As<RE::TESBoundObject>();
-		}
+		// Spells and shouts keep their line icons. What the magic menu shows for them is a moving effect, and a
+		// still of one is only a glowing blur.
+		auto* object = a_form->Is(RE::FormType::Spell) || a_form->Is(RE::FormType::Shout) ? nullptr : a_form->As<RE::TESBoundObject>();
 		if (!object || !CanShow(object)) {
 			return {};
 		}
@@ -1212,7 +1230,7 @@ namespace icons
 			auto [found, fresh] = entries.try_emplace(id);
 			found->second.soon = found->second.soon || a_page == kHud;
 			if (fresh) {
-				found->second.magic = magic;
+				found->second.weapon = object->Is(RE::FormType::Weapon) || object->Is(RE::FormType::Ammo);
 				found->second.file = file;
 				if (skipped.contains(file)) {
 					found->second.state = State::kFailed;

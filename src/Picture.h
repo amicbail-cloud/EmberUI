@@ -19,6 +19,7 @@ namespace picture
 		std::vector<std::uint8_t> rgba;  // kSize x kSize, empty if there was nothing to see
 		int                       covered = 0;  // pixels of the drawing that had something in them
 		bool                      clipped = false;  // it ran off the edge of the square that was read
+		int                       wide = 0, high = 0;  // of the drawing, before it was made to fit
 	};
 
 	// Both are a_side x a_side RGBA. What shows equally over black and white is solid; what lets the
@@ -54,6 +55,8 @@ namespace picture
 		if (out.covered < 40 || static_cast<std::size_t>(out.covered) > pixels * 97 / 100) {
 			return out;
 		}
+		out.wide = right - left + 1;
+		out.high = bottom - top + 1;
 		out.clipped = left == 0 || top == 0 || right == a_side - 1 || bottom == a_side - 1;
 
 		// A square round the thing, with a little room, so everything fills its picture alike.
@@ -87,6 +90,39 @@ namespace picture
 						out.rgba[to + c] = static_cast<std::uint8_t>(std::min(255, (sum[c] * 255 + sum[3] / 2) / sum[3]));
 					}
 					out.rgba[to + 3] = static_cast<std::uint8_t>(alpha);
+				}
+			}
+		}
+		return out;
+	}
+
+	// Something long and thin that lies along an edge is turned to lie from corner to corner, as it then comes
+	// out half as large again. What pointed up, or right, ends up pointing up and right.
+	inline bool Thin(const Cut& a_cut, double a_most)
+	{
+		return !a_cut.rgba.empty() && std::min(a_cut.wide, a_cut.high) < a_most * std::max(a_cut.wide, a_cut.high);
+	}
+
+	inline std::vector<std::uint8_t> Slant(const std::vector<std::uint8_t>& a_rgba, int a_side, int a_outSide, bool a_clockwise, std::uint8_t a_empty)
+	{
+		std::vector<std::uint8_t> out(static_cast<std::size_t>(a_outSide) * a_outSide * 4, a_empty);
+		const double              half = std::sqrt(0.5), sine = a_clockwise ? half : -half;
+		const double              from = (a_side - 1) / 2.0, to = (a_outSide - 1) / 2.0;
+		for (int y = 0; y < a_outSide; ++y) {
+			for (int x = 0; x < a_outSide; ++x) {
+				// Where this came from: the turn, undone.
+				const double sx = (x - to) * half + (y - to) * sine + from, sy = -(x - to) * sine + (y - to) * half + from;
+				const int    x0 = static_cast<int>(std::floor(sx)), y0 = static_cast<int>(std::floor(sy));
+				if (x0 < 0 || y0 < 0 || x0 + 1 >= a_side || y0 + 1 >= a_side) {
+					continue;
+				}
+				const double u = sx - x0, v = sy - y0;
+				const auto   at = (static_cast<std::size_t>(y0) * a_side + x0) * 4, row = static_cast<std::size_t>(a_side) * 4;
+				const auto   put = (static_cast<std::size_t>(y) * a_outSide + x) * 4;
+				for (int c = 0; c < 4; ++c) {
+					const double top = a_rgba[at + c] * (1 - u) + a_rgba[at + 4 + c] * u;
+					const double low = a_rgba[at + row + c] * (1 - u) + a_rgba[at + row + 4 + c] * u;
+					out[put + c] = static_cast<std::uint8_t>(top * (1 - v) + low * v + 0.5);
 				}
 			}
 		}

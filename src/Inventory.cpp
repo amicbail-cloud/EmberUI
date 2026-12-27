@@ -159,6 +159,90 @@ namespace
 		return false;
 	}
 
+	// What an effect does, in the game's own words, with its numbers filled in.
+	std::string Told(const RE::Effect* a_effect)
+	{
+		if (!a_effect || !a_effect->baseEffect) return {};
+		const std::string_view text = a_effect->baseEffect->magicItemDescription.c_str() ? a_effect->baseEffect->magicItemDescription.c_str() : "";
+		if (a_effect->baseEffect->data.flags.any(RE::EffectSetting::EffectSettingData::Flag::kHideInUI)) return {};
+		std::string out;
+		for (std::size_t i = 0; i < text.size(); ++i) {
+			const auto end = text[i] == '<' ? text.find('>', i) : std::string_view::npos;
+			if (end == std::string_view::npos) {
+				out += text[i];
+				continue;
+			}
+			std::string word(text.substr(i + 1, end - i - 1));
+			std::ranges::transform(word, word.begin(), [](char a_c) { return a_c >= 'A' && a_c <= 'Z' ? static_cast<char>(a_c + 32) : a_c; });
+			if (word == "mag") {
+				out += std::format("{:g}", std::round(a_effect->GetMagnitude() * 10.0f) / 10.0f);
+			} else if (word == "dur") {
+				out += std::to_string(a_effect->GetDuration());
+			} else if (word == "area") {
+				out += std::to_string(a_effect->GetArea());
+			} else {
+				out += word;  // a number written straight in, which the game shows in another colour
+			}
+			i = end;
+		}
+		return game::Clean(out);
+	}
+
+	// Everything the details box adds to what the list already shows.
+	std::string Facts(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, RE::InventoryEntryData* a_entry, RE::ExtraDataList* a_extra, bool a_right, bool a_left)
+	{
+		std::string out;
+		const auto  put = [&](std::string_view a_key, const std::string& a_value) { out += std::format(R"({}"{}":{})", out.empty() ? "" : ",", a_key, a_value); };
+		const auto* enchantment = a_entry->GetEnchantment();
+		if (const auto* weapon = a_object->As<RE::TESObjectWEAP>()) {
+			put("speed", json::Num(weapon->weaponData.speed));
+			put("reach", json::Num(weapon->weaponData.reach));
+			put("crit", std::to_string(weapon->criticalData.damage));
+			put("stagger", json::Num(weapon->weaponData.staggerValue));
+			const auto skill = weapon->weaponData.skill.get();
+			put("skill", skill == RE::ActorValue::kOneHanded ? R"("One-handed")" : skill == RE::ActorValue::kTwoHanded ? R"("Two-handed")" :
+			             skill == RE::ActorValue::kArchery   ? R"("Archery")" : R"("")");
+			if (enchantment) {
+				float full = static_cast<float>(weapon->amountofEnchantment);
+				if (const auto* own = a_extra ? a_extra->GetByType<RE::ExtraEnchantment>() : nullptr; own && own->charge) {
+					full = static_cast<float>(own->charge);
+				}
+				float now = full;
+				if (a_right || a_left) {
+					now = a_player->AsActorValueOwner()->GetActorValue(a_right ? RE::ActorValue::kRightItemCharge : RE::ActorValue::kLeftItemCharge);
+				} else if (const auto* left = a_extra ? a_extra->GetByType<RE::ExtraCharge>() : nullptr) {
+					now = left->charge;
+				}
+				if (full > 0.0f) {
+					now = std::clamp(now, 0.0f, full);
+					put("charge", std::to_string(std::lround(now / full * 100.0f)));
+					if (const float each = enchantment->CalculateMagickaCost(a_player); each >= 1.0f) {
+						put("hits", std::to_string(static_cast<int>(now / each)));
+					}
+				}
+			}
+		} else if (const auto* armor = a_object->As<RE::TESObjectARMO>()) {
+			put("skill", armor->IsHeavyArmor() ? R"("Heavy armour")" : armor->IsLightArmor() ? R"("Light armour")" : R"("Clothing")");
+		}
+
+		const RE::MagicItem* magic = enchantment ? enchantment : a_object->As<RE::MagicItem>();
+		if (magic) {
+			// Only what has been learnt of an ingredient.
+			const auto* herb = a_object->As<RE::IngredientItem>();
+			std::string told;
+			for (std::uint32_t i = 0; i < magic->effects.size(); ++i) {
+				const bool secret = herb && !(herb->gamedata.knownEffectFlags & (1u << i));
+				const auto text = secret ? std::string("Unknown effect") : Told(magic->effects[i]);
+				if (!text.empty()) told += (told.empty() ? "" : ",") + json::Str(text);
+			}
+			put("told", "[" + told + "]");
+		}
+		if (const auto* plugin = a_object->GetFile(0)) {
+			put("from", json::Str(plugin->fileName));
+		}
+		return out;
+	}
+
 	void Add(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, RE::InventoryEntryData* a_entry, RE::ExtraDataList* a_extra, std::int32_t a_count)
 	{
 		const char* name = a_extra ? a_extra->GetDisplayName(a_object) : nullptr;
@@ -188,14 +272,14 @@ namespace
 		const auto index = rows.size();
 		const auto text = std::format(
 			R"({{"k":{},"id":"{:08X}","n":{},"i":"{}","cat":"{}","type":"{}","c":{},"w":{},"v":{},"stat":{},"kind":"{}","ench":{},"worn":"{}",)"
-			R"("fav":{},"stolen":{},"poisoned":{},"quest":{},"hands":{},"equip":{},"use":{},"read":{},"sub":"{}","slot":"{}","m":"{}"}})",
+			R"("fav":{},"stolen":{},"poisoned":{},"quest":{},"hands":{},"equip":{},"use":{},"read":{},"sub":"{}","slot":"{}","m":"{}","more":{{{}}}}})",
 			index, a_object->GetFormID(), json::Str(game::Clean(name)), game::ItemIcon(a_object), Category(a_object), TypeName(a_object), a_count,
 			json::Num(a_object->GetWeight()), a_entry->GetValue(), static_cast<int>(stat), kind, json::Str(effect),
 			right ? (left ? "LR" : "R") : left ? "L" : "",
 			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kHotkey)), json::Bool(!a_entry->IsOwnedBy(a_player)),
 			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kPoison)), json::Bool(a_entry->IsQuestObject()),
 			json::Bool(OneHanded(a_object)), json::Bool(Equippable(a_object)), json::Bool(Consumable(a_object)), json::Bool(a_object->Is(RE::FormType::Book)),
-			Carry(a_object), Covers(a_object), icons::Id(a_object, icons::kMenus));
+			Carry(a_object), Covers(a_object), icons::Id(a_object, icons::kMenus), Facts(a_player, a_object, a_entry, a_extra, right, left));
 		rows.push_back({ a_object, a_extra, a_count, text, a_object });
 	}
 

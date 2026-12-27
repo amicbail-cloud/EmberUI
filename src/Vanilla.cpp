@@ -2,6 +2,7 @@
 
 #include "Dialogue.h"
 #include "Game.h"
+#include "Inventory.h"
 #include "Json.h"
 
 namespace
@@ -189,9 +190,9 @@ namespace vanilla
 		// Scaled to nothing rather than made invisible: the game turns _visible back on by itself (the compass every frame).
 		for (auto& element : elements) {
 			const bool stoodIn = a_looting && element.mode == &Settings::prompt;
-			// Subtitles stay hidden in a conversation that EmberUI's own screen is showing.
+			// Subtitles stay hidden behind EmberUI's own screens, conversations among them.
 			const bool waits = element.returnsWhenCovered && a_covered &&
-			                   !(element.mode == &Settings::subtitleMode && dialogue::Active());
+			                   !(element.mode == &Settings::subtitleMode && (dialogue::Active() || inventory::IsOpen()));
 			const bool hide = !waits && (stoodIn || !(element.returnsWhenOff && a_settings.*element.mode == Settings::kOff));
 			const auto path = std::string(element.path) + "._xscale";
 			if (hide) {
