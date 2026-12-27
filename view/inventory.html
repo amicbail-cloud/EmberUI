@@ -56,6 +56,15 @@ button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc)
 /* the panel you are in */
 .pn.dim{border-top-color:#5d5138}.pn.dim .cz{color:#a59b7e}.pn.dim>*{opacity:.86}
 .star{margin-left:8px;flex:none}
+/* trading */
+.pr{color:#f0d08a}.pr.no{color:var(--bad)}.wont{opacity:.38}.better{color:#8fc07a;margin-left:8px;font-size:17px;flex:none}
+.tagged{position:absolute;left:4px;top:0;font-size:15px;font-weight:600}#stage.trade .bx u{top:auto;bottom:0}
+.purse{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:22px;color:#f0d08a}.purse small{font-size:15px;letter-spacing:.12em;color:var(--muted)}
+#amt{position:absolute;display:none;z-index:6;width:430px;background:#0d0e0d;border:1px solid #6d5f3f;border-top:2px solid var(--acc);padding:14px 20px;box-shadow:0 6px 30px #000}
+#amt .n{display:flex;align-items:center;justify-content:center;gap:22px;font-size:46px;font-weight:700;margin:4px 0 2px}#amt .n span{min-width:90px;text-align:center}#amt .n button{color:var(--acc);font-size:30px;padding:0 14px}
+#amt .tr{height:12px;border:1px solid #6d6a5e;background:#0b0b0a;margin:8px 0 14px;position:relative;cursor:pointer}#amt .tr u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#9a7a35,#f0d08a)}#amt .tr s{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--bad)}
+#amt .ln{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(232,230,223,.11)}#amt .ln span{color:var(--muted)}#amt p{margin:8px 0 0;line-height:1.2}
+#amt .keys{display:flex;gap:18px;margin-top:12px;font-size:18px}#amt .keys b{border:1px solid #6a685e;border-radius:3px;padding:0 6px}
 /* the details of what is picked out, beside it */
 #tip{position:absolute;width:430px;display:none;z-index:5;padding:12px 18px;background:#0d0e0d;border:1px solid #6d5f3f;border-top:2px solid var(--acc);box-shadow:0 6px 26px rgba(0,0,0,.7)}
 #tip .top{display:flex;align-items:center;gap:12px}#tip .top .cz{font-size:25px;line-height:1.1}#tip .kind{color:var(--acc);letter-spacing:.12em;font-size:16px}
@@ -70,7 +79,7 @@ button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc)
   <div style="display:flex;justify-content:space-between"><span style="color:var(--acc);letter-spacing:.12em">CARRY</span><span id="carry"></span></div>
   <div style="height:12px;border:1px solid #8a8a80;background:#0b0b0a;margin-top:4px"><div id="bar" style="height:100%;background:linear-gradient(#f0d08a,#9a7a35)"></div></div>
 </div>
-<div style="position:absolute;left:1090px;top:18px;width:100px;text-align:right"><div style="color:var(--acc);letter-spacing:.12em">GOLD</div><div id="gold" style="font-size:30px;font-weight:700"></div></div>
+<div style="position:absolute;left:1090px;top:18px;width:100px;text-align:right"><div style="color:var(--acc);letter-spacing:.12em;white-space:nowrap" id="goldname">GOLD</div><div id="gold" style="font-size:30px;font-weight:700"></div></div>
 <div class="pn" id="leftpn" style="left:40px;top:96px;width:690px;height:930px;display:flex;flex-direction:column;gap:8px">
   <div id="sides" style="display:none;gap:8px"></div>
   <div id="cats" style="display:flex"></div>
@@ -85,6 +94,7 @@ button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc)
 <div class="pn" id="wornpn" style="left:1356px;top:96px;width:534px;display:none;overflow-y:auto"><div id="wornhead" style="display:flex;align-items:center;gap:8px"><span class="cz" style="font-size:23px;margin-right:auto">Worn and readied</span></div></div>
 <div class="pn" id="card" style="left:1550px;bottom:70px;width:340px;display:none"></div>
 <div id="tip"></div>
+<div id="amt"></div>
 <div id="making" style="display:none"></div>
 <div id="hints" style="position:absolute;left:40px;top:1040px;display:flex;gap:22px;color:var(--muted)"></div>
 <div id="view" style="position:absolute;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center"></div>
@@ -130,7 +140,7 @@ window.itemPictures=function(json){
   [].forEach.call(document.querySelectorAll('[data-m="'+id+'"]'),function(e){e.outerHTML=pic(id,e.getAttribute('data-s'),'')})})};
 function thief(n){return '<svg class="thief" width="'+n+'" height="'+n+'" viewBox="0 0 24 24"><path d="M7.2 12.6V6.3a1.25 1.25 0 0 1 2.5 0v4.5h.5V3.9a1.3 1.3 0 0 1 2.6 0v6.9h.5V4.9a1.25 1.25 0 0 1 2.5 0v6.5h.5V7.6a1.15 1.15 0 0 1 2.3 0v8.1c0 3.7-2.3 6.3-5.9 6.3-2.9 0-4.6-1.3-5.9-3.7L4.2 14.2c-.9-1.6 1-2.8 2.1-1.6z"/></svg>'}
 function num(n){return Math.round(n*10)/10}
-function val(i,c){return c==='vw'&&data.pick?i.chance:c==='vw'?(i.w?i.v/i.w:i.v?1e9:0):c==='name'?i.n:i[c]}
+function val(i,c){return c==='vw'&&trading()?i.p:c==='vw'&&data.pick?i.chance:c==='vw'?(i.w?i.v/i.w:i.v?1e9:0):c==='name'?i.n:i[c]}
 function faving(){return data.screen==='favourites'}
 var FAVCATS=[['all','All',CATS[0][2]],['pairs','Pairs','M8 7a5 5 0 1 0 .1 0zM16 7a5 5 0 1 0 .1 0z'],['weapons','Weapons',P.sword],['magic','Magic',P.flame],['voice','Shouts and powers',P.shout],['items','Items',P.potion],['apparel','Apparel',P.armor]];
 var SCHOOLS=['destruction','restoration','alteration','conjuration','illusion','other'];
@@ -143,7 +153,9 @@ function favourites(){
 function pairAct(verb,id){
   if(verb==='pairdel'&&sure!==id){sure=id;data.msg='Press again to remove that pair.';render();return}
   sure=0;viewing=false;send(verb+':'+id+':0')}
-function looting(){return data.screen==='container'}
+function trading(){return data.screen==='trade'}
+// Two sides: theirs and yours.
+function looting(){return data.screen==='container'||trading()}
 function own(){return looting()?data.mine||[]:data.items}
 function active(){return looting()&&side==='mine'?own():data.items}
 // What is worn or readied is in its own panel, so only copies over and above that are in the inventory. USED: slots each thing is in.
@@ -154,13 +166,14 @@ function many(x,s){return yours(s)&&!body?rest(x):x.c}
 function shown(from){var f=FILTERS[filter][0],l=from||active(),mine=boxed()&&l===own();return l.filter(function(i){return (!mine||rest(i)>0)&&(cat==='all'||(faving()?group_of(i)===cat:cat==='fav'?i.fav:i.cat===cat))&&(!f||(f==='ench'?i.ench:i[f]))&&i.n.toLowerCase().indexOf(q.toLowerCase())>=0}).sort(function(a,b){var x=val(a,sort),y=val(b,sort);if(faving()&&!a.pair!==!b.pair)return a.pair?-1:1;return ((x>y)-(x<y)||(a.n>b.n)-(a.n<b.n))*dir})}
 function selected(){return active().filter(function(i){return i.k===sel})[0]||null}
 function send(s){if(window.inventoryAction)window.inventoryAction(s)}
-function act(verb){var i=selected();if(verb==='takeall'){send('takeall:0:0');return}if(verb==='pairset'){send('pairset:0:0');return}if(!i){return}if(i.pair){if(verb==='pairuse'||verb==='pairdel')pairAct(verb,i.pair);return}viewing=false;send(verb+':'+i.k+':'+i.id)}
+function act(verb){var i=selected();if(trading()&&/^(buy|sell)/.test(verb)){offer(verb);return}if(verb==='takeall'){send('takeall:0:0');return}if(verb==='pairset'){send('pairset:0:0');return}if(!i){return}if(i.pair){if(verb==='pairuse'||verb==='pairdel')pairAct(verb,i.pair);return}viewing=false;send(verb+':'+i.k+':'+i.id)}
 function actions(i){var a=[];
   if(faving()){
     if(i&&i.pair){a.push(['pairuse','Equip pair','E']);a.push(['pairdel',sure===i.pair?'Press again to remove':'Remove pair','DELETE']);return a}
     if(i){if(i.hands){a.push(['right','Right hand','E']);a.push(['left','Left hand','R'])}else if(!i.worn||i.use)a.push(['equip',i.use?'Use':'Equip','E']);else if(SCHOOLS.indexOf(i.cat)<0&&i.cat!=='shouts'&&i.cat!=='powers')a.push(['unequip','Unequip','E'])}
     if(!data.whynot)a.push(['pairset','Set pair','P']);
     if(i)a.push(['favourite','Unfavourite','F']);return a}
+  if(trading()){if(i&&!(side==='mine'&&i.no)){var b=side==='theirs'?'buy':'sell',B=side==='theirs'?'Buy':'Sell';a.push([b,B,'E']);if(many(i,side)>1)a.push([b+'one',B+' one','R'])}return a}
   if(data.screen==='container'){if(i){var t=data.owned||data.pick?'Steal':'Take',g=data.pick?'Plant':'Give';a.push([side==='theirs'?'take':'store',side==='theirs'?t:g,'E']);if(i.c>1)a.push([side==='theirs'?'takeone':'storeone',side==='theirs'?t+' one':g+' one','R'])}
     if(side==='theirs'&&data.items.length&&!data.owned&&!data.pick)a.push(['takeall','Take all','F']);return a}
   if(!i)return a;
@@ -174,18 +187,19 @@ function actions(i){var a=[];
   a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
 function stats(i){var s=[];if(i.pair){return [['Left hand',i.l],['Right hand',i.r]].concat(i.missing?[['',i.missing]]:[])}if(i.kind)s.push([i.kind,i.stat]);if(data.screen!=='magic'){s.push(['Weight',num(i.w)]);s.push(['Value',i.v])}if(data.pick&&i.chance!==undefined){var v=side==='theirs'?'Chance to steal':'Chance to plant';s.push([v,i.chance+'%']);if(i.c>1)s.push([v+' one',i.chance1+'%'])}return s}
 function card(i){return '<div style="color:var(--acc);letter-spacing:.14em;font-size:16px">'+i.type.toUpperCase()+'</div><div class="cz" style="font-size:26px">'+i.n+'</div><div class="knot"></div>'+stats(i).map(function(s){return '<div style="display:flex;justify-content:space-between;border-bottom:1px solid rgba(232,230,223,.14);padding:3px 0"><span style="color:var(--muted)">'+s[0]+'</span><b>'+s[1]+'</b></div>'}).join('')+(i.ench?'<div style="color:var(--frost);margin-top:6px">'+i.ench+'</div>':'')+(i.stolen?'<div style="color:var(--bad)">'+thief(18)+' Stolen</div>':'')+(i.poisoned?'<div style="color:#8fc07a">Poisoned</div>':'')+(i.quest?'<div style="color:var(--acc)">Quest item</div>':'')}
-function setup(){var m=data.screen==='magic',c=data.screen==='container';
+function setup(){var m=data.screen==='magic',c=looting();
   var f=faving();
   CATS=f?FAVCATS:m?MAGICCATS:ITEMCATS;COLS=f?[['name','Name'],['type','Type']]:m?[['name','Name'],['type','Type'],['stat','Cost']]:ITEMCOLS;
   if(!CATS.some(function(x){return x[0]===cat}))cat='all';if(!COLS.some(function(x){return x[0]===sort})){sort='name';dir=1}
-  $('title').textContent=f?'FAVOURITES':m?'MAGIC':c?'CONTAINER':'INVENTORY';
+  $('title').textContent=f?'FAVOURITES':m?'MAGIC':trading()?'TRADE':c?'CONTAINER':'INVENTORY';
+  $('goldname').textContent=trading()?'YOUR GOLD':'GOLD';
   $('sheetpn').style.display=m?'none':'';
   $('sheettitle').textContent=f?'Hands and pairs':c?'Inventory':'Worn and readied';
   $('favs').style.display=f?'block':'none';$('worn').style.display=f?'none':'';$('filter').style.display=f?'none':'';
   if(f)[].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display='none'});
   $('mine').style.display=c?'block':'none';
   $('sides').style.display=c?'flex':'none';
-  $('sides').innerHTML=c?'<span class="cz" style="font-size:23px">'+data.who+'</span>'+(data.owned?'<span style="color:var(--bad);margin-left:auto">Owned: taking is stealing</span>':data.pick?'<span style="color:var(--bad);margin-left:auto">Pickpocketing: get caught and they notice</span>':''):'';
+  $('sides').innerHTML=c?'<span class="cz" style="font-size:23px">'+data.who+'</span>'+(trading()?'<span class="purse"><small>THEIR GOLD</small>'+icon(P.coin,22)+gold(data.theirgold)+'</span>':data.owned?'<span style="color:var(--bad);margin-left:auto">Owned: taking is stealing</span>':data.pick?'<span style="color:var(--bad);margin-left:auto">Pickpocketing: get caught and they notice</span>':''):'';
   // Looting keeps your slots on screen, in a column of their own.
   $('wornpn').style.display=c?'block':'none';
   var at=c?$('wornpn'):$('sheetpn');
@@ -199,9 +213,9 @@ function face(x){var med=function(i,n){return '<span class="med" style="color:'+
 // The large picture over the details.
 function portrait(x,one,two,line){return x.pair?pic(x.m,two,line?icon(P[x.i],line):'')+pic(x.m2,two,line?icon(P[x.i2],line):''):pic(x.m,one,line?icon(P[x.i],line):'')}
 function row(x,s,full){var on=!body&&x.k===sel&&(!looting()||s===side);
-  return '<button class="row'+(on?' on':'')+'" data-k="'+x.k+'" data-side="'+s+'">'+face(x)+'<span class="nm"><span class="tx">'+x.n+'</span>'+(many(x,s)>1?'\u00A0('+many(x,s)+')':'')+(x.worn&&!yours(s)?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?'<span class="star">\u2605</span>':'')+(x.stolen?thief(20):'')+'</span>'+(full?'<span class="col ty">'+x.type+'</span>'+(faving()?'':'<span class="col">'+(x.kind?x.stat:'\u2013')+'</span>'):'')+(data.screen==='magic'||faving()?'':'<span class="col">'+num(x.w)+'</span><span class="col">'+x.v+'</span>'+(data.pick&&!full?'<span class="col">'+x.chance+'%</span>':'')+(full?'<span class="col">'+(data.pick?x.chance+'%':x.w?Math.round(x.v/x.w):'\u2013')+'</span>':''))+'</button>'}
+  return '<button class="row'+(on?' on':'')+(wont(x,s)?' wont':'')+'" data-k="'+x.k+'" data-side="'+s+'">'+face(x)+'<span class="nm"><span class="tx">'+x.n+'</span>'+(many(x,s)>1?'\u00A0('+many(x,s)+')':'')+(x.worn&&!yours(s)?'<span class="tag">'+(x.worn==='R'&&x.hands?'R':x.worn==='L'&&x.hands?'L':'E')+'</span>':'')+(x.fav?'<span class="star">\u2605</span>':'')+(x.stolen?thief(20):'')+better(x,s)+'</span>'+(full?'<span class="col ty">'+x.type+'</span>'+(faving()?'':'<span class="col">'+(x.kind?x.stat:'\u2013')+'</span>'):'')+(data.screen==='magic'||faving()?'':'<span class="col">'+num(x.w)+'</span>'+(trading()?(full?'<span class="col">'+x.v+'</span>':'')+'<span class="col'+dear(x,s)+'">'+(wont(x,s)?'\u2013':gold(x.p))+'</span>':'<span class="col">'+x.v+'</span>'+(data.pick&&!full?'<span class="col">'+x.chance+'%</span>':'')+(full?'<span class="col">'+(data.pick?x.chance+'%':x.w?Math.round(x.v/x.w):'\u2013')+'</span>':'')))+'</button>'}
 function render(){
-  setup();
+  setup();$('stage').className=trading()?'trade':'';
   if(!boxed())body=false;
   if(!looting())side='theirs';
   var list,i;USED={};
@@ -212,11 +226,11 @@ function render(){
     sel=all[spot]&&all[spot].dataset.worn!==undefined?+all[spot].dataset.worn:null;i=selected();
   }else{list=shown();i=selected();if(!i||list.indexOf(i)<0){i=list[0]||null;sel=i?i.k:null}}
   $('carry').textContent=data.carry+' / '+data.max;$('carry').style.color=data.carry>data.max?'var(--bad)':'';
-  $('bar').style.width=Math.min(100,data.carry/(data.max||1)*100)+'%';$('gold').textContent=data.gold;
+  $('bar').style.width=Math.min(100,data.carry/(data.max||1)*100)+'%';$('gold').textContent=trading()?gold(data.gold):data.gold;
   $('cats').innerHTML=CATS.map(function(c){return '<button class="cat'+(cat===c[0]?' on':'')+'" data-cat="'+c[0]+'" title="'+c[1]+'">'+icon(c[2],22)+'</button>'}).join('');
   var here=panels()[panelAt()];[['leftpn','theirs'],['sheetpn',looting()?'mine':'worn'],['wornpn','worn']].forEach(function(p){$(p[0]).className='pn'+(boxed()&&here[0]!==p[1]?' dim':'')});
   $('filter').textContent=FILTERS[filter][1];
-  $('head').innerHTML=COLS.map(function(c,n){var t=data.pick&&c[0]==='vw'?'Chance':c[1];return '<button class="'+(n?(c[0]==='type'?'col ty':'col'):'nm')+'" data-sort="'+c[0]+'" style="'+(n?'':'text-align:left')+'">'+t.toUpperCase()+(sort===c[0]?(dir>0?' \u25B2':' \u25BC'):'')+'</button>'}).join('');
+  $('head').innerHTML=COLS.map(function(c,n){var t=c[0]!=='vw'?c[1]:trading()?'Price':data.pick?'Chance':c[1];return '<button class="'+(n?(c[0]==='type'?'col ty':'col'):'nm')+'" data-sort="'+c[0]+'" style="'+(n?'':'text-align:left')+'">'+t.toUpperCase()+(sort===c[0]?(dir>0?' \u25B2':' \u25BC'):'')+'</button>'}).join('');
   var none='<div style="color:var(--muted);padding:14px">Nothing here.</div>';
   var st=style(),also=st===2?untiled():[];
   // The sort buttons stay above boxes too. In Packed you do the arranging yourself.
@@ -228,7 +242,7 @@ function render(){
   $('sheetpn').style.display=data.screen==='magic'?'none':still?'flex':'block';$('sheetpn').style.flexDirection='column';$('sheetpn').style.overflowY=still?'hidden':'auto';
   $('mine').style.cssText=!looting()?'display:none':still?'display:flex;flex-direction:column;flex:1;min-height:0;margin-top:8px':'display:block;margin-top:8px';
   $('mine').innerHTML=!looting()?'':st===2?(also.length?'<div class="sec">Outside the pouch</div>'+boxes(also,'mine',46,12,1):''):st===1?'<div id="minelist" style="flex:1;overflow-y:auto">'+boxes(shown(own()),'mine',70,8,11)+'</div>':
-    '<div style="display:flex;flex:none;height:30px;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"><span class="nm">NAME</span><span class="col">WEIGHT</span><span class="col">VALUE</span>'+(data.pick?'<span class="col">CHANCE</span>':'')+'</div><div id="minelist" style="flex:1;overflow-y:auto">'+(shown(own()).map(function(x){return row(x,'mine',false)}).join('')||none)+'</div>';
+    '<div style="display:flex;flex:none;height:30px;gap:12px;padding:0 10px 0 56px;color:var(--acc);letter-spacing:.1em;font-size:17px"><span class="nm">NAME</span><span class="col">WEIGHT</span><span class="col">'+(trading()?'PRICE':'VALUE')+'</span>'+(data.pick?'<span class="col">CHANCE</span>':'')+'</div><div id="minelist" style="flex:1;overflow-y:auto">'+(shown(own()).map(function(x){return row(x,'mine',false)}).join('')||none)+'</div>';
   if($('minelist'))$('minelist').scrollTop=kept;
   $('msg').textContent=data.msg||'';
   if(faving())hands();else if(!boxed())worn();
@@ -237,7 +251,7 @@ function render(){
   var on=body?cells()[spot]:(looting()&&side==='mine'?$('mine'):$('list')).querySelector('.row.on,.bx.on')||(st===2?$('gridbox').querySelector('.tile.on'):null);if(body&&on)on.className+=' here';if(on)on.scrollIntoView({block:'nearest'});
   var aside=i&&!boxed();$('card').style.display=aside?'block':'none';$('card').innerHTML=aside?'<div style="text-align:center">'+portrait(i,170,140)+'</div>'+card(i):'';
   $('wornpn').style.maxHeight='930px';
-  beside(on,i);
+  beside(on,i);asking(on,i);
   $('view').style.display=viewing&&i?'flex':'none';
   $('view').innerHTML=viewing&&i?'<div class="pn" style="position:static;width:560px;text-align:center;background:#0e0f0e">'+'<div style="margin:14px">'+portrait(i,240,200,120)+'</div><div style="text-align:left">'+card(i)+'</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">'+actions(i).map(function(a,n){return '<button class="bt'+(n?'':' main')+'" data-act="'+a[0]+'">'+a[1]+'</button>'}).join('')+'<button class="bt" data-shut="1">Close</button></div></div>':'';
   var acts=actions(i),mine=acts.map(function(a,n){return [keyOf(a),a[1],'data-act="'+a[0]+'"',!n]});
@@ -246,8 +260,10 @@ function render(){
     boxed()?[[data.pad?'LT RT':looting()?'Q':'X',panels().map(function(p,n){return n===panelAt()?'<span style="color:var(--acc)">'+p[1]+'</span>':p[1]}).join(' \u00B7 '),'data-hint="swap"']]:[],
     faving()?(data.pad?[['RS','Wheel','data-wheel="1"'],['LS','Default','data-default="1"']]:[['Click','Right hand'],['Right click','Left hand'],['V','Wheel','data-wheel="1"'],['D','Default','data-default="1"']]):(data.pad&&!acts.some(function(a){return keyOf(a)==='LS'})?[['LS','Filter','data-hint="filter"']]:[]),
     [[data.pad?'Back':'G',faving()?"Game's list":"Game's screen",'data-hint="vanilla"'],[data.pad?'B':'Esc','Close','data-hint="close"']]);
+  if(deal)keys=data.pad?[['\u25C0 \u25B6','One'],['\u25B2 \u25BC','Ten'],['A',deal.word,'data-deal="yes"',1],['Y','All','data-deal="all"'],['B','Back','data-deal="no"']]:[['\u2190\u2192','One'],['\u2191\u2193','Ten'],['Enter',deal.word,'data-deal="yes"',1],['F','All','data-deal="all"'],['Esc','Back','data-deal="no"']];
+  if(deal&&deal.max<2)keys=keys.filter(function(h){return h[1]!=='One'&&h[1]!=='Ten'&&h[1]!=='All'});
   $('hints').innerHTML=keys.map(function(h){var tag=h[2]?'button':'span';return '<'+tag+' '+(h[2]||'')+' style="white-space:nowrap'+(h[3]?';color:var(--ink)':'')+'"><b style="border:1px solid '+(h[3]?'var(--acc);background:var(--acc);color:#14130f;text-shadow:none':'#6a685e;color:var(--ink)')+';border-radius:3px;padding:0 6px">'+h[0]+'</b> '+h[1]+'</'+tag+'>'}).join('');}
-var PADNAME={read:'A',pairuse:'A',pairdel:'X',pairset:'X',unequip:'A',equip:'A',right:'RT',left:'LT',drop:'X',favourite:'Y',take:'A',store:'A',takeone:'X',storeone:'X',takeall:'Y'};
+var PADNAME={read:'A',pairuse:'A',pairdel:'X',pairset:'X',unequip:'A',equip:'A',right:'RT',left:'LT',drop:'X',favourite:'Y',take:'A',store:'A',takeone:'X',storeone:'X',takeall:'Y',buy:'A',sell:'A',buyone:'X',sellone:'X'};
 // On the inventory screen the triggers change panel, so A takes the right hand and LS the left.
 function keyOf(a){return !data.pad?a[2]:data.screen==='items'&&a[0]==='right'?'A':data.screen==='items'&&a[0]==='left'?'LS':PADNAME[a[0]]}
 var CARRY={sword:['hipL','hipR'],axe:['hipL','hipR'],mace:['hipL','hipR'],torch:['hipR'],dagger:['dagL','dagR'],staff:['back1','back2'],gsword:['back1','back2'],gaxe:['back1','back2'],bow:['bow'],xbow:['bow'],shield:['shield'],potion:['belt']};
@@ -258,8 +274,8 @@ function carrying(){return (data.screen==='items'||looting())&&!!data.tiles}
 // How your things are shown: 0 Traditional, 1 Pockets, 2 Packed. Magic and favourites are always lists.
 function style(){return data.screen==='items'||looting()?data.style||0:0}
 function box(x,s,px){var on=!body&&x.k===sel&&(!looting()||s===side);
-  return '<button class="bx'+(on?' on':'')+(x.worn&&!yours(s)?' worn':'')+(x.ench?' ench':'')+'" data-k="'+x.k+'" data-side="'+s+'" title="'+x.n+'" style="width:'+px+'px;height:'+px+'px;color:'+COLOUR[x.cat]+'">'+pic(x.m,px-12,icon(P[x.i],Math.round(px*.46)))
-    +(many(x,s)>1?'<b>'+many(x,s)+'</b>':'')+(x.worn&&!yours(s)?'<em>'+(x.hands&&x.worn.length===1?x.worn:'E')+'</em>':'')+(x.fav?'<u>\u2605</u>':'')+(x.stolen?thief(18):'')+'</button>'}
+  return '<button class="bx'+(on?' on':'')+(x.worn&&!yours(s)?' worn':'')+(x.ench?' ench':'')+(wont(x,s)?' wont':'')+'" data-k="'+x.k+'" data-side="'+s+'" title="'+x.n+'" style="width:'+px+'px;height:'+px+'px;color:'+COLOUR[x.cat]+'">'+pic(x.m,px-12,icon(P[x.i],Math.round(px*.46)))
+    +(many(x,s)>1?'<b>'+many(x,s)+'</b>':'')+(x.worn&&!yours(s)?'<em>'+(x.hands&&x.worn.length===1?x.worn:'E')+'</em>':'')+(x.fav?'<u>\u2605</u>':'')+(x.stolen?thief(18):'')+tagged(x,s)+'</button>'}
 function boxes(list,s,px,cols,rows){
   var spare=Math.max(cols*rows-list.length,(cols-list.length%cols)%cols),o=list.map(function(x){return box(x,s,px)}).join('');
   while(spare-->0)o+='<span class="bx" style="width:'+px+'px;height:'+px+'px"></span>';
@@ -308,7 +324,7 @@ function grid(){
   var tall=!looting()&&data.gh>13;wrap.style.height=tall?13*px+'px':'';wrap.style.width=data.gw*px+(tall?16:0)+'px';wrap.style.margin=looting()?'0 auto':'';
   var match=shown(own()),whose=tiled(),here=onTile(whose);
   box.innerHTML=cells+data.tiles.map(function(t){var i=whose[t.key];if(!i)return '';var fits=match.indexOf(i)>=0,n=t.stack?rest(i):1;
-    return '<button draggable="true" class="tile'+(t.key===here?' on':'')+(i.ench?' ench':'')+'" data-tile="'+t.key+'" data-k="'+i.k+'" data-side="'+(looting()?'mine':'theirs')+'" title="'+i.n+'" style="left:'+(t.x*px+2)+'px;top:'+(t.y*px+2)+'px;width:'+(t.w*px-4)+'px;height:'+(t.h*px-4)+'px;color:'+COLOUR[i.cat]+';opacity:'+(fits?1:.18)+'"'+(fits?'':' data-off="1"')+'>'+filling(i,t.w*px-4,t.h*px-4)+(n>1?'<b>'+n+'</b>':'')+(i.stolen?thief(18):'')+'</button>'}).join('')}
+    return '<button draggable="true" class="tile'+(t.key===here?' on':'')+(i.ench?' ench':'')+(wont(i,'mine')?' wont':'')+'" data-tile="'+t.key+'" data-k="'+i.k+'" data-side="'+(looting()?'mine':'theirs')+'" title="'+i.n+'" style="left:'+(t.x*px+2)+'px;top:'+(t.y*px+2)+'px;width:'+(t.w*px-4)+'px;height:'+(t.h*px-4)+'px;color:'+COLOUR[i.cat]+';opacity:'+(fits?1:.18)+'"'+(fits?'':' data-off="1"')+'>'+filling(i,t.w*px-4,t.h*px-4)+(n>1?'<b>'+n+'</b>':'')+(i.stolen?thief(18):'')+tagged(i,'mine')+'</button>'}).join('')}
 // Which thing each tile shows. Two of a kind can be different things, one of them stolen or a favourite.
 var tkey=null;
 function tiled(){var out={},left={},mine=own().filter(function(x){return rest(x)>0});
@@ -372,12 +388,54 @@ function section(n){var all=cells(),g=[].slice.call(document.querySelectorAll('#
 function onto(n){if(!body)spot=0;if(n!==undefined)spot=n;body=true;sure=0;data.msg='';render()}
 function off(){if(!body)return;body=false;side='theirs';sel=null}
 function cycleCat(n){if(body){section(n);return}var at=CATS.map(function(c){return c[0]}).indexOf(cat);cat=CATS[(at+n+CATS.length)%CATS.length][0];render()}
+// What wearing or wielding this would take the place of.
+function against(i){var others=[],mine=own();
+  if(!i.worn&&i.equip)others=mine.filter(function(x){return x.worn&&x.k!==i.k&&(i.type==='Ammunition'||x.type==='Ammunition'?x.type===i.type:i.sub==='shield'?x.sub==='shield':i.cat==='weapons'?x.cat==='weapons'&&x.kind===i.kind:i.slot&&x.slot&&x.slot.split(' ').some(function(k){return i.slot.split(' ').indexOf(k)>=0}))});
+  if(i.cat==='weapons'&&others.length>1)others=others.filter(function(x){return x.worn.indexOf('R')>=0}).slice(0,1);
+  return others}
+function gold(n){return String(n).replace(/\B(?=(\d{3})+$)/g,',')}
+// What the merchant will not take, and what one side cannot pay for.
+function wont(x,s){return trading()&&s==='mine'&&!!x.no}
+function dear(x,s){return ' pr'+((s==='theirs'?x.p>data.gold:x.p>data.theirgold)?' no':'')}
+function tagged(x,s){return trading()&&!wont(x,s)?'<span class="tagged'+dear(x,s)+'">'+gold(x.p)+'</span>':''}
+function better(x,s){if(!trading()||s!=='theirs'||!x.kind||!x.equip)return '';var o=against(x);if(!o.length)return '';
+  var d=x.stat-o.reduce(function(a,y){return a+y.stat},0);return d>0?'<span class="better">\u25B2 '+d+'</span>':''}
+function price(i){if(!trading())return '';if(wont(i,side))return '<p style="color:var(--bad)">'+i.no+'</p>';
+  var buy=side==='theirs',short=buy?i.p-data.gold:0;
+  return '<div class="ln" style="font-size:23px"><span>'+(buy?'Price':'They pay')+'</span><b class="'+dear(i,side)+'">'+gold(i.p)+'</b></div>'
+    +(short>0?'<div class="ln"><span style="color:var(--bad)">You are short by</span><b class="pr no">'+gold(short)+'</b></div>':'<div class="ln"><span>Your gold after</span><b>'+gold(data.gold+(buy?-i.p:Math.min(i.p,data.theirgold)))+'</b></div>')}
+// How many, and whether you are sure. Nothing changes hands until this is answered, except one plain thing at a time.
+var deal=null;
+function offer(verb){var i=selected(),one=/one$/.test(verb),buy=/^buy/.test(verb);if(!i)return;
+  if(!buy&&i.no){data.msg=i.no;render();return}
+  if(buy&&i.p>data.gold){data.msg='You are short by '+gold(i.p-data.gold)+' gold.';render();return}
+  var max=one?1:many(i,side);if(buy)max=Math.min(max,Math.floor(data.gold/Math.max(1,i.p)));
+  deal={buy:buy,k:i.k,id:i.id,max:max,n:buy?1:Math.max(1,Math.min(max,Math.floor(data.theirgold/Math.max(1,i.p)))),word:''};
+  if(max<2&&!doubts(i).length){agree();return}
+  data.msg='';render()}
+function doubts(i){var o=[];if(!deal||deal.buy)return o;
+  if(i.worn)o.push(i.type==='Ammunition'||i.cat==='weapons'?'You have this ready to use.':'You are wearing this.');else if(body)o.push('You have this readied.');
+  if(i.fav)o.push('This is one of your favourites.');
+  var all=i.p*deal.n;if(all>data.theirgold)o.push(data.theirgold?data.who+' has only '+gold(data.theirgold)+' gold. You would lose '+gold(all-data.theirgold)+'.':data.who+' has no gold left. You would get nothing.');
+  return o}
+function agree(){var d=deal;deal=null;if(!d)return;send((d.buy?'buy:':'sell:')+d.k+':'+d.id+':'+d.n)}
+function amount(n){if(!deal)return;deal.n=Math.max(1,Math.min(deal.max,n));render()}
+function answer(a){if(a==='yes')agree();else if(a==='no'){deal=null;render()}else if(a==='all')amount(deal.max);else amount(deal.n+(+a))}
+function asking(at,i){var t=$('amt');if(deal&&(!i||i.k!==deal.k))deal=null;if(!deal||!at){t.style.display='none';return}
+  $('tip').style.display='none';
+  var d=deal,all=i.p*d.n,no=doubts(i),get=Math.min(all,data.theirgold),many_=d.max>1;
+  d.word=(d.buy?'Buy':'Sell')+(many_?' '+d.n:'')+(no.length?' anyway':'');
+  var ln=function(a,b,c){return '<div class="ln"><span>'+a+'</span><b'+(c?' class="pr"':'')+'>'+b+'</b></div>'},afford=d.buy?1:Math.min(1,data.theirgold/Math.max(1,i.p*d.max));
+  t.innerHTML='<div class="cz" style="font-size:25px">'+(d.buy?'Buy ':'Sell ')+i.n+'</div><div class="knot"></div>'
+    +(many_?'<div class="n"><button data-deal="-1">\u25C0</button><span>'+d.n+'</span><button data-deal="1">\u25B6</button></div><div class="tr" id="track"><u style="width:'+d.n/d.max*100+'%"></u>'+(afford<1?'<s style="left:'+afford*100+'%"></s>':'')+'</div>':'')
+    +(d.buy?ln((many_?gold(i.p)+' each':'Price'),gold(all)+' gold',1)+ln('Your gold after',gold(data.gold-all)):ln((many_?gold(i.p)+' each':'Worth'),gold(all)+' gold',1)+(get<all?ln('You get',gold(get)+' gold',1):'')+(many_?ln('You keep',many(i,side)-d.n):'')+ln(data.who+' will have',gold(data.theirgold-get)))
+    +no.map(function(x){return '<p style="color:var(--bad)">'+x+'</p>'}).join('')
+    +'<div class="keys">'+[[data.pad?'A':'Enter',d.word,'yes']].concat(many_?[[data.pad?'Y':'F','All '+d.max,'all']]:[],[[data.pad?'B':'Esc','Back','no']]).map(function(a){return '<button data-deal="'+a[2]+'"><b>'+a[0]+'</b> '+a[1]+'</button>'}).join('')+'</div>';
+  t.style.display='block';put(t,at)}
 function lines(i){
   var m=i.more||{},mine=own(),others=[],o=[],line=function(name,now,was,unit){if(now===undefined||now===null||now==='')return;var d=was===undefined?0:Math.round((now-was)*100)/100;
     o.push('<div class="ln"><span>'+name+'</span><b>'+(d?'<i class="'+(d>0?'up':'dn')+'">'+(d>0?'\u25B2 ':'\u25BC ')+Math.abs(d)+'</i>':'')+now+(unit||'')+'</b></div>')};
-  // What wearing or wielding this would take the place of.
-  if(!i.worn&&i.equip)others=mine.filter(function(x){return x.worn&&x.k!==i.k&&(i.type==='Ammunition'||x.type==='Ammunition'?x.type===i.type:i.sub==='shield'?x.sub==='shield':i.cat==='weapons'?x.cat==='weapons'&&x.kind===i.kind:i.slot&&x.slot&&x.slot.split(' ').some(function(k){return i.slot.split(' ').indexOf(k)>=0}))});
-  if(i.cat==='weapons'&&others.length>1)others=others.filter(function(x){return x.worn.indexOf('R')>=0}).slice(0,1);
+  others=against(i);
   var one=others.length===1?others[0].more||{}:{},sum=others.length?others.reduce(function(a,x){return a+x.stat},0):undefined;
   if(i.kind)line(i.kind,i.stat,sum);
   line('Speed',m.speed,one.speed);line('Reach',m.reach,one.reach);line('Critical damage',m.crit,one.crit);line('Stagger',m.stagger,one.stagger);
@@ -389,18 +447,23 @@ function beside(at,i){
   var t=$('tip');if(!tip||!i||!at||!boxed()){t.style.display='none';return}
   var m=i.more||{},told=(m.told||[]).map(function(x){var need=/\[SURV=/.test(x),of=/hunger|hungry|food/i.test(x)?P.food:/fatigue|exhaust|sleep|tired/i.test(x)?P.bed:/cold|warm/i.test(x)?P.snow:'';
     return '<p style="color:var(--'+(need?'acc':'frost')+')">'+(need&&of?icon(of,22):'')+x.replace(/\[SURV=([^\]]*)\]/g,'$1')+'</p>'}).join('');
-  t.innerHTML='<div class="top">'+pic(i.m,76,'<span style="color:'+(COLOUR[i.cat]||'var(--acc)')+'">'+icon(P[i.i],46)+'</span>')+'<div><div class="cz">'+i.n+(many(i,side)>1?' ('+many(i,side)+')':'')+'</div><div class="kind">'+(i.type+(m.skill&&m.skill!==i.type?', '+m.skill:'')).toUpperCase()+'</div></div></div><div class="knot"></div>'+lines(i)
+  t.innerHTML='<div class="top">'+pic(i.m,76,'<span style="color:'+(COLOUR[i.cat]||'var(--acc)')+'">'+icon(P[i.i],46)+'</span>')+'<div><div class="cz">'+i.n+(many(i,side)>1?' ('+many(i,side)+')':'')+'</div><div class="kind">'+(i.type+(m.skill&&m.skill!==i.type?', '+m.skill:'')).toUpperCase()+'</div></div></div><div class="knot"></div>'+price(i)+lines(i)
     +(i.ench&&!told?'<p style="color:var(--frost)">'+i.ench+'</p>':'')+told
     +(i.poisoned?'<p style="color:#8fc07a">Poisoned</p>':'')+(i.quest?'<p style="color:var(--acc)">Quest item</p>':'')+(i.stolen?'<p style="color:var(--bad)">'+thief(20)+'Stolen</p>':'')
     +(m.from?'<p style="color:#7f7c71;font-size:17px">From: '+m.from+'</p>':'')
     +'<div class="keys">'+actions(i).map(function(a){return '<button data-act="'+a[0]+'"><b>'+keyOf(a)+'</b> '+a[1]+'</button>'}).join('')+'</div>';
   t.style.display='block';
-  // To the right of it, or to its left where there is no room.
+  put(t,at)}
+// To the right of it, or to its left where there is no room.
+function put(t,at){
   var k=$('stage').getBoundingClientRect().width/1920||1,b=at.getBoundingClientRect(),x=b.right/k+12,h=t.offsetHeight;
-  if(x+430>1908)x=b.left/k-442;
+  if(x+t.offsetWidth>1908)x=b.left/k-t.offsetWidth-12;
   t.style.left=Math.max(12,x)+'px';t.style.top=Math.max(12,Math.min(b.top/k-10,1030-h))+'px'}
 function cycleSort(n){var at=COLS.map(function(c){return c[0]}).indexOf(sort);sort=COLS[(at+n+COLS.length)%COLS.length][0];dir=1;render()}
-window.inventoryPad=function(b){data.pad=true;var a=actions(selected()),has=function(v){return a.filter(function(x){return x[0]===v})[0]};
+window.inventoryPad=function(b){data.pad=true;
+  if(deal){if(b==='a')answer('yes');else if(b==='b')answer('no');else if(b==='y')answer('all');else if(b==='left'||b==='lb')answer(-1);else if(b==='right'||b==='rb')answer(1);else if(b==='up')answer(10);else if(b==='down')answer(-10);return}
+  if(trading()&&(b==='a'||b==='x')&&!viewing){var got=selected();if(got)offer((side==='theirs'?'buy':'sell')+(b==='x'?'one':''));return}
+  var a=actions(selected()),has=function(v){return a.filter(function(x){return x[0]===v})[0]};
   if(faving()&&!viewing){
     if(b==='rs'){send('towheel:0:0');return}if(b==='ls'){send('setdefault:0:0');return}
     if(b==='x'){var p=has('pairdel')||has('pairset');if(p)act(p[0]);return}
@@ -418,7 +481,7 @@ window.inventoryPad=function(b){data.pad=true;var a=actions(selected()),has=func
   else if(b==='lb')cycleCat(-1);else if(b==='rb')cycleCat(1);else if(b==='left')cycleSort(-1);else if(b==='right')cycleSort(1);
   else if(b==='ls'&&data.screen==='items'&&has('left'))act('left');
   else if(b==='ls'){filter=(filter+1)%FILTERS.length;render()}};
-window.inventoryData=function(s){$('stage').style.display='';var was=selected(),before=data.screen;try{data=typeof s==='string'?JSON.parse(s):s}catch(e){send('log:bad data: '+e.message+', length '+s.length+', starts '+s.slice(0,160))}
+window.inventoryData=function(s){deal=null;$('stage').style.display='';var was=selected(),before=data.screen;try{data=typeof s==='string'?JSON.parse(s):s}catch(e){send('log:bad data: '+e.message+', length '+s.length+', starts '+s.slice(0,160))}
   if(data.screen!==before){side='theirs';sure=0;body=false;WAS={};tkey=null;if(data.screen==='favourites'){cat='all';sel=null}}
   if(faving())favourites();
   if(was){var same=active().filter(function(x){return x.id===was.id}).sort(function(a,b){return Math.abs(a.k-was.k)-Math.abs(b.k-was.k)})[0];sel=same?same.k:null}
@@ -429,7 +492,7 @@ window.onerror=function(m,f,l){send('log:error: '+m+' line '+l)};
 function report(){var b=$('gridbox'),r=b.getBoundingClientRect(),h=$('gridbar').getBoundingClientRect();
   send('log:screen '+data.screen+', mode '+data.mode+', tiles '+(data.tiles?data.tiles.length:'none')+', style '+style()+', grid '+$('gridwrap').style.display+' '+Math.round(r.width)+'x'+Math.round(r.height)+' at '+Math.round(r.left)+','+Math.round(r.top)+' in '+b.parentNode.parentNode.id+', bar '+$('gridbar').style.display+' '+Math.round(h.width)+'x'+Math.round(h.height)+', squares drawn '+b.children.length+', list '+$('list').style.display)}
 function look(){if(boxed())tip=!tip;else viewing=!viewing;render()}
-function close(){viewing=false;off();WAS={};q='';$('search').value='';$('search').blur();data.msg='';send('close')}
+function close(){viewing=false;deal=null;off();WAS={};q='';$('search').value='';$('search').blur();data.msg='';send('close')}
 // The nearest thing that way: first of those level with this one, then of the rest.
 function near(all,at,dx,dy){
   var best=null,least=1e9,box=function(e){var r=e.getBoundingClientRect();return dx?[r.left,r.right,r.top,r.bottom]:[r.top,r.bottom,r.left,r.right]},c=box(at),fwd=(dx||dy)>0;
@@ -447,7 +510,8 @@ function go(dx,dy){
   best=near(all,at,dx,dy)||(dx?turnover(all,at,dx):null);
   if(best){sure=0;tkey=best.dataset.tile?+best.dataset.tile:null;sel=+best.dataset.k;data.msg='';render()}}
 function step(n){var l=shown();if(!l.length)return;sure=0;var at=l.indexOf(selected());sel=l[(at+n+l.length)%l.length].k;render()}
-document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b){var tr=deal&&e.target.closest('#track');if(tr){var q=tr.getBoundingClientRect();amount(Math.ceil((e.clientX-q.left)/q.width*deal.max))}return}var d=b.dataset;
+  if(deal){if(d.deal)answer(d.deal);return}
   if(faving()){
     if(d.pairuse){sel=100000+(+d.pairuse);pairAct('pairuse',+d.pairuse);return}
     if(d.pairdel){pairAct('pairdel',+d.pairdel);return}
@@ -463,6 +527,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault();var b=e.t
   if(!faving()||!b||b.dataset.k===undefined)return;sel=+b.dataset.k;sure=0;data.msg='';render();var i=selected();if(i)act(i.pair?'pairuse':i.hands?'left':'equip')});
 $('search').addEventListener('input',function(e){off();q=e.target.value;render()});
 document.addEventListener('keydown',function(e){var k=e.key,typing=document.activeElement===$('search');
+  if(deal){e.preventDefault();var n={ArrowLeft:-1,ArrowRight:1,ArrowUp:10,ArrowDown:-10}[k];if(n)answer(n);else if(e.repeat)return;else if(k==='Escape')answer('no');else if(k==='Enter'||/^e$/i.test(k))answer('yes');else if(/^f$/i.test(k))answer('all');return}
   if(k==='Escape'){e.preventDefault();if(viewing){viewing=false;render()}else if(typing)$('search').blur();else close();return}
   if(k==='F4'||k==='Tab'){e.preventDefault();close();return}
   if(typing){if(k==='Enter')$('search').blur();return}

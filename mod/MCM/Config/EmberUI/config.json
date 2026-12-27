@@ -747,6 +747,19 @@
           }
         },
         {
+          "id": "iTradeMenu:Main",
+          "type": "enum",
+          "text": "Trading",
+          "help": "EmberUI's screen for buying from and selling to merchants, at the game's own prices.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Game's own",
+              "EmberUI"
+            ]
+          }
+        },
+        {
           "type": "header",
           "text": "Style and rules"
         },

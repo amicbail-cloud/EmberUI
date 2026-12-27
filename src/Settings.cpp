@@ -83,6 +83,7 @@ namespace
 		set("iMagicMenu", a_defaults.magicMenu);
 		set("iItemPictures", a_defaults.itemPictures);
 		set("iContainerMenu", a_defaults.containerMenu);
+		set("iTradeMenu", a_defaults.tradeMenu);
 		set("iFavouritesWheel", a_defaults.favWheel);
 		set("iFavouritesView", a_defaults.favView);
 		set("iFavouritesSpeed", a_defaults.favSpeed);
@@ -257,6 +258,7 @@ void Settings::Load()
 	itemPictures = std::clamp(value("iItemPictures", 1), 0, 1);
 	magicMenu = std::clamp(value("iMagicMenu", 1), 0, 1);
 	containerMenu = std::clamp(value("iContainerMenu", 1), 0, 1);
+	tradeMenu = std::clamp(value("iTradeMenu", 1), 0, 1);
 	favWheel = std::clamp(value("iFavouritesWheel", 1), 0, 1);
 	favView = std::clamp(value("iFavouritesView", 0), 0, 1);
 	favSpeed = std::clamp(value("iFavouritesSpeed", 25), 0, 100);

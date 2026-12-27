@@ -1,5 +1,6 @@
 #include "Dialogue.h"
 
+#include "Inventory.h"
 #include "Json.h"
 #include "Settings.h"
 #include "Subtitles.h"
@@ -81,6 +82,15 @@ namespace
 		{
 			original(a_menu, a_interval, a_time);
 			auto* movie = a_menu->uiMovie.get();
+			// Trading, or a follower's things, open over the conversation, which waits unseen behind them.
+			if (const bool behind = inventory::IsOpen(); movie && (behind || hidden)) {
+				movie->SetVisible(!behind);
+				hidden = behind;
+				if (behind) {
+					Clear();
+					return;
+				}
+			}
 			if (!movie || !Settings::Get().dialogue || !viewReady()) {
 				return;
 			}
@@ -105,6 +115,21 @@ namespace
 				lastAt = std::move(at);
 				send(lastAt);
 			}
+		}
+		static inline REL::Relocation<decltype(Thunk)> original;
+		static inline bool hidden = false;
+	};
+
+	// What is pressed in our screen is not for the conversation behind it.
+	struct ProcessMessage
+	{
+		static RE::UI_MESSAGE_RESULTS Thunk(RE::DialogueMenu* a_menu, RE::UIMessage& a_message)
+		{
+			const auto type = a_message.type.get();
+			if (inventory::IsOpen() && (type == RE::UI_MESSAGE_TYPE::kScaleformEvent || type == RE::UI_MESSAGE_TYPE::kUserEvent)) {
+				return RE::UI_MESSAGE_RESULTS::kPassOn;
+			}
+			return original(a_menu, a_message);
 		}
 		static inline REL::Relocation<decltype(Thunk)> original;
 	};
@@ -135,6 +160,7 @@ namespace dialogue
 		viewReady = a_viewReady;
 		send = a_send;
 		REL::Relocation<std::uintptr_t> menu{ RE::VTABLE_DialogueMenu[0] };
+		ProcessMessage::original = menu.write_vfunc(0x4, ProcessMessage::Thunk);
 		AdvanceMovie::original = menu.write_vfunc(0x5, AdvanceMovie::Thunk);
 		if (auto* ui = RE::UI::GetSingleton()) {
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(Events::Get());

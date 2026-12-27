@@ -9,6 +9,7 @@
 #include "Settings.h"
 
 #include <REX/W32/KERNEL32.h>
+#include <map>
 #include <unordered_map>
 
 namespace
@@ -20,7 +21,8 @@ namespace
 		kItems,
 		kFavourites,
 		kContainer,
-		kMagic
+		kMagic,
+		kTrade
 	};
 
 	struct Row
@@ -30,6 +32,9 @@ namespace
 		std::int32_t        count{};
 		std::string         json;
 		RE::TESForm*        form{};  // what the view names back to us
+		RE::TESObjectREFR*  from{};  // whose it is, among a merchant's wares
+		std::int32_t        value{};
+		bool                stolen{};
 	};
 
 	PRISMA_UI_API::IVPrismaUI1* prisma = nullptr;
@@ -147,6 +152,14 @@ namespace
 	bool Consumable(RE::TESBoundObject* a_object)
 	{
 		return a_object->Is(RE::FormType::AlchemyItem) || a_object->Is(RE::FormType::Ingredient);
+	}
+
+	// One copy, or the plain ones of a stack, on its own: its value and owner are not those of the whole stack.
+	RE::InventoryEntryData Single(RE::TESBoundObject* a_object, RE::ExtraDataList* a_extra)
+	{
+		RE::InventoryEntryData one(a_object, 1);
+		if (a_extra) one.AddExtraList(a_extra);
+		return one;
 	}
 
 	using inventory::Distinct;
@@ -269,18 +282,25 @@ namespace
 			effect = game::Clean(enchantment->GetName());
 		}
 
+		auto       value = a_entry->GetValue();
+		bool       stolen = !a_entry->IsOwnedBy(a_player);
+		if (screen == Screen::kTrade) {
+			auto one = Single(a_object, a_extra);
+			value = one.GetValue();
+			stolen = a_extra && !one.IsOwnedBy(a_player);
+		}
 		const auto index = rows.size();
 		const auto text = std::format(
 			R"({{"k":{},"id":"{:08X}","n":{},"i":"{}","cat":"{}","type":"{}","c":{},"w":{},"v":{},"stat":{},"kind":"{}","ench":{},"worn":"{}",)"
 			R"("fav":{},"stolen":{},"poisoned":{},"quest":{},"hands":{},"equip":{},"use":{},"read":{},"sub":"{}","slot":"{}","m":"{}","more":{{{}}}}})",
 			index, a_object->GetFormID(), json::Str(game::Clean(name)), game::ItemIcon(a_object), Category(a_object), TypeName(a_object), a_count,
-			json::Num(a_object->GetWeight()), a_entry->GetValue(), static_cast<int>(stat), kind, json::Str(effect),
+			json::Num(a_object->GetWeight()), value, static_cast<int>(stat), kind, json::Str(effect),
 			right ? (left ? "LR" : "R") : left ? "L" : "",
-			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kHotkey)), json::Bool(!a_entry->IsOwnedBy(a_player)),
+			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kHotkey)), json::Bool(stolen),
 			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kPoison)), json::Bool(a_entry->IsQuestObject()),
 			json::Bool(OneHanded(a_object)), json::Bool(Equippable(a_object)), json::Bool(Consumable(a_object)), json::Bool(a_object->Is(RE::FormType::Book)),
 			Carry(a_object), Covers(a_object), icons::Id(a_object, icons::kMenus), Facts(a_player, a_object, a_entry, a_extra, right, left));
-		rows.push_back({ a_object, a_extra, a_count, text, a_object });
+		rows.push_back({ a_object, a_extra, a_count, text, a_object, nullptr, value, stolen });
 	}
 
 	// What a_holder carries: the player, or the container being looked into.
@@ -326,6 +346,12 @@ namespace
 		}
 	}
 
+	// A merchant pays for your own things and for stolen ones by different rules, so they are kept apart.
+	bool Apart(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, RE::TESBoundObject* a_object, RE::ExtraDataList* a_list)
+	{
+		return Distinct(a_list) || (screen == Screen::kTrade && a_holder == a_player && !Single(a_object, a_list).IsOwnedBy(a_player));
+	}
+
 	void Gather(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_holder, bool a_gold = false)
 	{
 		rows.clear();
@@ -337,7 +363,7 @@ namespace
 			std::int32_t left = count;
 			if (entry->extraLists) {
 				for (auto* list : *entry->extraLists) {
-					if (list && left > 0 && Distinct(list)) {
+					if (list && left > 0 && Apart(a_player, a_holder, object, list)) {
 						const auto amount = std::min<std::int32_t>(std::max<std::int32_t>(list->GetCount(), 1), left);
 						if (!OutOfReach(a_player, a_holder, object, list)) Add(a_player, object, entry.get(), list, amount);
 						left -= amount;
@@ -348,6 +374,316 @@ namespace
 				Add(a_player, object, entry.get(), nullptr, left);
 			}
 		}
+	}
+
+	// ---------- trading ----------
+	// How the price is worked out, what a merchant takes and how things change hands follow Elerium UI and Grid
+	// Inventory, both GPL-3. Where the game's own menu can be read, its figures are used instead.
+
+	struct Trade
+	{
+		std::string        name;
+		RE::TESFaction*    faction{};
+		RE::ObjectRefHandle chest;       // where the wares and the gold are: a chest of theirs, or themselves
+		float              buy{ 1.0f };  // what a thing's value is multiplied by
+		float              sell{ 1.0f };
+		bool               purse{};      // the gold on them counts too
+		bool               told{};       // the game's menu marks what it will not take, so its word is final
+		std::map<std::pair<RE::FormID, bool>, bool> takes;  // by thing and whether it is stolen
+	};
+	Trade trade;
+	int   watching = 0;  // frames spent reading the game's menu; 0 when not
+
+	float GameSetting(const char* a_name, float a_default)
+	{
+		auto* settings = RE::GameSettingCollection::GetSingleton();
+		auto* setting = settings ? settings->GetSetting(a_name) : nullptr;
+		return setting ? setting->GetFloat() : a_default;
+	}
+
+	// Haggling, Allure and the like. Called only in the shape the game has for these two, the merchant second.
+	float Haggled(RE::PlayerCharacter* a_player, RE::Actor* a_merchant, bool a_buy)
+	{
+		const auto entry = a_buy ? RE::BGSEntryPoint::ENTRY_POINT::kModBuyPrices : RE::BGSEntryPoint::ENTRY_POINT::kModSellPrices;
+		const auto* shape = RE::BGSEntryPoint::GetEntryPoint(entry);
+		if (!shape || shape->parameters.count != 2) return 1.0f;
+		float times = 1.0f;
+		RE::BGSEntryPoint::HandleEntryPoint(entry, static_cast<RE::Actor*>(a_player), static_cast<RE::TESForm*>(a_merchant), &times);
+		return std::isfinite(times) && times > 0.0f ? times : 1.0f;
+	}
+
+	void Meet(RE::Actor* a_merchant)
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		trade.name = game::Clean(a_merchant->GetDisplayFullName());
+		trade.faction = a_merchant->GetVendorFaction();
+		auto* chest = trade.faction ? trade.faction->vendorData.merchantContainer : nullptr;
+		trade.chest = chest ? chest->GetHandle() : a_merchant->GetHandle();
+		const float high = GameSetting("fBarterMax", 3.3f), low = GameSetting("fBarterMin", 2.0f);
+		const float skill = std::clamp(player->AsActorValueOwner()->GetActorValue(RE::ActorValue::kSpeech), 0.0f, 100.0f);
+		const float factor = std::max(0.01f, high - (high - low) * skill / 100.0f);
+		trade.buy = std::max(factor * Haggled(player, a_merchant, true), GameSetting("fBarterBuyMin", 1.05f));
+		trade.sell = std::min(Haggled(player, a_merchant, false) / factor, GameSetting("fBarterSellMax", 0.95f));
+	}
+
+	bool Lists(const RE::BGSListForm* a_list, RE::TESBoundObject* a_object, int a_depth = 0)
+	{
+		if (!a_list || a_depth > 4) return false;
+		const auto* words = a_object->As<RE::BGSKeywordForm>();
+		bool        found = false;
+		a_list->ForEachForm([&](RE::TESForm* a_form) {
+			if (a_form) {
+				const auto* word = a_form->As<RE::BGSKeyword>();
+				const auto* inner = a_form->As<RE::BGSListForm>();
+				found = a_form == a_object || (word && words && words->HasKeyword(word)) || (inner && Lists(inner, a_object, a_depth + 1));
+			}
+			return found ? RE::BSContainer::ForEachResult::kStop : RE::BSContainer::ForEachResult::kContinue;
+		});
+		return found;
+	}
+
+	// Whether this kind of thing is their business.
+	bool Deals(RE::TESBoundObject* a_object)
+	{
+		if (!trade.faction || !trade.faction->vendorData.vendorSellBuyList) return true;
+		return Lists(trade.faction->vendorData.vendorSellBuyList, a_object) != trade.faction->vendorData.vendorValues.notBuySell;
+	}
+
+	// The library calls the last of these "buys what is not stolen", but it is set for those who buy only stolen goods.
+	bool ByTheRules(RE::TESBoundObject* a_object, bool a_stolen)
+	{
+		if (!trade.faction) return !a_stolen;
+		const auto& values = trade.faction->vendorData.vendorValues;
+		if (a_stolen ? !values.buysStolen : values.buysNonStolen) return false;
+		static auto* merchant = RE::TESForm::LookupByID<RE::BGSPerk>(0x58F7A);  // sell anything to anyone
+		return Deals(a_object) || (merchant && RE::PlayerCharacter::GetSingleton()->HasPerk(merchant));
+	}
+
+	// Reads the game's own barter menu: which of the player's things it leaves out. False until its list is filled.
+	bool Learn(RE::BarterMenu* a_menu)
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		auto* list = a_menu->GetRuntimeData().itemList;
+		if (!player || !list || list->items.empty()) return false;
+		const auto mine = player->GetHandle().native_handle();
+		int        yes = 0, no = 0, odd = 0;
+		for (auto* item : list->items) {
+			auto* entry = item && item->data.owner == mine ? item->data.objDesc : nullptr;
+			if (!entry || !entry->object || entry->object->IsGold()) continue;
+			// The seventh of its functions, which the library names but does not provide.
+			auto*      data = &item->data;
+			const bool takes = (*reinterpret_cast<bool (***)(RE::StandardItemData*)>(data))[6](data);
+			const bool stolen = !entry->IsOwnedBy(player);
+			trade.takes[{ entry->object->GetFormID(), stolen }] = takes;
+			++(takes ? yes : no);
+			if (!entry->IsQuestObject() && takes != ByTheRules(entry->object, stolen)) ++odd;
+		}
+		if (yes + no == 0) return false;
+		trade.told = no > 0;
+		logger::info("Trade: the game's list has {} of your things it takes and {} it does not; {} differ from the rules", yes, no, odd);
+		return true;
+	}
+
+	std::int32_t GoldOn(RE::TESObjectREFR* a_holder)
+	{
+		std::int32_t total = 0;
+		if (a_holder) {
+			for (auto& [object, data] : a_holder->GetInventory([](RE::TESBoundObject& a_object) { return a_object.IsGold(); })) total += data.first;
+		}
+		return total;
+	}
+
+	std::int32_t TheirGold()
+	{
+		const auto chest = trade.chest.get();
+		const auto merchant = target.get();
+		return GoldOn(chest.get()) + (trade.purse && merchant && merchant != chest ? GoldOn(merchant.get()) : 0);
+	}
+
+	// Takes over the game's prices and says in the log how they compare with ours.
+	void Settle(RE::BarterMenu* a_menu)
+	{
+		const auto read = [&](const char* a_one, const char* a_other) {
+			for (const auto* name : { a_one, a_other }) {
+				RE::GFxValue value;
+				if (a_menu->uiMovie && a_menu->uiMovie->GetVariable(&value, (std::string("_root.Menu_mc.") + name).c_str()) && value.IsNumber()) {
+					return static_cast<float>(value.GetNumber());
+				}
+			}
+			return 0.0f;
+		};
+		const float buy = read("fBuyMult", "_buyMult"), sell = read("fSellMult", "_sellMult");
+		const bool  good = buy > 0.0f && sell > 0.0f && buy < 100.0f && sell < 100.0f && (buy != 1.0f || sell != 1.0f);
+		const auto  chest = trade.chest.get();
+		const auto  merchant = target.get();
+		const auto  held = GoldOn(chest.get()), own = merchant && merchant != chest ? GoldOn(merchant.get()) : 0;
+		const auto  shown = a_menu->GetRuntimeData().merchantGold;
+		trade.purse = own > 0 && shown == held + own;
+		logger::info("Trade with {}: game's prices x{} and x{}{}, ours x{} and x{}; gold {} in the chest, {} on them, {} in the game's menu", trade.name,
+			buy, sell, good ? "" : " (not used)", trade.buy, trade.sell, held, own, shown);
+		if (good) {
+			trade.buy = buy;
+			trade.sell = sell;
+		}
+	}
+
+	std::int32_t Price(const Row& a_row, bool a_buy)
+	{
+		const auto each = std::floor(static_cast<double>(a_row.value) * (a_buy ? trade.buy : trade.sell) + 0.5);
+		return static_cast<std::int32_t>(std::clamp(each, a_row.value > 0 || a_buy ? 1.0 : 0.0, 1.0e6));
+	}
+
+	// Why they will not take it, or nothing.
+	std::string Refuses(RE::PlayerCharacter* a_player, const Row& a_row)
+	{
+		auto inventory = a_player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == a_row.object; });
+		if (const auto found = inventory.find(a_row.object); found != inventory.end() && found->second.second->IsQuestObject()) {
+			return "Quest items can't be sold.";
+		}
+		if (a_row.value <= 0) return "This is worth nothing.";
+		const auto told = trade.takes.find({ a_row.object->GetFormID(), a_row.stolen });
+		if (trade.told && told != trade.takes.end() ? told->second : ByTheRules(a_row.object, a_row.stolen)) return {};
+		return trade.name + (a_row.stolen ? " won't buy this stolen thing." : " doesn't buy this kind of thing.");
+	}
+
+	void PriceMine(RE::PlayerCharacter* a_player)
+	{
+		for (auto& row : rows) {
+			row.json.insert(row.json.size() - 1, std::format(R"(,"p":{},"no":{})", Price(row, false), json::Str(Refuses(a_player, row))));
+		}
+	}
+
+	// What is in their chest, then what they carry and deal in themselves, but not what they wear.
+	void GatherWares(RE::PlayerCharacter* a_player)
+	{
+		const auto       chest = trade.chest.get();
+		const auto       merchant = target.get();
+		std::vector<Row> all;
+		for (auto* holder : { chest.get(), merchant != chest ? merchant.get() : nullptr }) {
+			if (!holder) continue;
+			Gather(a_player, holder);
+			for (auto& row : rows) {
+				if (holder == merchant.get()) {
+					const bool worn = row.extra && (row.extra->HasType(RE::ExtraDataType::kWorn) || row.extra->HasType(RE::ExtraDataType::kWornLeft));
+					if (worn || row.json.find(R"("quest":true)") != std::string::npos || !Deals(row.object)) continue;
+				}
+				// Each row starts with its number, which has to follow on.
+				row.json.replace(0, row.json.find(','), std::format(R"({{"k":{})", all.size()));
+				row.json.insert(row.json.size() - 1, std::format(R"(,"p":{})", Price(row, true)));
+				row.from = holder;
+				all.push_back(std::move(row));
+			}
+		}
+		rows = std::move(all);
+	}
+
+	// Moves copies of one row, list by list: the game moves only the list it is given, however many are asked for.
+	std::int32_t Shift(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_from, RE::TESObjectREFR* a_to, const Row& a_row, std::int32_t a_count,
+		RE::ITEM_REMOVE_REASON a_reason)
+	{
+		if (a_row.extra) {
+			const auto count = std::min<std::int32_t>(a_count, std::max<std::int32_t>(a_row.extra->GetCount(), 1));
+			a_from->RemoveItem(a_row.object, count, a_reason, a_row.extra, a_to);
+			return count;
+		}
+		std::int32_t moved = 0;
+		for (int guard = 0; moved < a_count && guard < 200; ++guard) {
+			// Looked at afresh each time, as a removal may free the lists.
+			auto       inventory = a_from->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == a_row.object; });
+			const auto found = inventory.find(a_row.object);
+			if (found == inventory.end()) break;
+			std::int32_t       loose = found->second.first, have = 0;
+			RE::ExtraDataList* pick = nullptr;
+			if (auto* entry = found->second.second.get(); entry && entry->extraLists) {
+				for (auto* list : *entry->extraLists) {
+					if (!list) continue;
+					const auto count = std::max<std::int32_t>(list->GetCount(), 1);
+					loose -= count;
+					if (!pick && !Apart(a_player, a_from, a_row.object, list)) {
+						pick = list;
+						have = count;
+					}
+				}
+			}
+			if (!pick) have = loose;
+			if (have <= 0) break;
+			const auto count = std::min(a_count - moved, have);
+			a_from->RemoveItem(a_row.object, count, a_reason, pick, a_to);
+			moved += count;
+		}
+		return moved;
+	}
+
+	void Send(const std::string& a_message = {});
+
+	std::string Named(const Row& a_row, std::int32_t a_count)
+	{
+		const char* name = a_row.extra ? a_row.extra->GetDisplayName(a_row.object) : nullptr;
+		const auto  clean = game::Clean(name && *name ? name : a_row.object->GetName());
+		return a_count > 1 ? std::format("{} ({})", clean, a_count) : clean;
+	}
+
+	RE::TESBoundObject* Coin()
+	{
+		return RE::TESForm::LookupByID<RE::TESBoundObject>(0xF);
+	}
+
+	void Buy(RE::PlayerCharacter* a_player, const Row& a_row, std::int32_t a_count)
+	{
+		const auto chest = trade.chest.get();
+		const auto count = carry::Room(a_player, a_row.object, a_count);
+		const auto each = Price(a_row, true);
+		if (!chest || !a_row.from || count <= 0) {
+			Send("You have no room for that.");
+			return;
+		}
+		if (static_cast<std::int64_t>(each) * count > a_player->GetGoldAmount()) {
+			Send("You can't afford that.");
+			return;
+		}
+		const auto name = Named(a_row, count);
+		a_player->AddPlayerAddItemEvent(a_row.object, a_row.from->GetOwner(), a_row.from, RE::AQUIRE_TYPE::kBuy);
+		const auto moved = Shift(a_player, a_row.from, a_player, a_row, count, RE::ITEM_REMOVE_REASON::kStoreInContainer);
+		if (moved <= 0) {
+			Send("That item has changed. Try again.");
+			return;
+		}
+		a_row.object->HandleRemoveItemFromContainer(a_row.from);
+		const auto pay = each * moved;
+		a_player->RemoveItem(Coin(), pay, RE::ITEM_REMOVE_REASON::kRemove, nullptr, chest.get());
+		a_player->AddSkillExperience(RE::ActorValue::kSpeech, static_cast<float>(a_row.value) * static_cast<float>(moved));
+		a_player->PlayPickUpSound(a_row.object, true, false);
+		RE::PlaySound("ITMGoldDown");
+		logger::info("Trade: bought {} of {:08X} for {}", moved, a_row.object->GetFormID(), pay);
+		Send(moved < a_count ? std::format("You only had room for some. Bought {} for {} gold.", name, pay) : std::format("Bought {} for {} gold.", name, pay));
+	}
+
+	// The page has already asked, if it is worn, a favourite or more than they can pay for.
+	void Sell(RE::PlayerCharacter* a_player, const Row& a_row, std::int32_t a_count)
+	{
+		const auto chest = trade.chest.get();
+		if (const auto why = chest ? Refuses(a_player, a_row) : std::string("That can't be sold here."); !why.empty()) {
+			Send(why);
+			return;
+		}
+		const auto name = Named(a_row, a_count);
+		a_player->PlayPickUpSound(a_row.object, false, false);
+		const auto moved = Shift(a_player, a_player, chest.get(), a_row, a_count, RE::ITEM_REMOVE_REASON::kSelling);
+		if (moved <= 0) {
+			Send("That item has changed. Try again.");
+			return;
+		}
+		const auto worth = static_cast<std::int64_t>(Price(a_row, false)) * moved;
+		const auto pay = static_cast<std::int32_t>(std::min<std::int64_t>(worth, TheirGold()));
+		const auto first = std::min(pay, GoldOn(chest.get()));
+		if (first > 0) chest->RemoveItem(Coin(), first, RE::ITEM_REMOVE_REASON::kRemove, nullptr, a_player);
+		if (const auto merchant = target.get(); pay > first && merchant) {
+			merchant->RemoveItem(Coin(), pay - first, RE::ITEM_REMOVE_REASON::kRemove, nullptr, a_player);
+		}
+		a_player->AddSkillExperience(RE::ActorValue::kSpeech, static_cast<float>(a_row.value) * static_cast<float>(moved));
+		RE::PlaySound("ITMGoldUp");
+		logger::info("Trade: sold {} of {:08X} for {} (worth {})", moved, a_row.object->GetFormID(), pay, worth);
+		Send(std::format("Sold {} for {} gold.", name, pay));
 	}
 
 	const char* School(RE::ActorValue a_skill)
@@ -463,7 +799,7 @@ namespace
 			json::Str(pairs::WhyNot(a_player)), Settings::Get().favView);
 	}
 
-	void Send(const std::string& a_message = {})
+	void Send(const std::string& a_message)
 	{
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		if (!player || !prisma || !ready) {
@@ -497,6 +833,15 @@ namespace
 			if (Picking()) AddOdds(player, holder.get(), false);
 			extra = std::format(R"("screen":"container","style":{},"who":{},"owned":{},"pick":{},"mine":[{}],)", Settings::Get().inventoryStyle, json::Str(game::Clean(holder->GetDisplayFullName())),
 				        json::Bool(containerMode == RE::ContainerMenu::ContainerMode::kSteal), json::Bool(Picking()), listed()) +
+			        carry::Describe(player);
+		} else if (screen == Screen::kTrade) {
+			if (!holder) return;
+			GatherWares(player);
+			list = listed();
+			Gather(player, player);
+			PriceMine(player);
+			extra = std::format(R"("screen":"trade","style":{},"who":{},"theirgold":{},"mine":[{}],)", Settings::Get().inventoryStyle,
+				        json::Str(trade.name), TheirGold(), listed()) +
 			        carry::Describe(player);
 		} else {
 			Gather(player, player);
@@ -577,7 +922,7 @@ namespace
 		auto* ui = RE::UI::GetSingleton();
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		if (open || !prisma || !ready || !ui || !player || !player->Is3DLoaded() || (!a_fromMenu && ui->GameIsPaused()) || prisma->HasAnyActiveFocus() ||
-			ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME)) {
+			(!a_fromMenu && ui->IsMenuOpen(RE::DialogueMenu::MENU_NAME))) {
 			logger::info("Screen {} not opened: ours open {}, view ready {}, paused {}, another view focused {}", static_cast<int>(a_screen),
 				open.load(), ready.load(), ui && ui->GameIsPaused(), prisma && prisma->HasAnyActiveFocus());
 			return;
@@ -871,6 +1216,17 @@ namespace
 			}
 			const bool take = verb.starts_with("take");
 			Gather(player, take ? holder.get() : static_cast<RE::TESObjectREFR*>(player), take);
+		} else if (screen == Screen::kTrade) {
+			if (!holder) {
+				Close();
+				return;
+			}
+			if (verb == "buy") {
+				GatherWares(player);
+			} else {
+				Gather(player, player);
+				PriceMine(player);
+			}
 		} else {
 			Gather(player, player);
 		}
@@ -894,6 +1250,17 @@ namespace
 		if (screen == Screen::kContainer) {
 			if (verb == "take" || verb == "takeone" || verb == "store" || verb == "storeone") {
 				Move(player, holder.get(), row, verb == "takeone" || verb == "storeone" ? 1 : row.count, verb.starts_with("take"));
+			}
+			return;
+		}
+		if (screen == Screen::kTrade) {
+			const auto third = a_command.find(':', second + 1);
+			const auto asked = third == std::string::npos ? 1 : std::atoi(a_command.c_str() + third + 1);
+			const auto count = std::clamp<std::int32_t>(asked, 1, row.count);
+			if (verb == "buy") {
+				Buy(player, row, count);
+			} else if (verb == "sell") {
+				Sell(player, row, count);
 			}
 			return;
 		}
@@ -957,6 +1324,11 @@ namespace
 			if (const auto holder = target.get()) {
 				RE::ContainerMenu::OpenMenu(holder.get(), containerMode);
 			}
+		} else if (which == Screen::kTrade) {
+			const auto holder = target.get();
+			if (auto* merchant = holder ? holder->As<RE::Actor>() : nullptr) {
+				RE::BarterMenu::OpenMenu(merchant);
+			}
 		} else {
 			Queue(which == Screen::kMagic ? RE::MagicMenu::MENU_NAME : RE::InventoryMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kShow);
 		}
@@ -992,6 +1364,10 @@ namespace
 				which = Screen::kContainer;
 				on = settings.containerMenu;
 				name = RE::ContainerMenu::MENU_NAME;
+			} else if (a_event->menuName == RE::BarterMenu::MENU_NAME) {
+				which = Screen::kTrade;
+				on = settings.tradeMenu;
+				name = RE::BarterMenu::MENU_NAME;
 			} else {
 				// Back to the list once the book is put down.
 				if (a_event->menuName == RE::BookMenu::MENU_NAME && !a_event->opening && std::exchange(reading, false)) {
@@ -1019,6 +1395,26 @@ namespace
 						given.clear();
 						target = ref->GetHandle();
 					}
+					if (which == Screen::kTrade) {
+						RE::NiPointer<RE::TESObjectREFR> ref;
+						RE::TESObjectREFR::LookupByHandle(RE::BarterMenu::GetTargetRefHandle(), ref);
+						auto* merchant = ref ? ref->As<RE::Actor>() : nullptr;
+						if (!merchant || merchant->IsPlayerRef()) {
+							logger::info("{} left to the game: no merchant found", name);
+							return RE::BSEventNotifyControl::kContinue;
+						}
+						target = merchant->GetHandle();
+						trade = {};
+						Meet(merchant);
+						takeOver = true;
+						wanted = which;
+						// Left open, unseen, until the game has worked out its prices. Watch closes it.
+						if (const auto menu = RE::UI::GetSingleton()->GetMenu(name); menu && menu->uiMovie) {
+							menu->uiMovie->SetVisible(false);
+						}
+						watching = 1;
+						return RE::BSEventNotifyControl::kContinue;
+					}
 					takeOver = true;
 					wanted = which;
 					Queue(name, RE::UI_MESSAGE_TYPE::kHide);
@@ -1028,6 +1424,7 @@ namespace
 				}
 			} else if (takeOver && which == wanted) {
 				takeOver = false;
+				watching = 0;
 				SKSE::GetTaskInterface()->AddTask([which]() {
 					Open(true, which);
 					if (!open) {
@@ -1037,6 +1434,22 @@ namespace
 			}
 			return RE::BSEventNotifyControl::kContinue;
 		}
+	};
+
+	// The game's own barter menu, for the moment it is open behind ours.
+	struct Watch
+	{
+		static void Thunk(RE::BarterMenu* a_menu, float a_interval, std::uint32_t a_time)
+		{
+			original(a_menu, a_interval, a_time);
+			if (watching == 0) return;
+			if (Learn(a_menu) || ++watching > 20) {
+				watching = 0;
+				Settle(a_menu);
+				Queue(RE::BarterMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide);
+			}
+		}
+		static inline REL::Relocation<decltype(Thunk)> original;
 	};
 
 	void Press(const char* a_button)
@@ -1190,6 +1603,8 @@ namespace inventory
 				}
 			});
 		});
+		REL::Relocation<std::uintptr_t> barter{ RE::VTABLE_BarterMenu[0] };
+		Watch::original = barter.write_vfunc(0x5, Watch::Thunk);
 		if (auto* input = RE::BSInputDeviceManager::GetSingleton()) {
 			input->AddEventSink(Keys::Get());
 		}
@@ -1240,6 +1655,7 @@ namespace inventory
 	{
 		reading = false;
 		takeOver = skipNext = false;
+		watching = 0;
 		Close();
 	}
 }

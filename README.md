@@ -2,7 +2,14 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.39
+## Status: 0.1.40
+
+0.1.40: trading. EmberUI's own screen opens for merchants, with their wares, your inventory and what you wear side by side, in
+whichever inventory style you use. Prices, and what each merchant will buy, are read from the game's own menu as it opens
+behind ours, or worked out by the game's rules if that can't be read; the log compares the two. A asks how many when there is
+more than one, X trades one. It warns before selling what you wear, have readied or made a favourite, and when a merchant
+hasn't the gold to pay for it all. Things they won't buy are faded and say why. "Trading" in the MCM turns it off.
+A conversation behind one of these screens now waits, unseen, and hears none of the buttons. Not yet tried in game.
 
 0.1.39: set to Dynamic, hunger, sleep and cold show only for a few seconds, when one of them moves to another stage. The one that
 moved pulses and shows its name, and no room is kept for them in between. Pressing the favourites button with no favourites,
@@ -219,7 +226,7 @@ Push to `main` to build. Push a tag such as `v0.1.0` to get a draft release with
 
 How to use the game's item stage without crashing it, where a model falls on the screen, drawing over black and white
 and brightening dark pictures were learned from Grid Inventory by skypia0147 (GPL-3.0 with a modding exception), itself
-after Modex by patchulidev, and Elerium UI by AlhimikPh (GPL-3.0).
+after Modex by patchulidev, and Elerium UI by AlhimikPh (GPL-3.0). The rules for prices and what merchants take follow both.
 
 ## Licence
 

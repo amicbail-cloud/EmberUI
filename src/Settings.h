@@ -35,6 +35,7 @@ struct Settings
 	int handsStyle{ 0 };         // the hands on the HUD: 0 names and pictures, 1 pictures only, in circles
 	int itemPictures{ 1 };       // pictures made from each thing's own 3D model, in place of line icons
 	int magicMenu{ 1 };          // EmberUI's magic screen in place of the game's
+	int tradeMenu{ 1 };
 	int containerMenu{ 1 };      // and for looting and followers; stealing stays with the game
 	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
 	int quickLoot{ 1 };          // container and body contents beside the crosshair
