@@ -2,7 +2,12 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.37
+## Status: 0.1.38
+
+0.1.38: works beside SkyHUD and HUDs built on it, such as Oathvein UI. They wrap or rename the item name, activation prompt,
+weight and value, enchantment charge, shout and clock, so those showed behind EmberUI's own. TrueHUD's player bars, shout and
+recent loot are hidden too, each with the EmberUI part that does the same job; its boss bars and the bars over enemies stay.
+The log lists any part of the game's HUD that EmberUI does not know. Not yet tried in game.
 
 0.1.37: hunger, sleep and cold on the HUD while Survival Mode is on, under carry weight and gold. Each ring empties as things
 get worse and turns from green to yellow, amber and red; the game's own name for the stage appears once it holds you back.
