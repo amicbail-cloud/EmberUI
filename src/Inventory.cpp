@@ -1171,7 +1171,7 @@ namespace
 		openBook(text, a_row.extra, nullptr, a_book, RE::NiPoint3{}, RE::NiMatrix3{}, 1.0f, true);
 	}
 
-	bool SlotsShown() { return Settings::Get().hardcore || (HasIED() && (sheet < 0 ? Settings::Get().inventorySlots : sheet) == 1); }
+	bool SlotsShown() { return Settings::Get().hardcore || HasIED(); }
 
 	// Shows where a thing can go and what each place would cost, for the player to choose.
 	void Offer(std::size_t a_index, const Row& a_row, const std::string& a_from, const std::vector<carry::Plan>& a_plans)
@@ -1413,6 +1413,11 @@ namespace
 			if (plans.empty()) {
 				Send("There is nowhere else for it.");
 				return;
+			}
+			// The slots have to be on show to be chosen from.
+			if (HasIED() && (sheet < 0 ? Settings::Get().inventorySlots : sheet) != 1) {
+				sheet = 1;
+				Send();
 			}
 			Offer(index, row, from, plans);
 			return;

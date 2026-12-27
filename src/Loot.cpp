@@ -289,6 +289,38 @@ namespace
 		return Settings::Get().hardcore ? carry::Room(a_player, a_item.object, a_item.count) : a_item.count;
 	}
 
+	std::int32_t Carried(RE::PlayerCharacter* a_player, RE::FormID a_id)
+	{
+		const auto inventory = a_player->GetInventory([&](RE::TESBoundObject& a_object) { return a_object.GetFormID() == a_id; });
+		return inventory.empty() ? 0 : inventory.begin()->second.first;
+	}
+
+	// Something being picked up. If it leaves the world and never comes, it is given instead, so that nothing is lost.
+	struct
+	{
+		RE::ObjectRefHandle                   ref{};
+		RE::FormID                            id{};
+		std::int32_t                          count{};
+		std::int32_t                          total{};  // carried once it has come
+		std::chrono::steady_clock::time_point since{};
+	} due;
+
+	void Received(RE::PlayerCharacter* a_player)
+	{
+		if (!due.id || std::chrono::steady_clock::now() - due.since < 700ms) return;
+		const auto now = due;
+		due = {};
+		const auto have = Carried(a_player, now.id);
+		const auto ref = now.ref.get();
+		const bool gone = !ref || ref->IsDeleted() || ref->IsDisabled();
+		logger::info("Hardcore: picked up {:08X}, carrying {} of {}, {}", now.id, have, now.total, gone ? "gone from the ground" : "still on the ground");
+		if (have >= now.total || !gone) return;
+		if (auto* object = RE::TESForm::LookupByID<RE::TESBoundObject>(now.id)) {
+			logger::warn("Hardcore: it never came, so {} are given", std::min(now.count, now.total - have));
+			a_player->AddObjectToContainer(object, nullptr, std::min(now.count, now.total - have), nullptr);
+		}
+	}
+
 	void Answer(RE::PlayerCharacter* a_player, RE::TESObjectREFR* a_ref, Action a_action)
 	{
 		if (a_action == Action::kUp) {
@@ -320,7 +352,13 @@ namespace
 			if (lying) {
 				claiming = false;
 				// Only then is anything dropped, so that nothing is lost if it could not be picked up.
-				if (!a_ref->ActivateRef(a_player, 0, nullptr, 0, false)) {
+				due = { a_ref->GetHandle(), object->GetFormID(), count, Carried(a_player, object->GetFormID()) + count, std::chrono::steady_clock::now() };
+				for (const auto& drop : choice.drops) {
+					if (drop.id == object->GetFormID()) due.total -= drop.count;
+				}
+				// How many has to be said: with none, the thing goes from the world and nothing is got for it.
+				if (!a_ref->ActivateRef(a_player, 0, nullptr, count, false)) {
+					due = {};
 					logger::warn("Hardcore: {:08X} could not be picked up, so nothing was dropped", object->GetFormID());
 					StopAsking();
 					return;
@@ -331,12 +369,6 @@ namespace
 				Take(a_player, a_ref, one);
 			}
 			carry::Shed(a_player, choice);
-			// Looked at again shortly, as the log is how a thing going missing would show.
-			SKSE::GetTaskInterface()->AddTask([id = object->GetFormID()]() {
-				auto*       player = RE::PlayerCharacter::GetSingleton();
-				const auto  inventory = player ? player->GetInventory([&](RE::TESBoundObject& a_object) { return a_object.GetFormID() == id; }) : RE::TESObjectREFR::InventoryItemMap{};
-				logger::info("Hardcore: now carrying {} of {:08X}", inventory.empty() ? 0 : inventory.begin()->second.first, id);
-			});
 			StopAsking();
 		}
 	}
@@ -455,11 +487,29 @@ namespace
 		return taken.contains(id);
 	}
 
+	// Hardcore: a weapon with no slot to go in can't be put away.
+	bool KeptOut(RE::InputEvent* a_event)
+	{
+		static bool held = false;
+		const auto* button = a_event ? a_event->AsButtonEvent() : nullptr;
+		if (!button || button->QUserEvent() != "Ready Weapon") return false;
+		if (button->IsDown()) {
+			auto*       player = RE::PlayerCharacter::GetSingleton();
+			const auto* state = player ? player->AsActorState() : nullptr;
+			held = state && state->IsWeaponDrawn() && !claiming && carry::MustHold(player);
+			if (held) RE::SendHUDMessage::ShowHUDMessage("You have no free slot to stow that.");
+		}
+		return held;
+	}
+
 	template <class Handler>
 	struct Filter
 	{
 		static bool Thunk(Handler* a_this, RE::InputEvent* a_event)
 		{
+			if constexpr (std::is_same_v<Handler, RE::ReadyWeaponHandler>) {
+				if (KeptOut(a_event)) return false;
+			}
 			return !Blocked(a_event) && original(a_this, a_event);
 		}
 		static inline REL::Relocation<decltype(Thunk)> original;
@@ -540,6 +590,7 @@ namespace loot
 
 	std::string Update(RE::PlayerCharacter* a_player)
 	{
+		Received(a_player);
 		auto*      ref = Settings::Get().quickLoot ? Aimed(a_player) : nullptr;
 		const auto now = std::chrono::steady_clock::now();
 		if (auto* thing = ref ? nullptr : Loose(a_player)) {

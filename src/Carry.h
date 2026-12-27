@@ -32,6 +32,8 @@ namespace carry
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count);
 	// Whether a thing you have on has somewhere to go when it is taken off. Always, without Hardcore.
 	bool CanStow(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object);
+	// Hardcore: what is in the hands has no slot to go in, so it has to stay there.
+	bool MustHold(RE::PlayerCharacter* a_player);
 	struct Drop
 	{
 		RE::FormID id;

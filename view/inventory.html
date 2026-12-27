@@ -175,7 +175,7 @@ function here(){var c=body&&cells()[spot];return c?c.dataset.slot||'worn':'pack'
 var GEAR={sword:1,axe:1,mace:1,dagger:1,staff:1,gsword:1,gaxe:1,bow:1,xbow:1,shield:1,torch:1};
 function places(i){return i.type!=='Ammunition'&&!!GEAR[i.sub]}
 // The slots on the body are there to be used.
-function slotted(){return data.mode===2||(data.sheet==='ied'&&data.ied)}
+function slotted(){return data.mode===2||!!data.ied}
 function actions(i){var a=[];
   if(faving()){
     if(i&&i.pair){a.push(['pairuse','Equip pair','E']);a.push(['pairdel',sure===i.pair?'Press again to remove':'Remove pair','DELETE']);return a}
@@ -200,7 +200,7 @@ function actions(i){var a=[];
   else if(i.equip&&i.hands&&i.c>1&&i.worn!=='LR')a.push([i.worn==='R'?'left':'right',i.worn==='R'?'Left hand':'Right hand',body||i.worn==='R'?'Q':'E']);
   if(i.use)a.push(['equip','Use','E']);
   if(i.read)a.push(['read','Read','E']);
-  if(!body&&slotted()&&places(i))a.push(['move','Place','M']);
+  if(!body&&slotted()&&places(i))a.push(['move','Stow','M']);
   if(!i.quest)a.push(['drop','Drop','R']);
   a.push(['favourite',i.fav?'Unfavourite':'Favourite','F']);return a}
 function stats(i){var s=[];if(i.pair){return [['Left hand',i.l],['Right hand',i.r]].concat(i.missing?[['',i.missing]]:[])}if(i.kind)s.push([i.kind,i.stat]);if(data.screen!=='magic'){s.push(['Weight',num(i.w)]);s.push(['Value',i.v])}if(data.pick&&i.chance!==undefined){var v=side==='theirs'?'Chance to steal':'Chance to plant';s.push([v,i.chance+'%']);if(i.c>1)s.push([v+' one',i.chance1+'%'])}return s}
@@ -484,9 +484,9 @@ function put(t,at){
 var place=null;
 window.inventoryMoves=function(s){try{place=typeof s==='string'?JSON.parse(s):s}catch(e){send('log:bad moves: '+e.message);return}
   deal=null;viewing=false;place.at=0;
-  // From the inventory the left hand comes first, so that one more press does what it always did. Otherwise the first that costs nothing.
-  var free=place.t.map(function(t){return !harm(t)}).indexOf(true),left=place.t.map(function(t){return t.to}).indexOf('L');
-  place.at=place.from==='pack'&&left>=0?left:Math.max(0,free);render()};
+  // The first that costs nothing, and of those a slot before a hand.
+  var free=function(slot){return place.t.map(function(t){return !harm(t)&&!(t.notes||[]).length&&(!slot||!/^[RL]$/.test(t.to))}).indexOf(true)};
+  place.at=Math.max(0,free(true)>=0?free(true):free(false)>=0?free(false):place.t.map(function(t){return !harm(t)}).indexOf(true));render()};
 function harm(t){return !!(t.drops||t.off||t.self)}
 function targets(){var own_=place.from!=='them'&&place.from!=='shop',i=data.items.filter(function(x){return x.k===place.k})[0]||{},all=[].slice.call(cells());
   return place.t.map(function(t){
@@ -498,7 +498,7 @@ function placing(){if(!place)return;var on=targets(),t=place.t[place.at],all=cel
   [].forEach.call(document.querySelectorAll('#leftpn,#sheetpn,#wornpn'),function(p){p.className='pn'+(p.contains($('worn'))?'':' dim')});
   var c=on[place.at];if(c){c.className+=' here';c.scrollIntoView({block:'nearest'})}
   var red=function(x){return '<p class="warn">'+x+'</p>'},say=function(x){return '<p style="color:var(--muted)">'+x+'</p>'};
-  place.word=t.to==='drop'?'Drop it':(place.from==='them'?'Take':place.from==='shop'?'Buy':place.from==='pack'?'Place':place.t.length<2&&/^[RL]$/.test(t.to)?'Equip':'Move')+(t.drops?' and drop':t.off||(t.self&&data.mode!==2)?' and unequip':'');
+  place.word=t.to==='drop'?'Drop it':(place.from==='them'?'Take':place.from==='shop'?'Buy':place.from==='pack'?(/^[RL]$/.test(t.to)?'Equip':'Stow'):place.t.length<2&&/^[RL]$/.test(t.to)?'Equip':'Move')+(t.drops?' and drop':t.off||(t.self&&data.mode!==2)?' and unequip':'');
   box.innerHTML='<div class="cz" style="font-size:25px">'+place.n+'</div><div class="knot"></div><div class="ln"><span>'+(t.to==='drop'?'':'To')+'</span><b>'+t.t+'</b></div>'
     +(t.drops?red('Drops '+t.drops):'')+(t.off?red('Unequips '+t.off):'')+(t.self?red('Unequips '+place.n):'')
     +(t.notes||[]).map(say).join('')

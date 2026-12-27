@@ -439,6 +439,12 @@ namespace
 			// It has been seen to, so it is not looked at again as something newly picked up.
 			if (--arrived[wanted.id] <= 0) arrived.erase(wanted.id);
 			wanted = {};
+			// With no slot for it there is nowhere for it to be but out and ready.
+			SKSE::GetTaskInterface()->AddTask([]() {
+				auto*       me = RE::PlayerCharacter::GetSingleton();
+				const auto* state = me ? me->AsActorState() : nullptr;
+				if (state && !state->IsWeaponDrawn() && carry::MustHold(me)) me->DrawWeaponMagicHands(true);
+			});
 		}
 		const bool swapped = std::chrono::steady_clock::now().time_since_epoch().count() - tookUp < std::chrono::steady_clock::duration(1s).count();
 		auto haves = Read(player);
@@ -863,6 +869,20 @@ namespace carry
 	}
 
 	void Revert() { std::ranges::fill(hung, 0u); }
+
+	bool MustHold(RE::PlayerCharacter* a_player)
+	{
+		if (suspended || CarryMode() != kHardcore || !a_player || Changed(a_player)) return false;
+		auto stowed = Assign(Read(a_player)).stowed;
+		for (const bool left : { false, true }) {
+			auto* form = a_player->GetEquippedObject(left);
+			auto* object = form ? form->As<RE::TESBoundObject>() : nullptr;
+			if (!object || (left && form == a_player->GetEquippedObject(false) && rules::TwoHanded(KindOf(object)))) continue;
+			const auto kind = KindOf(object);
+			if (rules::IsGear(kind) && kind != rules::Kind::kTorch && !stowed.Take(1, kind)) return true;
+		}
+		return false;
+	}
 
 	bool CanStow(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object)
 	{

@@ -2,7 +2,12 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.48
+## Status: 0.1.49
+
+0.1.49: what you picked up in Hardcore vanished, whichever place was chosen. The game was asked to pick up none of it, and did: the
+thing left the ground and nothing was got. The number is now given, and if a thing still leaves the ground without arriving it is
+handed over. In Hardcore a weapon with no free slot is drawn as you take it and can't be put away. Stow is in the inventory for any
+weapon whenever Immersive Equipment Displays is installed, in every style. Not yet tried in game.
 
 0.1.48: Hardcore's rules written again. What is in your hands takes no slot. Picking up a weapon offers to equip it, which stows what
 you held or drops it if no slot fits, or to stow it, which moves what was there to the next slot that fits or drops it if there is
