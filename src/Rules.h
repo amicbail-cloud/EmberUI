@@ -257,9 +257,40 @@ namespace rules
 	inline bool IsGear(Kind a_kind) { return a_kind <= Kind::kAmmo; }
 	inline bool IsArmour(Kind a_kind) { return a_kind >= Kind::kBody && a_kind <= Kind::kFeet; }
 
+	// Something that wants a slot. Lower ranks choose first.
+	struct Hang
+	{
+		std::uint64_t key;   // the top part is what kind of thing it is, the bottom byte which copy
+		Kind          kind;
+		int           rank;
+	};
+
 	struct Stowed
 	{
 		std::uint64_t slot[kSlots]{};  // the key hung there, or 0
+
+		// Everything goes back to the slot it had, then the rest take what is left. Returns those with no slot, in order.
+		std::vector<std::uint64_t> Fill(std::vector<Hang> a_things, const std::uint32_t (&a_had)[kSlots])
+		{
+			std::stable_sort(a_things.begin(), a_things.end(), [](const Hang& a, const Hang& b) { return a.rank < b.rank; });
+			std::vector<Hang> rest;
+			for (const auto& thing : a_things) {
+				bool home = false;
+				for (const int i : SlotsFor(thing.kind)) {
+					if (!slot[i] && a_had[i] && a_had[i] == static_cast<std::uint32_t>(thing.key >> 8)) {
+						slot[i] = thing.key;
+						home = true;
+						break;
+					}
+				}
+				if (!home) rest.push_back(thing);
+			}
+			std::vector<std::uint64_t> without;
+			for (const auto& thing : rest) {
+				if (!Take(thing.key, thing.kind)) without.push_back(thing.key);
+			}
+			return without;
+		}
 
 		bool Take(std::uint64_t a_key, Kind a_kind)
 		{

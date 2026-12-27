@@ -794,9 +794,10 @@ function loot(l){
  var fresh=!lootData||lootData.name!==l.name;lootData=l;show('loot',' ');
  if(fresh||!e.querySelector('#lhead'))e.innerHTML='<div id="lhead"></div><div id="lrows"></div><div id="lempty"></div><div id="lkeys"></div>';
  e.style.transformOrigin='1010px 540px';e.style.transform='scale('+lootScale+')';
+ if(l.ask)l.items=l.ask;
  var w=S.weight,it=l.items[l.sel],n=l.items.length;
  var h=$('lhead');
- h.innerHTML=ic('chest',28)+'<h4 class="'+(l.owned?'steal':'')+'">'+l.name+'</h4>'+(it&&it.w?'<span style="color:var(--acc);font-size:19px">+'+it.w+'</span>':'')+'<span class="w">'+ic('bag',22)+' '+w.cur+' / '+w.max+'<i><u style="width:'+Math.min(100,w.cur/w.max*100)+'%"></u></i></span>';
+ h.innerHTML=(l.ask?'<span style="flex:none;width:44px;height:44px;display:grid;place-items:center">'+pic(l.m,44,ic(l.i,28))+'</span>':ic('chest',28))+'<h4 class="'+(l.owned?'steal':'')+'">'+l.name+'</h4>'+((l.ask?l.w:it&&it.w)?'<span style="color:var(--acc);font-size:19px">+'+(l.ask?l.w:it.w)+'</span>':'')+'<span class="w">'+ic('bag',22)+' '+w.cur+' / '+w.max+'<i><u style="width:'+Math.min(100,w.cur/w.max*100)+'%"></u></i></span>';
  /* long container names get smaller rather than cut off; the heading sits just above the first row */
  var title=h.querySelector('h4'),up=Math.min(l.sel,2);
  for(var px=parseFloat(getComputedStyle(title).fontSize);px>20&&title.scrollWidth>title.clientWidth;)title.style.fontSize=(--px)+'px';
@@ -804,8 +805,9 @@ function loot(l){
  var rows=$('lrows');while(rows.children.length<n){rows.appendChild(document.createElement('div')).innerHTML=''}while(rows.children.length>n)rows.lastChild.remove();
  l.items.forEach(function(x,i){var d=rows.children[i],k=i-l.sel,on=!k,y=on?500:506+k*74+(k>0?7:-7),ax=Math.abs(k);
   d.className='lr'+(on?' on':'')+(l.owned?' steal':'');d.style.top=y+'px';d.style.left=(980+ax*ax*11)+'px';d.style.opacity=(k<-2||k>3)?0:[1,.92,.72,.45][ax];
+  if(l.ask){d.innerHTML='<div class="bg"></div><div class="o">'+pic(x.m,on?58:44,ic(x.i))+'</div><div class="x"><div class="n" style="color:var(--ink)">'+x.t+'</div>'+(x.drops||x.away||x.loose?'<div class="s" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)">'+[x.drops?'<span style="color:var(--bad)">Drops '+x.drops+'</span>':'',x.loose?'No slot: falls when sheathed':'',x.away?'Puts away '+x.away:''].filter(Boolean).join(' \u00B7 ')+'</div>':'')+'</div>';return}
   d.innerHTML='<div class="bg"></div><div class="o">'+pic(x.m,on?58:44,ic(x.i))+'</div><div class="x"><div class="n">'+x.n+(x.q>1?' ('+x.q+')':'')+(x.better?' <span style="color:var(--sp)">▲</span>':'')+'</div><div class="s">'+(x.stat?'<span style="margin-right:auto"><small>'+x.stat[0]+'</small>'+x.stat[1]+'</span>':'')+'<span><small>val</small>'+x.v+'</span><span><small>wgt</small>'+x.w+'</span><span><small>v/w</small>'+(x.w?Math.round(x.v/x.w):'–')+'</span></div></div>'});
- $('lempty').innerHTML=l.locked?ic('pick',44)+'<div class="up">Locked · '+l.locked+'</div><div style="font-size:20px">Lockpicks: '+l.picks+'</div>':(n?'':'Empty');
+ $('lempty').innerHTML=l.locked?ic('pick',44)+'<div class="up">Locked · '+l.locked+'</div><div style="font-size:20px">Lockpicks: '+l.picks+'</div>':(n?'':l.ask?'No room in your pouch':'Empty');
  var k=$('lkeys');var below=Math.max(0,Math.min(n-1-l.sel,3));k.style.top=(l.locked?650:below?605+below*74:604)+'px';
  k.innerHTML=(l.keys||(l.locked?[['A','Pick lock']]:l.owned?[['A','Steal'],['X','Search']]:[['A','Take'],['X','Search'],['Y','Take all']])).map(function(a){return '<span><i class="kbd" style="font-style:normal'+(l.pad===false?'':';border-radius:50%')+'">'+a[0]+'</i>'+a[1]+'</span>'}).join('');
 }

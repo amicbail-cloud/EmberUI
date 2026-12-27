@@ -2,7 +2,14 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.40
+## Status: 0.1.41
+
+0.1.41: Hardcore asks where things go. Look at a weapon, shield, torch, arrows or a piece of armour lying about and a list in the
+manner of quick loot shows only what is possible: stow in a slot that is free, stow in a taken one and drop what hangs there,
+hold it, or wear it. What would be dropped or put away is named beforehand. In a container Take puts a thing in a free place
+as before, and the same list opens only when there is none; Take all leaves what has nowhere to go. A full pouch says so and
+picking up is stopped. Things now go back to the slot they came from, instead of the first one free. Out of combat only, as
+with quick loot; quest things are left to the game. Not yet tried in game.
 
 0.1.40: trading. EmberUI's own screen opens for merchants, with their wares, your inventory and what you wear side by side, in
 whichever inventory style you use. Prices, and what each merchant will buy, are read from the game's own menu as it opens
@@ -186,17 +193,6 @@ Planned next: quest tracker, followers, effects, stealth, favourites wheel,
 quick loot, dialogue, item info, boss and floating bars, recent loot, potion count.
 
 ## To build: Hardcore carry capacity
-
-**Single items on the floor need a pop-up of their own.** With Hardcore on, a thing can't simply go into the inventory,
-so picking one up has to ask where it goes. A small display in the manner of quick loot, listing only what is possible
-for that thing at that moment:
-
-- Stow in a named slot that is free ("Stow in left hip").
-- Stow in a named slot that is taken, and drop what hangs there ("Stow in left hip, drop Iron Sword").
-- Equip in hand.
-
-Quick loot covers containers and bodies only, and at present a thing off the floor is picked up first and set down again
-if there is no place for it.
 
 **Say so whenever something is dropped automatically.** Every automatic drop needs a notification that names the item.
 There is only a plain "Set down: ..." line in the notification feed now, untested in game, and it does not show if

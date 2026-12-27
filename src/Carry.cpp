@@ -26,6 +26,13 @@ namespace
 	std::map<RE::FormID, int> removed;  // taken off since the last check
 	std::set<RE::FormID>      chosen;   // of those, taken off by the player in a menu
 	rules::Spots              spots;    // where things sit in the grid, for this session
+	std::uint32_t             hung[rules::kSlots]{};  // what each of Hardcore's slots had in it, so that things go back to their own
+	struct
+	{
+		RE::FormID id{};
+		int        hand{};  // 1 right, 2 left, 3 both
+		std::chrono::steady_clock::time_point since{};
+	} wanted;                 // to go straight to a hand once it arrives, as chosen
 	int                       packRows = kPackHeight;  // how far down the pack goes now
 	struct Event
 	{
@@ -276,15 +283,9 @@ namespace
 	// Hangs things in the order: what was already there, what is in the hands, then what is new.
 	Loadout Assign(const std::vector<Have>& a_haves)
 	{
-		Loadout out;
-		std::map<std::uint64_t, const Have*> whose;
-		struct New
-		{
-			const Have* have;
-			std::uint64_t key;
-			bool cameOff;
-		};
-		std::vector<New> later;
+		Loadout                                               out;
+		std::map<std::uint64_t, std::pair<const Have*, bool>> whose;  // and whether it only just came off
+		std::vector<rules::Hang>                              things;
 		for (const auto& have : a_haves) {
 			if (!rules::IsGear(have.kind)) continue;
 			const auto id = have.object->GetFormID();
@@ -293,25 +294,33 @@ namespace
 			const int  loose = Tiles(have);
 			const int  added = std::min(came + off, loose);
 			for (int i = 0; i < loose; ++i) {
-				if (i >= loose - added) {
-					later.push_back({ &have, Key(have, i), came == 0 });
-				} else {
-					out.stowed.Take(Key(have, i), have.kind);
-				}
+				const auto key = Key(have, i);
+				whose[key] = { &have, came == 0 };
+				things.push_back({ key, have.kind, i >= loose - added ? 2 : 0 });
 			}
-		}
-		// What is worn or in hand sheathes to its own place, if that is free. Arrows in use come first.
-		for (const auto& have : a_haves) {
-			if (!rules::IsGear(have.kind) || have.worn <= 0) continue;
-			const int copies = have.kind == rules::Kind::kAmmo ? 1 : have.worn;
+			// What is worn or in hand sheathes to its own place.
+			const int copies = have.worn <= 0 ? 0 : have.kind == rules::Kind::kAmmo ? 1 : have.worn;
 			for (int i = 0; i < copies; ++i) {
-				if (!out.stowed.Take(Key(have, 128 + i), have.kind)) out.held.push_back(&have);
+				const auto key = Key(have, 128 + i);
+				whose[key] = { &have, false };
+				things.push_back({ key, have.kind, 1 });
 			}
 		}
-		for (const auto& item : later) {
-			if (!out.stowed.Take(item.key, item.have->kind)) out.homeless.emplace_back(item.have, item.cameOff);
+		std::map<std::uint64_t, int> rank;
+		for (const auto& thing : things) rank[thing.key] = thing.rank;
+		for (const auto key : out.stowed.Fill(things, hung)) {
+			if (rank[key] == 1) {
+				out.held.push_back(whose[key].first);
+			} else if (rank[key] == 2) {
+				out.homeless.emplace_back(whose[key]);
+			}
 		}
 		return out;
+	}
+
+	void Remember(const Loadout& a_loadout)
+	{
+		for (int i = 0; i < rules::kSlots; ++i) hung[i] = static_cast<std::uint32_t>(a_loadout.stowed.slot[i] >> 8);
 	}
 
 	bool PlacesFree(RE::PlayerCharacter* a_player, const RE::TESObjectARMO* a_armor, std::uint32_t a_claimed)
@@ -406,6 +415,18 @@ namespace
 			return;
 		}
 		if (arrived.empty() && removed.empty()) return;
+		if (wanted.id && std::chrono::steady_clock::now() - wanted.since > std::chrono::seconds(3)) wanted = {};
+		if (wanted.id && arrived.contains(wanted.id)) {
+			auto*       object = RE::TESForm::LookupByID<RE::TESBoundObject>(wanted.id);
+			const auto* slot = wanted.hand == 3 ? nullptr : RE::TESForm::LookupByID<RE::BGSEquipSlot>(wanted.hand == 2 ? 0x13F43 : 0x13F42);
+			if (auto* equip = RE::ActorEquipManager::GetSingleton(); equip && object) {
+				const bool hands = object->Is(RE::FormType::Weapon) && wanted.hand != 3;  // a shield or torch knows its own hand
+				equip->EquipObject(player, object, nullptr, 1, hands ? slot : nullptr, false, false, true, true);
+			}
+			// It has been seen to, so it is not looked at again as something newly picked up.
+			if (--arrived[wanted.id] <= 0) arrived.erase(wanted.id);
+			wanted = {};
+		}
 		auto haves = Read(player);
 		// Stripped by the game and not by the player: it stays in the inventory. A weapon that something
 		// else has taken the hand of is still dealt with.
@@ -416,7 +437,9 @@ namespace
 		}
 		if (CarryMode() == carry::kHardcore) CheckGear(player, haves);
 		// Read again: the gear check may have dropped or put on things.
-		CheckGrid(player, Read(player));
+		haves = Read(player);
+		CheckGrid(player, haves);
+		if (CarryMode() == carry::kHardcore) Remember(Assign(haves));
 		arrived.clear();
 		removed.clear();
 		chosen.clear();
@@ -509,6 +532,8 @@ namespace carry
 		removed.clear();
 		chosen.clear();
 		spots.clear();
+		std::ranges::fill(hung, 0u);
+		wanted = {};
 		suspended = false;
 	}
 
@@ -567,6 +592,7 @@ namespace carry
 		std::string slots, loose, put;
 		if (mode == kHardcore) {
 			const auto  loadout = Assign(haves);
+			Remember(loadout);
 			const auto* state = a_player->AsActorState();
 			const bool  drawn = state && state->IsWeaponDrawn();
 			for (int i = 0; i < rules::kSlots; ++i) {
@@ -629,6 +655,116 @@ namespace carry
 			if (loadout.stowed.slot[i] >> 8 == a_object->GetFormID() && (loadout.stowed.slot[i] & 0xFF) >= 128) return true;
 		}
 		return loadout.stowed.Take(1, kind);
+	}
+
+	bool Ask(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count, std::vector<Choice>& a_choices)
+	{
+		a_choices.clear();
+		if (CarryMode() != kHardcore || !a_object->GetPlayable() || Changed(a_player)) return false;
+		using rules::Kind;
+		const auto kind = KindOf(a_object);
+		if (kind == Kind::kNoRoom) return false;
+		const auto id = a_object->GetFormID();
+		if (rules::IsArmour(kind)) {
+			const auto* armor = a_object->As<RE::TESObjectARMO>();
+			const auto  wanted_ = armor ? armor->GetSlotMask().underlying() : 0u;
+			Choice      choice{ "Wear it" };
+			for (const auto& [object, data] : a_player->GetInventory()) {
+				const auto* worn = object ? object->As<RE::TESObjectARMO>() : nullptr;
+				if (worn && data.second && data.second->IsWorn() && (worn->GetSlotMask().underlying() & wanted_)) {
+					// A shield is not in the way of armour, and rings and necklaces have the pouch to go in.
+					choice.drops.push_back({ object->GetFormID(), 1, true });
+				}
+			}
+			a_choices.push_back(std::move(choice));
+			return true;
+		}
+		if (!rules::IsGear(kind)) return Room(a_player, a_object, a_count) <= 0;  // the pouch is full: nothing to offer
+
+		const auto haves = Read(a_player);
+		const auto loadout = Assign(haves);
+		const auto name = [](int a_slot) {
+			static const char* names[rules::kSlots]{ "on left of back", "on right of back", "with bow slot", "on back", "in quiver", "on left hip", "on right hip",
+				"at left of belt", "at right of belt" };
+			return names[a_slot];
+		};
+		const auto carried = [&](RE::FormID a_id) {
+			const auto found = std::ranges::find_if(haves, [&](const Have& a_have) { return a_have.object->GetFormID() == a_id; });
+			return found == haves.end() ? nullptr : &*found;
+		};
+		bool                free = false;
+		std::vector<Choice> swaps;
+		for (const int i : rules::SlotsFor(kind)) {
+			const auto key = loadout.stowed.slot[i];
+			Choice     choice{ i == rules::kBowSlot ? "Stow on back" : std::string("Stow ") + name(i) };
+			choice.slot = i;
+			if (!key) {
+				free = true;
+				a_choices.push_back(std::move(choice));
+				continue;
+			}
+			const auto  there = static_cast<RE::FormID>(key >> 8);
+			const auto* have = carried(there);
+			if (kind == Kind::kAmmo && there == id) return false;  // more of the same go in with the rest
+			const bool worn = (key & 0xFF) >= 128;
+			choice.drops.push_back({ there, have && kind == Kind::kAmmo ? have->count : 1, worn });
+			swaps.push_back(std::move(choice));
+		}
+		if (kind != Kind::kAmmo) {
+			const bool both = kind == Kind::kGreatsword || kind == Kind::kBattleaxe || kind == Kind::kBow || kind == Kind::kCrossbow;
+			const bool leftOnly = kind == Kind::kShield || kind == Kind::kTorch;
+			const auto* right = a_player->GetEquippedObject(false);
+			const auto* left = a_player->GetEquippedObject(true);
+			const auto  wide = [](const RE::TESForm* a_form) {
+				const auto* weapon = a_form ? a_form->As<RE::TESObjectWEAP>() : nullptr;
+				return weapon && (weapon->IsBow() || weapon->IsCrossbow() || weapon->IsTwoHandedSword() || weapon->IsTwoHandedAxe());
+			};
+			const auto hold = [&](int a_hand) {
+				Choice choice{ a_hand == 3 ? "Hold in both hands" : a_hand == 2 ? "Hold in left hand" : "Hold in right hand" };
+				choice.hand = a_hand;
+				std::vector<const RE::TESForm*> out;
+				if ((a_hand & 1) || wide(right)) out.push_back(right);
+				if (((a_hand & 2) || wide(left)) && (left != right || !wide(left))) out.push_back(left);
+				std::map<RE::FormID, int> seen;
+				for (const auto* form : out) {
+					const auto* have = form ? carried(form->GetFormID()) : nullptr;
+					if (!have) continue;  // empty, or a spell, which takes no room
+					// Put away if a slot is kept for that copy of it, and dropped if not.
+					int kept = 0;
+					for (const auto key : loadout.stowed.slot) kept += (key >> 8) == form->GetFormID() && (key & 0xFF) >= 128 ? 1 : 0;
+					if (seen[form->GetFormID()]++ < kept) {
+						choice.away.push_back(form->GetFormID());
+					} else {
+						choice.drops.push_back({ form->GetFormID(), 1, true });
+					}
+				}
+				choice.loose = !free;
+				(choice.drops.empty() ? a_choices : swaps).push_back(std::move(choice));
+			};
+			if (both) {
+				hold(3);
+			} else {
+				if (!leftOnly) hold(1);
+				hold(2);
+			}
+		}
+		std::ranges::move(swaps, std::back_inserter(a_choices));
+		return true;
+	}
+
+	void Make(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const Choice& a_choice)
+	{
+		auto* equip = RE::ActorEquipManager::GetSingleton();
+		for (const auto& drop : a_choice.drops) {
+			auto* object = RE::TESForm::LookupByID<RE::TESBoundObject>(drop.id);
+			if (!object || !equip) continue;
+			if (drop.worn) equip->UnequipObject(a_player, object, nullptr, object->Is(RE::FormType::Ammo) ? drop.count : 1, nullptr, false, true, true, true);
+			SetDown(a_player, object, drop.count, "Dropped: ");
+		}
+		if (a_choice.slot >= 0) hung[a_choice.slot] = a_object->GetFormID();
+		wanted = {};
+		if (a_choice.hand) wanted = { a_object->GetFormID(), a_choice.hand, std::chrono::steady_clock::now() };
+		logger::info("Hardcore: {} for {:08X}, dropping {}", a_choice.text, a_object->GetFormID(), a_choice.drops.size());
 	}
 
 	bool Place(RE::PlayerCharacter* a_player, std::uint64_t a_key, int a_x, int a_y, bool a_turned)

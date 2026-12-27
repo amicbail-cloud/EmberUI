@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 // Hardcore carry capacity, the only thing besides weight that limits what the player carries, and where things
 // sit in the Packed style, which is only a way of showing them. Both off unless chosen in the settings.
@@ -23,6 +24,26 @@ namespace carry
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count);
 	// Whether a weapon in hand has somewhere to hang.
 	bool CanStow(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object);
+	// One of the places a thing can go in Hardcore, and what has to make way for it.
+	struct Choice
+	{
+		struct Drop
+		{
+			RE::FormID id;
+			int        count;
+			bool       worn;
+		};
+		std::string             text;
+		std::vector<Drop>       drops;
+		std::vector<RE::FormID> away{};    // put back in their own slots
+		int                     slot{ -1 };
+		int                     hand{};    // 1 right, 2 left, 3 both
+		bool                    loose{};   // held with nowhere to hang, so it falls when put away
+	};
+	// Whether the player has to be asked where this goes. True with no choices when there is nowhere at all.
+	bool Ask(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count, std::vector<Choice>& a_choices);
+	// Clears the way for it. Then it can be picked up, and it goes where it was chosen to.
+	void Make(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const Choice& a_choice);
 	// Move a thing in the grid. False if it does not fit there.
 	bool Place(RE::PlayerCharacter* a_player, std::uint64_t a_key, int a_x, int a_y, bool a_turned);
 }
