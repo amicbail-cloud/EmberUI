@@ -259,8 +259,12 @@ namespace vanilla
 			treat(movie, element);
 		}
 		if (const auto other = ui->GetMenu("TrueHUD"); other && other->uiMovie) {
-			for (auto& element : trueHud) {
-				treat(other->uiMovie.get(), element);
+			// TrueHUD writes a line in its log for every part asked for that is not there, so only ask for those that are.
+			RE::GFxValue parts;
+			if (other->uiMovie->GetVariable(&parts, "_root.TrueHUD") && parts.IsObject()) {
+				for (auto& element : trueHud) {
+					if (parts.HasMember(element.path + "_root.TrueHUD."sv.size())) treat(other->uiMovie.get(), element);
+				}
 			}
 		}
 	}
