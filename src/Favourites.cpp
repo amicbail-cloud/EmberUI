@@ -1219,6 +1219,9 @@ namespace
 		}
 	}
 
+	std::atomic<std::chrono::steady_clock::time_point> pressed{};  // the favourites button, last
+	std::atomic_bool                                   waiting = false;  // to see whether it opened anything
+
 	class Events :
 		public RE::BSTEventSink<RE::InputEvent*>,
 		public RE::BSTEventSink<RE::MenuOpenCloseEvent>
@@ -1233,6 +1236,15 @@ namespace
 		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override
 		{
 			auto* ui = RE::UI::GetSingleton();
+			// Watched for so that a press that opens nothing can be explained.
+			if (const auto* names = RE::UserEvents::GetSingleton(); names && ui && !ui->GameIsPaused() && !ui->IsMenuOpen(RE::FavoritesMenu::MENU_NAME)) {
+				for (auto* event = a_events ? *a_events : nullptr; event; event = event->next) {
+					if (const auto* button = event->AsButtonEvent(); button && button->IsDown() && button->QUserEvent() == names->favorites) {
+						pressed = std::chrono::steady_clock::now();
+						waiting = true;
+					}
+				}
+			}
 			// The press that opened the menu is not a press inside it, and the console has the keyboard when up.
 			if (!ours || !ui || ui->IsMenuOpen(RE::Console::MENU_NAME) || std::chrono::steady_clock::now() - opened < 150ms) {
 				return RE::BSEventNotifyControl::kContinue;
@@ -1331,6 +1343,8 @@ namespace
 		const bool  mine = menu && !full && Settings::Get().favWheel && ui && ui->IsShowingMenus();
 		standIn = mine && !wheel && Settings::Get().favView == 1 && inventory::CanOpenFavourites();
 		ours = mine && !standIn && viewReady && viewReady();
+		waiting = false;
+		logger::info("Favourites: opened as {}", ours ? "the wheel" : standIn ? "the list" : "the game's own list");
 		if (ours) {
 			// Left unpaused so the world can carry on slowly. At 0% the game stays paused, as normal.
 			if (Settings::Get().favSpeed > 0) {
@@ -1467,8 +1481,26 @@ namespace favourites
 		return ours && ui && ui->IsMenuOpen(RE::FavoritesMenu::MENU_NAME);
 	}
 
+	// The game opens nothing at all while there are no favourites, which looks like a fault.
+	void Explain(RE::PlayerCharacter* a_player)
+	{
+		if (!waiting || std::chrono::steady_clock::now() - pressed.load() < 700ms) {
+			return;
+		}
+		waiting = false;
+		if (!Settings::Get().favWheel) {
+			return;
+		}
+		Gather(a_player);
+		logger::info("Favourites: the button was pressed and the menu did not open, with {} favourites", slots.size());
+		if (slots.empty()) {
+			RE::SendHUDMessage::ShowHUDMessage(std::format("No favourites yet. Press {} on something in your inventory or magic to add it.", Gamepad() ? "Y" : "F").c_str());
+		}
+	}
+
 	std::string Update(RE::PlayerCharacter* a_player)
 	{
+		Explain(a_player);
 		if (!Open()) {
 			return R"("favourites":null)";
 		}

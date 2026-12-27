@@ -2,7 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.38
+## Status: 0.1.39
+
+0.1.39: set to Dynamic, hunger, sleep and cold show only for a few seconds, when one of them moves to another stage. The one that
+moved pulses and shows its name, and no room is kept for them in between. Pressing the favourites button with no favourites,
+which opens nothing in the game, now says how to add one. The log notes how favourites opened. Not yet tried in game.
 
 0.1.38: works beside SkyHUD and HUDs built on it, such as Oathvein UI. They wrap or rename the item name, activation prompt,
 weight and value, enchantment charge, shout and clock, so those showed behind EmberUI's own. TrueHUD's player bars, shout and

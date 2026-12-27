@@ -183,7 +183,7 @@
           "id": "iNeedsShow:Main",
           "type": "enum",
           "text": "Hunger, sleep and cold",
-          "help": "In Survival Mode, beside carry weight and gold. Dynamic: shown when one changes, and for as long as one is holding you back.",
+          "help": "In Survival Mode, beside carry weight and gold. Dynamic: shown for a few seconds when one of them gets better or worse by a stage.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [

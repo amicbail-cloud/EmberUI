@@ -231,7 +231,8 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 svg.i:not(#hit){width:20px!important;height:20px!important}
 #prompt.steal{color:var(--bad)}#prompt.steal .kbd{border-color:var(--bad);color:var(--bad)}
 #status{display:flex;flex-direction:column;gap:10px;align-items:flex-start;min-height:0}
-#status>div{display:flex;gap:10px}#status .needs{gap:6px;transition:opacity .4s}
+#status>div{display:flex;gap:10px}#status .needs{gap:6px;max-height:100px;overflow:hidden;transition:opacity .4s,max-height .4s}.dim-needs #status .needs{max-height:0}
+.need.new .ni{animation:needpulse 1s ease-in-out 3}@keyframes needpulse{50%{transform:scale(1.25)}}
 .need{position:relative;width:84px;text-align:center}.need .nr{display:block;width:62px;height:62px;margin:0 auto}.need .ni{position:absolute;left:0;top:0;width:84px;height:62px;display:flex;align-items:center;justify-content:center}
 #status .need svg.i:not(#hit){width:32px!important;height:32px!important}.need span{display:block;margin-top:2px;font-size:17px;line-height:1.05;text-transform:uppercase;color:var(--ink)}
 #alert{top:180px}#skill{top:320px}
@@ -383,11 +384,14 @@ function clock(hour){
  $('clock').innerHTML=o+'</svg><div><div class="tm">'+hh+':'+mm+'</div><div class="dt up">'+(S.date||'')+'</div><div class="ph up">'+PHASES[p]+'</div></div>';
 }
 /* One survival need: [stage from 0 (best) to 5, how far gone it is, the game's name for the stage]. The ring empties as it gets worse. */
-function need(i,v){
+function need(i,v,fresh){
  var left=Math.max(0,1-v[1]),c=v[0]>=4?'#ff5a52':v[0]===3?'#ffa63d':v[0]===2?'#ffd98a':'#b9c7a0',C=175.9;
- return '<div class="need"><svg class="nr" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="rgba(16,17,16,.86)"/><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(232,230,223,.16)" stroke-width="4"/>'
+ return '<div class="need'+(fresh?' new':'')+'"><svg class="nr" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="rgba(16,17,16,.86)"/><circle cx="32" cy="32" r="28" fill="none" stroke="rgba(232,230,223,.16)" stroke-width="4"/>'
   +(left>.01?'<path d="M32 4A28 28 0 1 1 31.9 4" fill="none" stroke="'+c+'" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+(C*left).toFixed(1)+' 400"/>':'')+'</svg>'
-  +'<div class="ni" style="color:'+(v[0]>=2?c:'var(--ink)')+'">'+ic(i,32)+'</div>'+(v[0]>=2&&v[2]?'<span>'+v[2]+'</span>':'')+'</div>'}
+  +'<div class="ni" style="color:'+(v[0]>=2?c:'var(--ink)')+'">'+ic(i,32)+'</div>'+((v[0]>=2||fresh)&&v[2]?'<span>'+v[2]+'</span>':'')+'</div>'}
+/* When each need last moved to another stage: its name shows for a while, whichever way it went. */
+var NEEDWAS={},NEEDAT={};
+function moved(k,stage){if(NEEDWAS[k]!==stage){if(NEEDWAS[k]!==undefined)NEEDAT[k]=Date.now();NEEDWAS[k]=stage}return Date.now()-(NEEDAT[k]||0)<15000}
 function vitals(){
  var n=S.needs||{},sv=S.survival;
  $('party').innerHTML=(S.party||[]).map(function(p){return ring({p:p.hp==null?1:p.hp,i:p.type==='dog'?'paw':'person',n:'',s:p.name})}).join('');
@@ -397,7 +401,7 @@ function vitals(){
  $('xp').innerHTML='<span>LVL<b>'+S.level+'</b></span><div class="t"><i style="width:'+S.xp*100+'%"></i></div><span>'+Math.round(S.xp*100)+'%</span>';
  var w=S.weight||{cur:0,max:300};
  var row='';
- if(sv)[['hunger','food'],['sleep','bed'],['cold','snow']].forEach(function(d){if(n[d[0]])row+=need(d[1],n[d[0]])});
+ if(sv)[['hunger','food'],['sleep','bed'],['cold','snow']].forEach(function(d){if(n[d[0]])row+=need(d[1],n[d[0]],moved(d[0],n[d[0]][0]))});
  $('status').innerHTML=tally(w)+(row?'<div class="needs">'+row+'</div>':'');
   bars();
 }
@@ -993,7 +997,6 @@ var NEEDED={
  magicka:function(){return S2.combat||!full('mp','mpMax')},
  stamina:function(){return S2.combat||!full('sp','spMax')},
  carrygold:function(){return !!S2.weight&&S2.weight.cur>S2.weight.max},
- needs:function(){var n=S2.needs||{};return Object.keys(n).some(function(k){return n[k][0]>=2})},
  compass:function(){return !!S2.combat},
  crosshair:function(){return out()||!!S2.target||!!S2.prompt},
  equipment:function(){return false},
