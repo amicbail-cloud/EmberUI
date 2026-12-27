@@ -447,6 +447,23 @@
         },
         {
           "type": "header",
+          "text": "Message boxes"
+        },
+        {
+          "id": "iMessageBoxes:Main",
+          "type": "enum",
+          "text": "EmberUI message boxes",
+          "help": "On: messages that ask you to press OK or choose something use EmberUI's box. Off: the game's own.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "type": "header",
           "text": "Subtitles"
         },
         {
@@ -1594,6 +1611,15 @@
           "type": "toggle",
           "text": "2,000 gold and 20 lockpicks",
           "help": "Straight into your inventory, for trading. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnMessages:Main",
+          "type": "toggle",
+          "text": "Show three message boxes",
+          "help": "One that only says OK, a choice of three, and a long list, one after another.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

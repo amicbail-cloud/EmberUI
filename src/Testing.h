@@ -12,7 +12,8 @@ namespace testing
 		kChest = 1 << 4,
 		kOwned = 1 << 5,
 		kGold = 1 << 6,
-		kClear = 1 << 7
+		kClear = 1 << 7,
+		kMessages = 1 << 8
 	};
 
 	void Ask(int a_wants);  // chosen in the MCM; done once the game is running again

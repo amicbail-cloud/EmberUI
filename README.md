@@ -2,7 +2,12 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.45
+## Status: 0.1.46
+
+0.1.46: message boxes. Anything that asks you to press OK or choose something is drawn by EmberUI: buttons in a row, or a list if there
+are many or they are long. The button that brought a box up cannot also answer it. B closes a box that only says OK, and does
+nothing where there is a choice to make. The game's own box is shown on the main menu, and whenever a box is not laid out as
+expected. "EmberUI message boxes" in the MCM, under Dialogue, turns it off. Not yet tried in game.
 
 0.1.45: with Immersive Equipment Displays installed, what is in each slot is seen on your body, on the side the inventory says. IED
 on its own only shows favourites. "Show slots on your body" in the MCM turns it off.

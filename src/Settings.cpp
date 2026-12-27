@@ -95,6 +95,7 @@ namespace
 		set("iFavouritesModel", a_defaults.favModel);
 		set("iFavouritesModelSize", a_defaults.favModelSize);
 		set("iFavouritesModelHeight", a_defaults.favModelHeight);
+		set("iMessageBoxes", a_defaults.messageBoxes);
 		set("iDialogue", a_defaults.dialogue);
 		set("iDialogueSide", a_defaults.dialogueSide);
 		set("iDialogueName", a_defaults.dialogueName);
@@ -179,7 +180,8 @@ static constexpr std::pair<const char*, int> kTests[]{
 	{ "bSpawnChest", testing::kChest },
 	{ "bSpawnOwned", testing::kOwned },
 	{ "bGiveGold", testing::kGold },
-	{ "bSpawnClear", testing::kClear }
+	{ "bSpawnClear", testing::kClear },
+	{ "bSpawnMessages", testing::kMessages }
 };
 
 void Settings::TestsDone()
@@ -301,6 +303,7 @@ void Settings::Load()
 	favModel = std::clamp(value("iFavouritesModel", 0), 0, 1);
 	favModelSize = std::clamp(value("iFavouritesModelSize", 100), 30, 200);
 	favModelHeight = std::clamp(value("iFavouritesModelHeight", 0), -40, 40);
+	messageBoxes = std::clamp(value("iMessageBoxes", 1), 0, 1);
 	dialogue = std::clamp(value("iDialogue", 1), 0, 1);
 	dialogueSide = std::clamp(value("iDialogueSide", 0), 0, 1);
 	dialogueName = std::clamp(value("iDialogueName", 1), 0, 1);

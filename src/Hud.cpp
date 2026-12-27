@@ -8,6 +8,7 @@
 #include "Icons.h"
 #include "Json.h"
 #include "Loot.h"
+#include "Messages.h"
 #include "Placing.h"
 #include "PrismaUI_API.h"
 #include "Quests.h"
@@ -152,7 +153,7 @@ namespace
 		const auto& settings = Settings::Get();
 		const bool  covered = Covered();
 		drawing = !covered;
-		SetShown(!covered || dialogue::Active());
+		SetShown(!covered || dialogue::Active() || messages::Active());
 		Away(covered);
 		if (covered) {
 			loot::Close();
@@ -340,7 +341,7 @@ namespace
 			SKSE::GetTaskInterface()->AddTask([]() {
 				if (Covered()) {
 					loot::Close();
-					SetShown(dialogue::Active());
+					SetShown(dialogue::Active() || messages::Active());
 					Away(true);
 				}
 			});
@@ -398,6 +399,8 @@ namespace hud
 			logger::info("View lettering {}", a_text ? a_text : "");
 		});
 
+		prisma->RegisterJSListener(view, "messagePick", [](const char* a_what) { messages::Picked(a_what); });
+
 		icons::Attach(icons::kHud, [](const std::string& a_pictures) {
 			if (!ready) {
 				return false;
@@ -425,6 +428,7 @@ namespace hud
 		loot::Install();
 		favourites::Install([]() { return ready.load(); }, Tick);
 		dialogue::Install([]() { return ready.load(); }, Send);
+		messages::Install([]() { return ready.load(); }, Send, []() { SetShown(!Covered() || dialogue::Active() || messages::Active()); });
 		logger::info("EmberUI installed");
 	}
 

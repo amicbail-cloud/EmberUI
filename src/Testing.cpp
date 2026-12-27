@@ -138,6 +138,16 @@ namespace
 		RE::SendHUDMessage::ShowHUDMessage(gone ? "Test things cleared." : "There were no test things left to clear.");
 	}
 
+	// One of each kind of message box. The last asked for comes up first.
+	void Boxes()
+	{
+		const auto said = +[](std::uint8_t a_button) { logger::info("Test: message box answered with {}", a_button); };
+		RE::MessageBoxMenu::Create("Camping\nWhat would you like to do?", said, 0, 25, 10, "Set up the tent", "Build a fire", "Cook something", "Check the weather", "Sit down for a while",
+			"Pack everything away", "Settings", "Never mind");
+		RE::MessageBoxMenu::Create("This bed belongs to someone else. Sleep in it anyway?", said, 0, 25, 10, "Yes", "No", "Look around first");
+		RE::MessageBoxMenu::Create("You feel well rested. Your skills will improve faster for a while.", said, 0, 25, 10, "OK");
+	}
+
 	void Lay(RE::PlayerCharacter* a_player, int a_wants)
 	{
 		auto*                  mine = a_player->GetActorBase();
@@ -185,7 +195,8 @@ namespace testing
 		if (!asked || !player || !player->Is3DLoaded()) return;
 		const int wants = asked.exchange(0);
 		if (wants & kClear) Clear();
-		if (wants & ~kClear) Lay(player, wants);
+		if (wants & kMessages) Boxes();
+		if (wants & ~(kClear | kMessages)) Lay(player, wants);
 	}
 
 	void Reset()
