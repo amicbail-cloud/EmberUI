@@ -240,6 +240,7 @@ namespace body
 		// Scripts stand still in a menu that stops the game.
 		if (!player || !player->Is3DLoaded() || !ui || ui->GameIsPaused()) {
 			if (waiting) asked = Clock::now();
+			due = Clock::now() + 1s;  // and the player's model may be new when it runs on
 			return;
 		}
 		if (calls.empty()) {

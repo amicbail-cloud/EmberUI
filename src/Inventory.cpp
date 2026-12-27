@@ -910,8 +910,20 @@ namespace
 		}
 	}
 
+	std::atomic_bool closing = false;
+
+	// The inventory stays up for up to a second after the character's model was rebuilt. Asked twice, it closes at once.
+	bool Wait()
+	{
+		if (!open || screen != Screen::kItems || !character::Settling()) return false;
+		if (closing.exchange(true)) return false;
+		logger::info("Closing once the character's new model has settled");
+		return true;
+	}
+
 	void Close()
 	{
+		closing = false;
 		if (!open.exchange(false) || !prisma) {
 			return;
 		}
@@ -935,6 +947,7 @@ namespace
 		}
 		// Read again here, in case the menu that changed them had not saved when it closed.
 		Settings::Get().Load();
+		closing = false;
 		open = true;
 		screen = a_screen;
 		opened = std::chrono::steady_clock::now();
@@ -1174,6 +1187,12 @@ namespace
 	bool SlotsShown() { return Settings::Get().hardcore || HasIED(); }
 
 	// Shows where a thing can go and what each place would cost, for the player to choose.
+	bool InHand(RE::TESBoundObject* a_object)
+	{
+		const auto* armor = a_object->As<RE::TESObjectARMO>();
+		return a_object->Is(RE::FormType::Weapon) || a_object->Is(RE::FormType::Light) || (armor && armor->IsShield());
+	}
+
 	void Offer(std::size_t a_index, const Row& a_row, const std::string& a_from, const std::vector<carry::Plan>& a_plans)
 	{
 		const auto name = [](RE::FormID a_id) {
@@ -1225,8 +1244,13 @@ namespace
 			if (worn) out(object, a_row.extra, wasLeft);
 			else carry::Forget(object->GetFormID(), a_from);
 			a_player->RemoveItem(object, 1, RE::ITEM_REMOVE_REASON::kDropping, extra, nullptr);
-			character::Changed();
+			character::Changed(InHand(object));
 			Send("Dropped: " + game::Clean(object->GetName()) + ".");
+			return;
+		}
+		if (a_to == "pack") {
+			carry::Forget(object->GetFormID(), a_from);
+			Send();
 			return;
 		}
 		const auto plans = carry::Plans(a_player, object, theirs ? "them" : a_from, SlotsShown());
@@ -1273,7 +1297,7 @@ namespace
 			a_equip->EquipObject(a_player, object, extra, 1, nullptr, false, false, true, true);
 		}
 		if (other) a_equip->EquipObject(a_player, other, otherExtra, 1, slot(a_from == "L"), false, false, true, true);
-		character::Changed();
+		character::Changed(InHand(object));
 		if (!theirs || plan->hand || plan->to == "wear") Send();
 	}
 
@@ -1407,11 +1431,28 @@ namespace
 			const RE::BGSEquipSlot* hand = verb == "right" ? slot(false) : verb == "left" ? slot(true) : nullptr;
 			// Applied at once, not queued: the game is paused.
 			equip->EquipObject(player, object, row.extra, 1, hand, false, false, true, true);
-			character::Changed();
-		} else if (verb == "move") {
-			const auto plans = carry::Plans(player, object, from, SlotsShown());
+			character::Changed(InHand(object));
+		} else if (verb == "move" || verb == "hold" || verb == "shift") {
+			// Move: everywhere it can go. Hold: out of its slot and into use. Shift: everywhere else, or let go of.
+			auto       plans = carry::Plans(player, object, from, SlotsShown());
+			const auto used = [](const carry::Plan& a_plan) { return a_plan.hand != 0 || a_plan.to == "wear"; };
+			const bool slotted = from != "pack" && from != "R" && from != "L" && !right && !left;
+			std::ranges::stable_partition(plans, used);
+			if (verb == "hold") std::erase_if(plans, [&](const carry::Plan& a_plan) { return !used(a_plan); });
+			if (verb == "shift") {
+				if (slotted) std::erase_if(plans, used);
+				if (slotted && !Settings::Get().hardcore) plans.push_back({ "pack", "Back to your inventory" });
+				auto       inventory = player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == object; });
+				const auto found = inventory.find(object);
+				if (found != inventory.end() && !found->second.second->IsQuestObject()) plans.push_back({ "drop", "Drop it" });
+			}
 			if (plans.empty()) {
 				Send("There is nowhere else for it.");
+				return;
+			}
+			if (verb == "hold" && plans.size() == 1 && plans.front().drops.empty()) {
+				const auto to = plans.front().to;
+				Put(player, equip, row, from, to);
 				return;
 			}
 			// The slots have to be on show to be chosen from.
@@ -1420,24 +1461,6 @@ namespace
 				Send();
 			}
 			Offer(index, row, from, plans);
-			return;
-		} else if (verb == "hold") {
-			// Out of its slot and into the hand it is for. Asked first if that means dropping something.
-			auto       plans = carry::Plans(player, object, from, SlotsShown());
-			const auto hand = std::ranges::find_if(plans, [](const carry::Plan& a_plan) { return a_plan.hand != 0 || a_plan.to == "wear"; });
-			if (hand == plans.end()) {
-				Send();
-			} else if (hand->drops.empty()) {
-				const auto to = hand->to;
-				Put(player, equip, row, from, to);
-			} else {
-				Offer(index, row, from, { *hand });
-			}
-			return;
-		} else if (verb == "drop" && !from.empty()) {
-			carry::Plan plan{ "drop", "On the ground" };
-			plan.drops.push_back({ object->GetFormID(), 1, right || left });
-			Offer(index, row, from, { plan });
 			return;
 		} else if (verb == "unequip" && !right && !left) {
 			carry::Forget(object->GetFormID(), from);
@@ -1450,7 +1473,7 @@ namespace
 			}
 			const RE::BGSEquipSlot* hand = OneHanded(object) ? slot(left && !right) : nullptr;
 			equip->UnequipObject(player, object, row.extra, 1, hand, false, false, true, true);
-			character::Changed();
+			character::Changed(InHand(object));
 		} else if (verb == "drop") {
 			const auto name = game::Clean(object->GetName());
 			auto       inventory = player->GetInventory([&](RE::TESBoundObject& a_object) { return &a_object == object; });
@@ -1461,7 +1484,7 @@ namespace
 			}
 			// One at a time, as a single press.
 			player->RemoveItem(object, 1, RE::ITEM_REMOVE_REASON::kDropping, row.extra, nullptr);
-			if (right || left) character::Changed();
+			if (right || left) character::Changed(InHand(object));
 			Send("Dropped: " + name + ".");
 			return;
 		} else if (verb == "favourite") {
@@ -1665,7 +1688,13 @@ namespace
 			const auto code = a_button->GetIDCode();
 			if (a_button->GetDevice() == RE::INPUT_DEVICE::kKeyboard && code == kOpenKey && a_button->IsDown()) {
 				// Also closes, so there is a way out if the page does not answer.
-				SKSE::GetTaskInterface()->AddTask([]() { open ? Close() : Open(false); });
+				SKSE::GetTaskInterface()->AddTask([]() {
+					if (!open) {
+						Open(false);
+					} else if (!Wait()) {
+						Close();
+					}
+				});
 				return;
 			}
 			if (a_button->GetDevice() != RE::INPUT_DEVICE::kGamepad || !open) {
@@ -1692,7 +1721,9 @@ namespace
 			}
 			// Start and Back are handled here, so they work even if the page does not.
 			if (code == 0x0010) {
-				SKSE::GetTaskInterface()->AddTask(Close);
+				SKSE::GetTaskInterface()->AddTask([]() {
+					if (!Wait()) Close();
+				});
 			} else if (code == 0x0020) {
 				SKSE::GetTaskInterface()->AddTask(ShowGameMenu);
 			} else {
@@ -1760,7 +1791,7 @@ namespace inventory
 				} else if (command.starts_with("zoom:")) {
 					character::Zoom(command[5] == '-' ? -1.0f : 1.0f);
 				} else if (command == "close") {
-					Close();
+					if (!Wait()) Close();
 				} else if (command == "vanilla") {
 					ShowGameMenu();
 				} else if (command.starts_with("place:")) {
@@ -1816,6 +1847,11 @@ namespace inventory
 	}
 
 	bool IsOpen() { return open; }
+
+	void Tick()
+	{
+		if (closing && !character::Settling() && closing.exchange(false)) SKSE::GetTaskInterface()->AddTask([]() { Close(); });
+	}
 
 	void ShowPointer(bool a_show) { Pointer(a_show); }
 

@@ -803,6 +803,11 @@ namespace carry
 			return out;
 		}
 		if (!hard && kind == Kind::kHead) {
+			if (a_from == "pack") {
+				Plan wear{ "wear", "Wear it" };
+				wear.after.assign(std::begin(hung), std::end(hung));
+				out.push_back(std::move(wear));
+			}
 			Plan plan;
 			plan.after.assign(std::begin(hung), std::end(hung));
 			auto& belt = plan.after[rules::kHelm];

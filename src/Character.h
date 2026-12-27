@@ -8,7 +8,8 @@ namespace character
 	void End();                 // it has closed: the camera and everything else goes back
 	bool Active();
 	void Tick(bool a_late);     // each frame the screen is up
-	void Changed();             // something was put on or taken off
+	void Changed(bool a_inHand);  // something was put on or taken off; a_inHand if it was a weapon, shield or torch
+	bool Settling();              // the model was rebuilt so lately that the game should stay stopped             // something was put on or taken off
 	void Stick(float a_x, float a_y);
 	void Turn(float a_by);      // in radians
 	void Zoom(float a_steps);

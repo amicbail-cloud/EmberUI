@@ -2,7 +2,13 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.51
+## Status: 0.1.52
+
+0.1.52: simpler buttons. In the inventory A is Equip or stow, X Drop, Y Favourite; in Worn and readied A is Equip or Unequip, X Move or
+drop, Y Favourite. Where there is more than one thing it could mean, a short list comes up beside the slots. Dropping a drawn weapon
+and closing the inventory at once stopped the game: the character's model had just been rebuilt under it. The model is now left alone
+while weapons are out, and the inventory waits for a rebuilt one to settle before it closes. Picking things up in Hardcore was seen
+working in game.
 
 0.1.51: nothing sits outside the pouch in Packed. Keys, quest things and whatever else takes no room, and armour or weapons with no
 place yet, are in the same grid, in rows under the pouch's own sixty squares and not counted in them. Not yet tried in game.

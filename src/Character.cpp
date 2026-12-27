@@ -42,6 +42,8 @@ namespace
 		// Something was put on or taken off: with the game paused the new piece's model is not
 		// always attached (or the body part it covers stays hidden), so the 3D is rebuilt shortly after.
 		void OnEquipChanged() noexcept { if (active_) modelRefreshIn_ = std::max(modelRefreshIn_, 0.15f); }
+		// Rebuilt a moment ago: the game is not to run again until the new model has settled.
+		bool Settling() const noexcept { return active_ && lastRebuild_ != 0 && ::GetTickCount64() - lastRebuild_ < 1000; }
 
 		// Stage rect in screen pixels and the display size.
 		void SetTarget(const Box& a_rect, Pair a_display);
@@ -1192,7 +1194,20 @@ namespace character
 		figure->Tick(dt);
 	}
 
-	void Changed() { Figure::GetSingleton()->OnEquipChanged(); }
+	void Changed(bool a_inHand)
+	{
+		// With weapons out the model is left alone when only the hands change. Rebuilding it takes away the animation
+		// it is in the middle of, with something in hand that is no longer there. The game sees to it once it runs on.
+		const auto* player = RE::PlayerCharacter::GetSingleton();
+		const auto* state = player ? player->AsActorState() : nullptr;
+		if (a_inHand && state && state->IsWeaponDrawn()) {
+			logger::info("Character: weapons are out, so the model is not rebuilt");
+			return;
+		}
+		Figure::GetSingleton()->OnEquipChanged();
+	}
+
+	bool Settling() { return Figure::GetSingleton()->Settling(); }
 
 	void Stick(float a_x, float a_y)
 	{

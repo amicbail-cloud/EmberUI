@@ -1135,11 +1135,13 @@ namespace
 		{
 			RE::IMenu::AdvanceMovie(a_interval, a_time);
 			character::Tick(false);
+			inventory::Tick();
 		}
 
 		void PostDisplay() override
 		{
 			character::Tick(true);
+			inventory::Tick();
 			if (way == kUnseen || !inventory::IsOpen()) {
 				if (!easel) {
 					Step();
