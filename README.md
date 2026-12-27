@@ -2,7 +2,27 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.30
+## Status: 0.1.31
+
+0.1.31: item pictures. Things are shown as pictures taken from their own 3D models, modded ones included, in the
+inventory, magic, container and favourites screens, the wheel, quick loot and the hands and ammunition on the HUD.
+Each is made once, behind EmberUI's inventory, magic, container or favourites list screen, as the game only draws items
+while it is paused, and kept in SKSE/Plugins/EmberUI/Pictures (Overwrite in Mod Organizer 2). Until then line icons show.
+An item whose model crashes the game is left out from the next start (pictures-to-skip.txt).
+Settings to turn them off or make them again. The log describes the first 12. Not yet tried in game.
+
+Inventory styles: Traditional (the list), Pockets (a box for each thing, as in Morrowind) and Packed (things take up their
+real size). These are only how things look: weight is all that limits you, as in the game, and Packed grows to hold
+everything. Hardcore carry capacity is a switch of its own that works with any of them, and the only thing that sets
+things down. These replace the Carrying setting, so choose again if you had Grid or Hardcore on. Containers follow the
+style; magic and favourites stay as lists. Among boxes the arrows move every way, and Z and C change category.
+
+HUD style, a menu under HUD parts: Classic, or Corner. In Corner the hands, shout and arrows are pictures in circles at the
+top left, the right hand above and the left below, with health, magicka and stamina curved round them. The one with the
+largest maximum is outside. What was at the top left moves to the top right. Not yet tried in game.
+
+In Classic, hands on the HUD can be pictures only: each in a circle, the left a little above the right, with an enchantment's charge
+round the outer half. Orange means nearly empty, a green ring a poisoned blade. Not yet tried in game.
 
 0.1.30: Grid and Hardcore now reach the inventory: the screen, the pickup limit and moving tiles all read the mode as
 Normal before. Not yet tried in game.
@@ -110,6 +130,23 @@ Trying a spell without enough magicka flashes that bar and marks how much the sp
 Planned next: survival needs, quest tracker, followers, effects, stealth, favourites wheel,
 quick loot, dialogue, item info, boss and floating bars, recent loot, potion count.
 
+## To build: Hardcore carry capacity
+
+**Single items on the floor need a pop-up of their own.** With Hardcore on, a thing can't simply go into the inventory,
+so picking one up has to ask where it goes. A small display in the manner of quick loot, listing only what is possible
+for that thing at that moment:
+
+- Stow in a named slot that is free ("Stow in left hip").
+- Stow in a named slot that is taken, and drop what hangs there ("Stow in left hip, drop Iron Sword").
+- Equip in hand.
+
+Quick loot covers containers and bodies only, and at present a thing off the floor is picked up first and set down again
+if there is no place for it.
+
+**Say so whenever something is dropped automatically.** Every automatic drop needs a notification that names the item.
+There is only a plain "Set down: ..." line in the notification feed now, untested in game, and it does not show if
+notifications are turned off.
+
 ## Needs
 
 SKSE, Address Library, PrismaUI 1.5.1, Media Keys Fix SKSE, SkyUI and MCM Helper.
@@ -129,6 +166,12 @@ SKSE, Address Library, PrismaUI 1.5.1, Media Keys Fix SKSE, SkyUI and MCM Helper
 
 Push to `main` to build. Push a tag such as `v0.1.0` to get a draft release with the zip.
 `tools/make_esp.py` regenerates `mod/EmberUI.esp`.
+
+## Credits
+
+How to use the game's item stage without crashing it, where a model falls on the screen, drawing over black and white
+and brightening dark pictures were learned from Grid Inventory by skypia0147 (GPL-3.0 with a modding exception), itself
+after Modex by patchulidev, and Elerium UI by AlhimikPh (GPL-3.0).
 
 ## Licence
 

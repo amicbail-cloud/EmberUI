@@ -72,6 +72,23 @@
       "content": [
         {
           "type": "header",
+          "text": "HUD style"
+        },
+        {
+          "id": "iHudStyle:Main",
+          "type": "enum",
+          "text": "HUD style",
+          "help": "Classic: bars, weapons and shout each in their own place. Corner: weapons, spells, shout and arrows as pictures at the top left, with health, magicka and stamina curved round them, the largest outside. Anything else set to top left moves to top right.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Classic",
+              "Corner"
+            ]
+          }
+        },
+        {
+          "type": "header",
           "text": "Each part"
         },
         {
@@ -221,6 +238,19 @@
               "Dynamic",
               "Always on",
               "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iHandsStyle:Main",
+          "type": "enum",
+          "text": "Weapons and spells as",
+          "help": "For the Classic HUD style. Names and pictures: the name, its enchantment or cost, and a picture. Pictures only: each hand is a picture in a circle, with the enchantment's charge round half of it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Names and pictures",
+              "Pictures only"
             ]
           }
         },
@@ -703,19 +733,32 @@
         },
         {
           "type": "header",
-          "text": "Carrying"
+          "text": "Style and rules"
         },
         {
-          "id": "iCarryMode:Main",
+          "id": "iInventoryStyle:Main",
           "type": "enum",
-          "text": "Carrying",
-          "help": "Normal: as the game. Grid: only what fits in the pack; the rest is set down. Hardcore: weapons and armour must be worn, hung in a slot or held. Keep a spare save before turning on.",
+          "text": "Style",
+          "help": "Traditional: a list. Pockets: a box for each thing, as in Morrowind. Packed: boxes too, with each thing taking up its real size. This is only how things look: carry weight works as in the game.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
-              "Normal",
-              "Grid",
-              "Hardcore"
+              "Traditional",
+              "Pockets",
+              "Packed"
+            ]
+          }
+        },
+        {
+          "id": "iHardcore:Main",
+          "type": "enum",
+          "text": "Hardcore carry capacity",
+          "help": "The only setting that limits what you carry by more than weight. Works with any style. Weapons and armour must be worn, hung in a slot or held, and small things go in a pouch. Anything with nowhere to go is set down. Keep a spare save before turning on.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
             ]
           }
         },
@@ -730,6 +773,32 @@
               "Classic",
               "IED"
             ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Item pictures"
+        },
+        {
+          "id": "iItemPictures:Main",
+          "type": "enum",
+          "text": "Item pictures",
+          "help": "On: things are shown as pictures of their own 3D models, modded ones included, in the menus, the favourites wheel, quick loot and the HUD. They are made while the inventory, magic, container or favourites list is open, then kept. Off: line icons.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "bRemakePictures:Main",
+          "type": "toggle",
+          "text": "Make pictures again",
+          "help": "Turn on, then close the menu, after adding a mod that changes how items look. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
           }
         }
       ]
@@ -789,7 +858,7 @@
           "id": "iFavouritesModel:Main",
           "type": "enum",
           "text": "3D model in the middle",
-          "help": "Try to show the highlighted thing in 3D. Off shows its icon, what it does and its element's effect.",
+          "help": "Try to show the highlighted thing in 3D. The game only draws it while paused, so it needs Game speed while open at 0. Off shows its picture, what it does and its element's effect.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [

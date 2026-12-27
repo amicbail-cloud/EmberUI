@@ -1,5 +1,7 @@
 #include "Settings.h"
 
+#include "Icons.h"
+
 #include <cctype>
 #include <fstream>
 #include <map>
@@ -74,8 +76,12 @@ namespace
 		set("iLootScale", a_defaults.lootScale);
 		set("iInventory", a_defaults.inventory);
 		set("iInventorySlots", a_defaults.inventorySlots);
-		set("iCarryMode", a_defaults.carryMode);
+		set("iInventoryStyle", a_defaults.inventoryStyle);
+		set("iHardcore", a_defaults.hardcore);
+		set("iHudStyle", a_defaults.hudStyle);
+		set("iHandsStyle", a_defaults.handsStyle);
 		set("iMagicMenu", a_defaults.magicMenu);
+		set("iItemPictures", a_defaults.itemPictures);
 		set("iContainerMenu", a_defaults.containerMenu);
 		set("iFavouritesWheel", a_defaults.favWheel);
 		set("iFavouritesView", a_defaults.favView);
@@ -137,8 +143,8 @@ void Settings::Load()
 	Values values;
 	Read(defaults, values);
 	Read(user, values);  // the player's choices win
-	const auto carrying = values.find("icarrymode");
-	logger::info("Settings read: {} values, carrying {}", values.size(), carrying == values.end() ? 0 : carrying->second);
+	const auto chosen = [&](const char* a_key) { return values.contains(a_key) ? values[a_key] : 0; };
+	logger::info("Settings read: {} values, inventory style {}, hardcore {}", values.size(), chosen("iinventorystyle"), chosen("ihardcore"));
 
 	const auto value = [&](const char* a_key, int a_default) {
 		const auto found = values.find(Clean(a_key));
@@ -149,6 +155,15 @@ void Settings::Load()
 		ResetMenu(*this);
 		logger::info("Settings reset to defaults");
 		return;
+	}
+	if (value("bRemakePictures", 0) != 0) {
+		icons::Forget();
+		// The switch turns itself off again.
+		if (auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
+			auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString("bRemakePictures:Main"), false);
+			RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
+			vm->DispatchStaticCall("MCM", "SetModSettingBool", args, callback);
+		}
 	}
 	// A part set to 0 follows the "Show everything" switch; 1 to 3 are its own dynamic, on or off.
 	const int  all = std::clamp(value("iAll", kOn), 0, 2);
@@ -183,7 +198,11 @@ void Settings::Load()
 	compassEnemies = std::clamp(value("iCompassEnemies", 1), 0, 1);
 	inventory = std::clamp(value("iInventory", 1), 0, 1);
 	inventorySlots = std::clamp(value("iInventorySlots", 0), 0, 1);
-	carryMode = std::clamp(value("iCarryMode", 0), 0, 2);
+	inventoryStyle = std::clamp(value("iInventoryStyle", 0), 0, 2);
+	hardcore = std::clamp(value("iHardcore", 0), 0, 1);
+	hudStyle = std::clamp(value("iHudStyle", 0), 0, 1);
+	handsStyle = std::clamp(value("iHandsStyle", 0), 0, 1);
+	itemPictures = std::clamp(value("iItemPictures", 1), 0, 1);
 	magicMenu = std::clamp(value("iMagicMenu", 1), 0, 1);
 	containerMenu = std::clamp(value("iContainerMenu", 1), 0, 1);
 	favWheel = std::clamp(value("iFavouritesWheel", 1), 0, 1);

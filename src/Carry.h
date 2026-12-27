@@ -2,13 +2,13 @@
 
 #include <string>
 
-// Grid and Hardcore: what the player can carry. Off unless chosen in the settings.
+// Hardcore carry capacity, the only thing besides weight that limits what the player carries, and where things
+// sit in the Packed style, which is only a way of showing them. Both off unless chosen in the settings.
 namespace carry
 {
 	enum Mode : int
 	{
 		kNormal = 0,
-		kGrid = 1,
 		kHardcore = 2
 	};
 
@@ -17,7 +17,7 @@ namespace carry
 	void Reset();    // a game has loaded
 	void Check();    // deals with anything that arrived or came off, once the game is running
 
-	// "mode":..,"gw":..,"tiles":[..],"slots":{..}, for the view. Empty in Normal.
+	// "mode":..,"gw":..,"tiles":[..],"slots":{..}, for the view. Empty if there is neither a grid nor Hardcore.
 	std::string Describe(RE::PlayerCharacter* a_player);
 	// How many of these, out of a_count, there is room to pick up.
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count);

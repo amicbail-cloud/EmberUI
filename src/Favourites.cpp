@@ -1,6 +1,7 @@
 #include "Favourites.h"
 
 #include "Draw3D.h"
+#include "Icons.h"
 #include "Effects.h"
 #include "Game.h"
 #include "Inventory.h"
@@ -24,6 +25,7 @@ namespace
 		const char*         icon = "bag";  // the view's own line icon, if SkyUI's can't be read
 		std::string         sky;           // SkyUI's name for its icon
 		const char*         tint = "";     // and the colour SkyUI gives it, if any
+		std::string         picture;       // its picture, taken from its own model
 		const char*         verb = "hand";  // "hand" for things a hand takes, otherwise what the button does
 		int                 group = 4;
 		int                 key = 0;  // the quick key, 1 to 8, or 0
@@ -435,6 +437,7 @@ namespace
 			const char* name = entry->GetDisplayName();
 			slot.name = game::Clean(name && *name ? name : object->GetName());
 			slot.icon = game::ItemIcon(object);
+			slot.picture = icons::Id(object, icons::kHud);
 			slot.sky = ObjectIcon(object, slot.tint);
 			if (entry->extraLists) {
 				for (auto* list : *entry->extraLists) {
@@ -530,6 +533,7 @@ namespace
 			slot.form = form;
 			slot.name = game::Clean(form->GetName());
 			slot.key = keyOf(form);
+			slot.picture = icons::Id(form, icons::kHud);
 			if (auto* shout = form->As<RE::TESShout>()) {
 				slot.group = 2;
 				slot.icon = "shout";
@@ -649,7 +653,8 @@ namespace
 			std::string sky;
 			Look(RE::TESForm::LookupByID(pair.left), slot.icon, slot.sky, slot.tint);
 			Look(slot.form, icon, sky, tint);
-			slot.second = std::format(R"(,"i2":"{}","sk2":"{}","tint2":"{}")", icon, sky, tint);
+			slot.picture = icons::Id(RE::TESForm::LookupByID(pair.left), icons::kHud);
+			slot.second = std::format(R"(,"i2":"{}","sk2":"{}","tint2":"{}","p2":"{}")", icon, sky, tint, icons::Id(slot.form, icons::kHud));
 			slot.hands = PairPart(a_player, pair.left, pair.leftName) + "," + PairPart(a_player, pair.right, pair.rightName);
 			slots.push_back(std::move(slot));
 		}
@@ -920,7 +925,7 @@ namespace
 			}
 			list += std::format(R"({}{{"n":{},"i":"{}","g":"{}","hand":"{}","k":{},"a":{},"d":{},"s":[{}])", list.empty() ? "" : ",",
 				json::Str(slot.name), slot.icon, kGroups[slot.group], slot.hand, slot.key, json::Str(slot.verb), json::Str(slot.detail), slot.stats);
-			list += std::format(R"(,"sk":"{}","tint":"{}")", slot.sky, slot.tint);
+			list += std::format(R"(,"sk":"{}","tint":"{}","p":"{}")", slot.sky, slot.tint, slot.picture);
 			list += slot.second;
 			list += std::format(R"(,"h":[{}])", slot.hands);
 			if (slot.count > 1) {
@@ -1004,8 +1009,7 @@ namespace
 			return;
 		}
 		if (auto* preview = RE::Inventory3DManager::GetSingleton()) {
-			preview->UnloadInventoryItem();
-			preview->End3D();
+			preview->End3D();  // empties the stage by itself; unloading just before it is a known crash
 		}
 		for (auto& [setting, value] : changed) {
 			setting->data.f = value;

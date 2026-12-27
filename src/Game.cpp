@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Effects.h"
+#include "Icons.h"
 #include "Json.h"
 #include "Quests.h"
 #include "Settings.h"
@@ -154,8 +155,9 @@ namespace
 			look = fx::Of(scroll);
 		}
 
-		return std::format(R"({{"hand":"{}","n":{},"s":{},"i":"{}","c":"{}","charge":{},"fx":"{}","poisoned":{}}})",
-			label, json::Str(game::Clean(name)), json::Str(game::Clean(sub)), icon, colour, charge, look, json::Bool(poisoned));
+		return std::format(R"({{"hand":"{}","n":{},"s":{},"i":"{}","c":"{}","charge":{},"fx":"{}","poisoned":{},"m":"{}"}})",
+			label, json::Str(game::Clean(name)), json::Str(game::Clean(sub)), icon, colour, charge, look, json::Bool(poisoned),
+			icons::Id(form, icons::kHud));
 	}
 }
 
@@ -317,7 +319,7 @@ namespace game
 					count = amount;
 				}
 			}
-			ammo = std::format(R"({{"n":{},"count":{},"fx":"{}"}})", json::Str(arrows->GetName()), count, AmmoLook(arrows));
+			ammo = std::format(R"({{"n":{},"count":{},"fx":"{}","m":"{}"}})", json::Str(arrows->GetName()), count, AmmoLook(arrows), icons::Id(arrows, icons::kHud));
 		}
 
 		std::string shout = "null";
@@ -326,7 +328,7 @@ namespace game
 			static float longest = 0.0f;
 			const float  wait = (std::max)(a_player->GetVoiceRecoveryTime(), 0.0f);
 			longest = wait > 0.0f ? (std::max)(longest, wait) : 0.0f;
-			shout = std::format(R"({{"name":{},"cd":{},"max":{}}})", json::Str(power->GetName()),
+			shout = std::format(R"({{"name":{},"m":"{}","cd":{},"max":{}}})", json::Str(power->GetName()), icons::Id(const_cast<RE::TESForm*>(power), icons::kHud),
 				static_cast<int>(std::ceil(wait)), static_cast<int>(std::ceil((std::max)(longest, 1.0f))));
 		}
 

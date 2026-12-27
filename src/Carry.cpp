@@ -8,7 +8,7 @@
 
 namespace
 {
-	constexpr int kPackWidth = 12, kPackHeight = 13;
+	constexpr int kPackWidth = 12, kPackHeight = 13;  // without Hardcore it grows downwards to hold everything
 	constexpr int kPouchWidth = 12, kPouchHeight = 5;
 
 	struct Have
@@ -24,6 +24,7 @@ namespace
 	std::map<RE::FormID, int> removed;  // taken off since the last check
 	std::set<RE::FormID>      chosen;   // of those, taken off by the player in a menu
 	rules::Spots              spots;    // where things sit in the grid, for this session
+	int                       packRows = kPackHeight;  // how far down the pack goes now
 	struct Event
 	{
 		RE::FormID id;
@@ -35,7 +36,8 @@ namespace
 	std::atomic_bool          queued = false;
 	std::atomic_bool          suspended = false;
 
-	int CarryMode() { return Settings::Get().carryMode; }
+	int  CarryMode() { return Settings::Get().hardcore ? carry::kHardcore : carry::kNormal; }
+	bool Packed() { return Settings::Get().inventoryStyle == 2; }
 
 	void Note(Event a_event)
 	{
@@ -67,7 +69,7 @@ namespace
 		return race && !race->GetPlayable();
 	}
 	int Width() { return CarryMode() == carry::kHardcore ? kPouchWidth : kPackWidth; }
-	int Height() { return CarryMode() == carry::kHardcore ? kPouchHeight : kPackHeight; }
+	int Height() { return CarryMode() == carry::kHardcore ? kPouchHeight : packRows; }
 
 	rules::Kind KindOf(RE::TESBoundObject* a_object)
 	{
@@ -145,8 +147,8 @@ namespace
 		return loose <= 0 ? 0 : rules::Stacks(a_have.kind) ? 1 : loose;
 	}
 
-	// In the grid at all: everything not worn in Grid; in Hardcore only the small things, in the pouch.
-	bool InGrid(const Have& a_have) { return CarryMode() == carry::kGrid || !(rules::IsGear(a_have.kind) || rules::IsArmour(a_have.kind)); }
+	// In the grid at all: everything not worn; in Hardcore only the small things, in the pouch.
+	bool InGrid(const Have& a_have) { return CarryMode() != carry::kHardcore || !(rules::IsGear(a_have.kind) || rules::IsArmour(a_have.kind)); }
 
 	void Notify(const std::string& a_text) { RE::SendHUDMessage::ShowHUDMessage(a_text.c_str()); }
 
@@ -170,7 +172,7 @@ namespace
 		a_player->RemoveItem(a_object, a_count, RE::ITEM_REMOVE_REASON::kDropping, extra, nullptr);
 	}
 
-	// ---------- Grid, and the pouch of Hardcore ----------
+	// ---------- the pouch of Hardcore ----------
 
 	// Which of what goes in the grid would be turned away, and whose each is.
 	std::map<RE::TESBoundObject*, int> Refused(const std::vector<Have>& a_haves, rules::Spots& a_spots)
@@ -507,7 +509,7 @@ namespace carry
 	std::string Describe(RE::PlayerCharacter* a_player)
 	{
 		const int mode = CarryMode();
-		if (mode == kNormal) return {};
+		if (mode == kNormal && !Packed()) return {};
 		Drain();
 		const auto                           haves = Read(a_player);
 		std::vector<rules::Tile>             tiles;
@@ -519,7 +521,28 @@ namespace carry
 				whose[Key(have, i)] = &have;
 			}
 		}
-		const auto  over = rules::Pack(tiles, Width(), Height(), spots);
+		if (mode == kNormal) {
+			// Nothing is turned away, so there are always as many rows as it takes, and one to move things about in.
+			int area = 0;
+			for (const auto& tile : tiles) {
+				const auto size = rules::SizeOf(tile.kind);
+				area += size.w * size.h;
+			}
+			for (packRows = std::max({ kPackHeight, packRows, area / kPackWidth + 1 });; packRows += 6) {
+				auto trial = spots;
+				if (rules::Pack(tiles, kPackWidth, packRows, trial).empty()) break;
+			}
+		}
+		const auto over = rules::Pack(tiles, Width(), Height(), spots);
+		if (mode == kNormal) {
+			int last = 0;
+			for (const auto& tile : tiles) {
+				if (const auto found = spots.find(tile.key); found != spots.end()) {
+					last = std::max(last, found->second.y + rules::Turned(rules::SizeOf(tile.kind), found->second.turned).h);
+				}
+			}
+			packRows = std::max(kPackHeight, last + 1);
+		}
 		std::string list;
 		for (const auto& tile : tiles) {
 			const auto found = spots.find(tile.key);
@@ -590,7 +613,7 @@ namespace carry
 
 	bool Place(RE::PlayerCharacter* a_player, std::uint64_t a_key, int a_x, int a_y, bool a_turned)
 	{
-		if (CarryMode() == kNormal) return false;
+		if (CarryMode() == kNormal && !Packed()) return false;
 		const auto   haves = Read(a_player);
 		rules::Grid  grid(Width(), Height());
 		rules::Kind  kind{};

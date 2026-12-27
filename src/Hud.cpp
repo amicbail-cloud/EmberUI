@@ -4,6 +4,7 @@
 #include "Effects.h"
 #include "Favourites.h"
 #include "Game.h"
+#include "Icons.h"
 #include "Json.h"
 #include "Loot.h"
 #include "PrismaUI_API.h"
@@ -130,6 +131,7 @@ namespace
 		if (!ready || !player || !player->Is3DLoaded()) {
 			return;
 		}
+		icons::Tick();
 		const auto& settings = Settings::Get();
 		const bool  covered = Covered();
 		drawing = !covered;
@@ -165,7 +167,7 @@ namespace
 				json::Bool(settings.compassDetails), json::Bool(settings.compassQuest), json::Bool(settings.units == 1), settings.fxStyle, settings.fxWeapons, settings.fxBars, settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.sneak, settings.calmDelay),
 			body);
 		SendIfChanged(lastType,
-			std::format(R"("type":{{"font":{},"size":{},"sub":{},"talk":{}}},"lootScale":{})", settings.font, settings.subtitleSize, settings.subtitlePlace, settings.talkPlace, settings.lootScale), body);
+			std::format(R"("type":{{"font":{},"size":{},"sub":{},"talk":{}}},"lootScale":{},"handsStyle":{},"hudStyle":{})", settings.font, settings.subtitleSize, settings.subtitlePlace, settings.talkPlace, settings.lootScale, settings.handsStyle, settings.hudStyle), body);
 		SendIfChanged(lastSubtitle, subtitles::Update(settings), body);
 		std::string layout;
 		for (const auto& place : settings.places) {
@@ -347,6 +349,14 @@ namespace hud
 		});
 		prisma->RegisterJSListener(view, "emberFonts", [](const char* a_text) {
 			logger::info("View lettering {}", a_text ? a_text : "");
+		});
+
+		icons::Attach(icons::kHud, [](const std::string& a_pictures) {
+			if (!ready) {
+				return false;
+			}
+			prisma->InteropCall(view, "itemPictures", a_pictures.c_str());
+			return true;
 		});
 
 		if (auto* ui = RE::UI::GetSingleton()) {

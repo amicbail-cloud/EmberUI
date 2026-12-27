@@ -1,6 +1,7 @@
 #include "Loot.h"
 
 #include "Game.h"
+#include "Icons.h"
 #include "Json.h"
 #include "Settings.h"
 
@@ -138,8 +139,8 @@ namespace
 
 		std::string list;
 		for (const auto& item : items) {
-			list += std::format(R"({}{{"n":{},"i":"{}","v":{},"w":{},"q":{},"stat":{},"better":{}}})", list.empty() ? "" : ",",
-				json::Str(item.name), item.icon, item.value, std::round(item.weight * 10.0f) / 10.0f, item.count, item.stat, json::Bool(item.better));
+			list += std::format(R"({}{{"n":{},"i":"{}","m":"{}","v":{},"w":{},"q":{},"stat":{},"better":{}}})", list.empty() ? "" : ",",
+				json::Str(item.name), item.icon, icons::Id(item.object, icons::kHud), item.value, std::round(item.weight * 10.0f) / 10.0f, item.count, item.stat, json::Bool(item.better));
 		}
 
 		std::string keys;

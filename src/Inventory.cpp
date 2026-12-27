@@ -4,6 +4,7 @@
 #include "Favourites.h"
 #include "Pairs.h"
 #include "Game.h"
+#include "Icons.h"
 #include "Json.h"
 #include "Settings.h"
 
@@ -187,14 +188,14 @@ namespace
 		const auto index = rows.size();
 		const auto text = std::format(
 			R"({{"k":{},"id":"{:08X}","n":{},"i":"{}","cat":"{}","type":"{}","c":{},"w":{},"v":{},"stat":{},"kind":"{}","ench":{},"worn":"{}",)"
-			R"("fav":{},"stolen":{},"poisoned":{},"quest":{},"hands":{},"equip":{},"use":{},"read":{},"sub":"{}","slot":"{}"}})",
+			R"("fav":{},"stolen":{},"poisoned":{},"quest":{},"hands":{},"equip":{},"use":{},"read":{},"sub":"{}","slot":"{}","m":"{}"}})",
 			index, a_object->GetFormID(), json::Str(game::Clean(name)), game::ItemIcon(a_object), Category(a_object), TypeName(a_object), a_count,
 			json::Num(a_object->GetWeight()), a_entry->GetValue(), static_cast<int>(stat), kind, json::Str(effect),
 			right ? (left ? "LR" : "R") : left ? "L" : "",
 			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kHotkey)), json::Bool(!a_entry->IsOwnedBy(a_player)),
 			json::Bool(a_extra && a_extra->HasType(RE::ExtraDataType::kPoison)), json::Bool(a_entry->IsQuestObject()),
 			json::Bool(OneHanded(a_object)), json::Bool(Equippable(a_object)), json::Bool(Consumable(a_object)), json::Bool(a_object->Is(RE::FormType::Book)),
-			Carry(a_object), Covers(a_object));
+			Carry(a_object), Covers(a_object), icons::Id(a_object, icons::kMenus));
 		rows.push_back({ a_object, a_extra, a_count, text, a_object });
 	}
 
@@ -298,9 +299,9 @@ namespace
 		}
 		const auto text = std::format(
 			R"({{"k":{},"id":"{:08X}","n":{},"i":"{}","cat":"{}","type":"{}","c":1,"w":0,"v":0,"stat":{},"kind":"{}","ench":"","worn":"{}",)"
-			R"("fav":{},"stolen":false,"poisoned":false,"quest":false,"hands":{},"equip":true,"use":false,"sub":"","slot":""}})",
+			R"("fav":{},"stolen":false,"poisoned":false,"quest":false,"hands":{},"equip":true,"use":false,"sub":"","slot":"","m":"{}"}})",
 			rows.size(), a_form->GetFormID(), json::Str(name), a_icon, a_cat, a_type, std::lround(a_cost), a_cost > 0.0f ? "Magicka" : "", a_worn,
-			json::Bool(favourite), json::Bool(a_hands));
+			json::Bool(favourite), json::Bool(a_hands), icons::Id(a_form, icons::kMenus));
 		rows.push_back({ nullptr, nullptr, 1, text, a_form });
 	}
 
@@ -370,8 +371,9 @@ namespace
 		};
 		std::string out;
 		for (const auto& pair : pairs::All()) {
-			out += std::format(R"({}{{"id":{},"l":{},"r":{},"li":"{}","ri":"{}","missing":{}}})", out.empty() ? "" : ",", pair.id,
-				json::Str(pair.leftName), json::Str(pair.rightName), icon(pair.left), icon(pair.right), json::Str(pairs::Missing(a_player, pair)));
+			out += std::format(R"({}{{"id":{},"l":{},"r":{},"li":"{}","ri":"{}","lm":"{}","rm":"{}","missing":{}}})", out.empty() ? "" : ",", pair.id,
+				json::Str(pair.leftName), json::Str(pair.rightName), icon(pair.left), icon(pair.right),
+				icons::Id(RE::TESForm::LookupByID(pair.left), icons::kMenus), icons::Id(RE::TESForm::LookupByID(pair.right), icons::kMenus), json::Str(pairs::Missing(a_player, pair)));
 		}
 		return std::format(R"("pairs":[{}],"onpair":{},"whynot":{},"favview":{},)", out, pairs::InHands(a_player),
 			json::Str(pairs::WhyNot(a_player)), Settings::Get().favView);
@@ -409,12 +411,12 @@ namespace
 			list = listed();
 			Gather(player, player);
 			if (Picking()) AddOdds(player, holder.get(), false);
-			extra = std::format(R"("screen":"container","who":{},"owned":{},"pick":{},"mine":[{}],)", json::Str(game::Clean(holder->GetDisplayFullName())),
+			extra = std::format(R"("screen":"container","style":{},"who":{},"owned":{},"pick":{},"mine":[{}],)", Settings::Get().inventoryStyle, json::Str(game::Clean(holder->GetDisplayFullName())),
 				        json::Bool(containerMode == RE::ContainerMenu::ContainerMode::kSteal), json::Bool(Picking()), listed()) +
 			        carry::Describe(player);
 		} else {
 			Gather(player, player);
-			extra = R"("screen":"items",)" + carry::Describe(player);
+			extra = std::format(R"("screen":"items","style":{},)", Settings::Get().inventoryStyle) + carry::Describe(player);
 			list = listed();
 		}
 		const int setting = Settings::Get().inventorySlots;
@@ -427,10 +429,21 @@ namespace
 			const auto* form = player->GetEquippedObject(a_left);
 			return form ? game::Clean(form->GetName()) : std::string{};
 		};
+		const auto shown = [&](bool a_left) {
+			auto*       form = player->GetEquippedObject(a_left);
+			const char* icon = "gem";
+			if (const auto* spell = form ? form->As<RE::SpellItem>() : nullptr) {
+				const auto school = spell->GetAssociatedSkill();
+				icon = school == RE::ActorValue::kDestruction ? "flame" : school == RE::ActorValue::kRestoration ? "heal" : "gem";
+			} else if (auto* object = form ? form->As<RE::TESBoundObject>() : nullptr) {
+				icon = game::ItemIcon(object);
+			}
+			return std::format(R"({{"i":"{}","m":"{}"}})", icon, icons::Id(form, icons::kMenus));
+		};
 		auto*       input = RE::BSInputDeviceManager::GetSingleton();
 		auto*      values = player->AsActorValueOwner();
-		const auto body = std::format(R"({{{}"items":[{}],"rhand":{},"lhand":{},"sheet":"{}","ied":{},"pad":{},"carry":{},"max":{},"gold":{},"msg":{}}})", extra, list,
-			json::Str(held(false)), json::Str(held(true)), (sheet < 0 ? setting : sheet) == 1 ? "ied" : "classic", json::Bool(HasIED()),
+		const auto body = std::format(R"({{{}"items":[{}],"rhand":{},"lhand":{},"rpic":{},"lpic":{},"sheet":"{}","ied":{},"pad":{},"carry":{},"max":{},"gold":{},"msg":{}}})", extra, list,
+			json::Str(held(false)), json::Str(held(true)), shown(false), shown(true), (sheet < 0 ? setting : sheet) == 1 ? "ied" : "classic", json::Bool(HasIED()),
 			json::Bool(input && input->IsGamepadEnabled()),
 			std::lround(values->GetActorValue(RE::ActorValue::kInventoryWeight)),
 			std::lround(values->GetActorValue(RE::ActorValue::kCarryWeight)), player->GetGoldAmount(), json::Str(a_message));
@@ -497,7 +510,8 @@ namespace
 			logger::info("Screen {} not opened: PrismaUI would not give it focus", static_cast<int>(a_screen));
 			return;
 		}
-		logger::info("Screen {} opened, carrying {}", static_cast<int>(a_screen), Settings::Get().carryMode);
+		logger::info("Screen {} opened, style {}, hardcore {}", static_cast<int>(a_screen), Settings::Get().inventoryStyle,
+			Settings::Get().hardcore);
 		if (auto* input = RE::BSInputDeviceManager::GetSingleton(); input && input->IsGamepadEnabled()) {
 			Pointer(false);
 		}
@@ -813,7 +827,7 @@ namespace
 			// Applied at once, not queued: the game is paused.
 			equip->EquipObject(player, object, row.extra, 1, hand, false, false, true, true);
 		} else if (verb == "unequip" && (right || left)) {
-			if (Settings::Get().carryMode == carry::kHardcore && !carry::CanStow(player, object)) {
+			if (Settings::Get().hardcore && !carry::CanStow(player, object)) {
 				Send("You've already stowed a weapon there. Keep hold of it, or drop it.");
 				return;
 			}
@@ -1060,6 +1074,13 @@ namespace inventory
 			ready = true;
 		});
 		prisma->SetOrder(view, 20);  // above the HUD
+		icons::Attach(icons::kMenus, [](const std::string& a_pictures) {
+			if (!ready) {
+				return false;
+			}
+			prisma->InteropCall(view, "itemPictures", a_pictures.c_str());
+			return true;
+		});
 		prisma->RegisterJSListener(view, "inventoryAction", [](const char* a_argument) {
 			std::string command = a_argument ? a_argument : "";
 			SKSE::GetTaskInterface()->AddTask([command]() {
@@ -1092,6 +1113,8 @@ namespace inventory
 			ui->AddEventSink<RE::MenuOpenCloseEvent>(Menus::Get());
 		}
 	}
+
+	bool IsOpen() { return open; }
 
 	bool CanOpenFavourites() { return prisma && ready && !open && !prisma->HasAnyActiveFocus(); }
 

@@ -1,6 +1,6 @@
 #pragma once
 
-// The carrying rules of Grid and Hardcore, with nothing from the game in them, so they can be checked on their own.
+// The layout of the Packed style and the carrying rules of Hardcore, with nothing from the game in them, so they can be checked on their own.
 
 #include <algorithm>
 #include <cstdint>

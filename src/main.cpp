@@ -1,5 +1,6 @@
 #include "Hud.h"
 #include "Carry.h"
+#include "Icons.h"
 #include "Inventory.h"
 #include "Pairs.h"
 
@@ -9,6 +10,7 @@ namespace
 	{
 		switch (a_message->type) {
 		case SKSE::MessagingInterface::kDataLoaded:
+			icons::Install();
 			hud::Install();
 			inventory::Install(static_cast<PRISMA_UI_API::IVPrismaUI1*>(PRISMA_UI_API::RequestPluginAPI(PRISMA_UI_API::InterfaceVersion::V1)));
 			carry::Install();
@@ -18,6 +20,7 @@ namespace
 			break;
 		case SKSE::MessagingInterface::kPostLoadGame:
 		case SKSE::MessagingInterface::kNewGame:
+			icons::Reset();
 			hud::Reset();
 			inventory::Reset();
 			carry::Reset();

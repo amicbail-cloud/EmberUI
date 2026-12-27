@@ -27,7 +27,11 @@ struct Settings
 	int notifications{ kOn };
 	int sneak{ kOn };
 	int inventory{ 1 };          // EmberUI's inventory in place of the game's Items menu
-	int carryMode{ 0 };          // 0 normal, 1 grid (carry what fits), 2 hardcore
+	int inventoryStyle{ 0 };     // how carried things are shown: 0 Traditional (a list), 1 Pockets (a box each), 2 Packed (boxes by size)
+	int hardcore{ 0 };           // Hardcore carry capacity, with any style. Without it only weight counts, as in the game
+	int hudStyle{ 0 };           // 0 Classic, 1 Corner: hands, shout and arrows top left with the bars curved round them
+	int handsStyle{ 0 };         // the hands on the HUD: 0 names and pictures, 1 pictures only, in circles
+	int itemPictures{ 1 };       // pictures made from each thing's own 3D model, in place of line icons
 	int magicMenu{ 1 };          // EmberUI's magic screen in place of the game's
 	int containerMenu{ 1 };      // and for looting and followers; stealing stays with the game
 	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
