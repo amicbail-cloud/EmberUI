@@ -227,14 +227,11 @@ namespace rules
 		kHipR,
 		kDagL,
 		kDagR,
-		kHelm,  // armour on the belt: one piece of any kind, or in Hardcore only what goes on the head
-		kGloves,  // and in Hardcore places for the rest of a set
-		kBoots,
-		kChest,
+		kHelm,  // one piece of armour of any kind, on the belt. Hardcore has no such place: armour hangs on the hips
 		kSlots
 	};
 
-	inline bool apart = false;  // Hardcore: a place for each kind of armour, and arrows kept in a row of their own
+	inline bool apart = false;  // Hardcore: armour takes a hip, in place of a weapon, and arrows are kept in a row of their own
 
 	// Hardcore's rows under the pouch.
 	inline constexpr int kBottles = 10;     // potions and poisons, each on its own
@@ -251,7 +248,7 @@ namespace rules
 
 	inline const char* SlotName(int a_slot)
 	{
-		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR", "helm", "gloves", "boots", "chest" };
+		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR", "helm" };
 		return names[a_slot];
 	}
 
@@ -270,10 +267,10 @@ namespace rules
 		case Kind::kCrossbow: return { kBowSlot };
 		case Kind::kShield: return { kShieldSlot };
 		case Kind::kAmmo: return apart ? std::vector<int>{} : std::vector<int>{ kQuiver };
-		case Kind::kHead: return { kHelm };
-		case Kind::kBody: return { apart ? kChest : kHelm };
-		case Kind::kHands: return { apart ? kGloves : kHelm };
-		case Kind::kFeet: return { apart ? kBoots : kHelm };
+		case Kind::kHead:
+		case Kind::kBody:
+		case Kind::kHands:
+		case Kind::kFeet: return apart ? std::vector<int>{ kHipR, kHipL } : std::vector<int>{ kHelm };
 		default: return {};
 		}
 	}
@@ -445,7 +442,7 @@ namespace rules
 			}
 			out.push_back(std::move(option));
 		};
-		if (a_thing.kind != Kind::kAmmo) {
+		if (a_thing.kind != Kind::kAmmo && !IsArmour(a_thing.kind)) {
 			if (TwoHanded(a_thing.kind)) {
 				if (a_from != kFromRight && a_from != kFromLeft) hold(3);
 			} else {
@@ -469,7 +466,7 @@ namespace rules
 			}
 			out.push_back(std::move(option));
 		}
-		if (a_from == kFromThem && a_thing.kind != Kind::kAmmo && std::all_of(out.begin(), out.end(), [](const Option& a_option) { return a_option.Costs(); })) out.clear();
+		if (a_from == kFromThem && a_thing.kind != Kind::kAmmo && !IsArmour(a_thing.kind) && std::all_of(out.begin(), out.end(), [](const Option& a_option) { return a_option.Costs(); })) out.clear();
 		return out;
 	}
 }

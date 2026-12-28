@@ -302,7 +302,7 @@ void Settings::Load()
 	rules::apart = hardcore != 0;
 	bottles = std::clamp(value("iBottles", 1), 0, 1);
 	bottleTop = std::clamp(value("iBottleTop", 7), -20, 25);
-	bottleSize = std::clamp(value("iBottleSize", 100), 50, 200);
+	bottleSize = std::clamp(value("iBottleSize", 100), 50, 400);
 	hudStyle = std::clamp(value("iHudStyle", 0), 0, 1);
 	handsStyle = std::clamp(value("iHandsStyle", 0), 0, 1);
 	itemPictures = std::clamp(value("iItemPictures", 1), 0, 1);

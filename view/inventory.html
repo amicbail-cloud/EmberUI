@@ -178,7 +178,7 @@ function act(verb){var i=selected();if(trading()&&/^(buy|sell)/.test(verb)){offe
 function here(){var c=body&&cells()[spot];return c?c.dataset.slot||'worn':'pack'}
 var GEAR={sword:1,axe:1,mace:1,dagger:1,staff:1,gsword:1,gaxe:1,bow:1,xbow:1,shield:1,torch:1};
 function places(i){return i.type!=='Ammunition'&&(!!GEAR[i.sub]||/\b(head|body|hands|feet)\b/.test(i.slot))}
-function inslot(){return /^(back|bow|shield|hip|dag|helm|gloves|boots|chest)/.test(here())}
+function inslot(){return /^(back|bow|shield|hip|dag|helm)/.test(here())}
 // The slots on the body are there to be used.
 function slotted(){return data.mode===2||!!data.ied}
 function actions(i){var a=[];
@@ -402,8 +402,7 @@ function worn(){
     +group('Head and torso',[cell('Helmet','armor',covers('head'),'',false,null,'head'),cell('Amulet','gem',covers('amulet'),'',false,null,'amulet'),cell('Body','armor',covers('body'),'',false,null,'body')]);
   [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display=hard?'none':''});
   if(ied)html+=group('Back',[stow('back1','Great or staff','sword'),stow('back2','Great or staff','sword'),stow('bow','Bow or crossbow','bow'),stow('shield','Shield only','shield'),quiver])
-    +group('Hips',[stow('hipL','Left hip','sword'),stow('hipR','Right hip or torch','sword')].concat(hard?[]:[stow('belt','Belt potion','potion')],[stow('dagL','Left dagger','dagger'),stow('dagR','Right dagger','dagger')],hard?[]:[stow('helm','Armour on belt','armor')]))
-    +(hard?group('Spare armour',[stow('helm','Right of belt','armor'),stow('gloves','Left of belt','armor'),stow('boots','Back of belt','armor'),stow('chest','Lower back','armor')],2):'');
+    +group('Hips',[stow('hipL','Left hip','sword'),stow('hipR',hard?'Right hip':'Right hip or torch','sword')].concat(hard?[]:[stow('belt','Belt potion','potion')],[stow('dagL','Left dagger','dagger'),stow('dagR','Right dagger','dagger')],hard?[]:[stow('helm','Armour on belt','armor')]));;
   html+=group('Hands and feet',[cell('Gauntlets','armor',covers('hands'),'',false,null,'hands'),cell('Ring','gem',covers('ring'),'',false,null,'ring'),cell('Boots','armor',covers('feet'),'',false,null,'feet')]);
   if(!ied)html+=group('Ammunition',[quiver]);
   // Anything on you that has no slot above, such as a cloak or a second ring.
@@ -520,7 +519,7 @@ function placing(){if(!place)return;var on=targets(),t=place.t[place.at],all=cel
   [].forEach.call(document.querySelectorAll('#leftpn,#sheetpn,#wornpn'),function(p){p.className='pn'+(p.contains($('worn'))?'':' dim')});
   var c=on[place.at];if(c){c.className+=' here';c.scrollIntoView({block:'nearest'})}
   var red=function(x){return '<p class="warn">'+x+'</p>'},say=function(x){return '<p style="color:var(--muted)">'+x+'</p>'};
-  var swap=/^swap/.test(t.to),name=function(t){return t.to==='drop'||t.to==='pack'||t.to==='wear'||/^swap/.test(t.to)?t.t:(/^[RL]$/.test(t.to)?'Equip: ':/^(R|L|head|body|hands|feet|back|bow|shield|hip|dag|helm|gloves|boots|chest)/.test(place.from)?'Move: ':'Stow: ')+t.t};
+  var swap=/^swap/.test(t.to),name=function(t){return t.to==='drop'||t.to==='pack'||t.to==='wear'||/^swap/.test(t.to)?t.t:(/^[RL]$/.test(t.to)?'Equip: ':/^(R|L|head|body|hands|feet|back|bow|shield|hip|dag|helm)/.test(place.from)?'Move: ':'Stow: ')+t.t};
   place.word=t.to==='drop'?'Drop':swap?'Swap':t.drops?'Go ahead':'Choose';
   box.innerHTML='<div class="cz" style="font-size:25px">'+place.n+'</div><div class="knot"></div>'
     +place.t.map(function(t,n){return '<button class="way'+(n===place.at?' on':'')+(t.drops&&t.to!=='drop'&&!/^swap/.test(t.to)?' bad':'')+'" data-place="'+n+'">'+name(t)+'</button>'}).join('')

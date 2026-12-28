@@ -84,8 +84,10 @@ namespace
 		case Kind::kCrossbow: return { a_hung.id, "WeaponBow", false };
 		case Kind::kShield: return { a_hung.id, "ShieldBack", false };
 		case Kind::kTorch: return { a_hung.id, "WeaponAxeReverse", false };
-		case Kind::kHead: return { a_hung.id, "ExtraPelvisArmorHelmet1", false };
 		// Beside where a helmet goes, but worked out from the shape of each.
+		case Kind::kHead:
+			if (a_hung.slot == rules::kHelm) return { a_hung.id, "ExtraPelvisArmorHelmet1", false };
+			[[fallthrough]];
 		case Kind::kBody:
 		case Kind::kHands:
 		case Kind::kFeet: return { a_hung.id, "NPC Pelvis [Pelv]", false, Settings::Get().beltGap, Settings::Get().beltTop, Settings::Get().beltLean, Settings::Get().beltSize, a_hung.kind, a_hung.slot };
@@ -158,50 +160,31 @@ namespace
 		const auto     kind = static_cast<Kind>(a_shown.kind);
 		const fit::Vec first{ 0.6231f, -0.7821f, 0.0f };  // over the right hip and to the back of it
 		if (a_shown.place >= rules::kSlots) {
-			// Bottles stand round the front of the belt, from the middle outwards.
+			// Bottles go round the belt from the middle of the front to just past either hip.
 			const int      n = a_shown.place - rules::kSlots;
-			const float    round = (9.0f + 18.0f * static_cast<float>(n / 2)) * (n % 2 ? -1.0f : 1.0f) * 3.14159265f / 180.0f;
+			const float    round = (11.0f + 22.0f * static_cast<float>(n / 2)) * (n % 2 ? -1.0f : 1.0f) * 3.14159265f / 180.0f;
 			const fit::Vec out{ std::sin(round), std::cos(round), 0.0f };
 			const auto     shape = Points(a_shown.id);
 			const auto     round_ = fit::Round({ 0.0f, 1.0f, 0.0f }, out);
-			const float    gap = 8.5f + 4.0f * std::abs(out[0]);
+			// The belt is wider from side to side than from front to back.
+			const float    gap = 1.0f / std::sqrt(out[0] * out[0] / (12.5f * 12.5f) + out[1] * out[1] / (8.5f * 8.5f));
 			const float    larger = static_cast<float>(a_shown.size) / 100.0f;
 			const float    height = static_cast<float>(a_shown.up);
-			if (shape.size() < 8) return { fit::Plus(fit::Times(out, gap + 2.0f), { 0.0f, 0.0f, height - 7.0f }), fit::ToAngles(round_), 0.4f * larger };
+			if (shape.size() < 8) return { fit::Plus(fit::Times(out, gap + 2.0f), { 0.0f, 0.0f, height - 7.0f }), fit::ToAngles(round_), 0.25f * larger };
 			const auto turn = fit::Times(round_, fit::Upright(shape));
-			// Ten go side by side from hip to hip, so each has only so much room.
-			float wide = 0.0f, tall = 0.0f;
-			{
-				const auto across = fit::Cross(out, { 0.0f, 0.0f, 1.0f });
-				float      a0 = 1e9f, a1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
-				for (const auto& point : shape) {
-					const auto at = fit::Turn(turn, point);
-					a0 = std::min(a0, fit::Dot(at, across));
-					a1 = std::max(a1, fit::Dot(at, across));
-					z0 = std::min(z0, at[2]);
-					z1 = std::max(z1, at[2]);
-				}
-				wide = std::max(a1 - a0, 0.1f);
-				tall = std::max(z1 - z0, 0.1f);
-			}
-			const float scale = std::min({ 3.8f / wide, 7.5f / tall, 1.0f }) * larger;
-			logger::info("Bottle {:08X}: {:.1f} wide and {:.1f} tall, shown at {:.2f}", a_shown.id, wide, tall, scale);
+			const float scale = 0.25f * larger;
 			return fit::Against(shape, turn, out, gap, height, scale);
 		}
-		const auto away = a_shown.place == rules::kGloves ? fit::Vec{ -0.94f, -0.3412f, 0.0f } :
-		                  a_shown.place == rules::kBoots  ? fit::Vec{ -0.6231f, -0.7821f, 0.0f } :
-		                  a_shown.place == rules::kChest  ? fit::Vec{ 0.0f, -1.0f, 0.0f } :
-		                                                    first;
-		// A chest piece over the lower back lies on its side, like a bedroll.
-		const float lean = static_cast<float>(a_shown.tilt) + (a_shown.place == rules::kChest ? 90.0f : 0.0f);
-		const float top = static_cast<float>(a_shown.up) + (a_shown.place == rules::kChest ? 4.0f : 0.0f);
+		const auto  away = a_shown.place == rules::kHipL ? fit::Vec{ -0.6231f, -0.7821f, 0.0f } : first;
+		const float lean = static_cast<float>(a_shown.tilt), top = static_cast<float>(a_shown.up);
 		const float    size = (kind == Kind::kBody ? 0.7f : kind == Kind::kFeet ? 0.85f : 1.0f) * static_cast<float>(a_shown.size) / 100.0f;
 		const auto     points = Points(a_shown.id);
 		// How a helmet is turned there. Most armour lies the same way in its own model.
 		const fit::Vec angles{ -180.0f, -24.4f, -138.9f };
 		const auto     base = fit::Times(fit::Round(first, away), fit::FromAngles(angles));
 		if (points.size() < 8) return { fit::Times(away, 25.0f), fit::ToAngles(base), size };
-		const auto place = fit::Hang(points, base, away, kind != Kind::kFeet, static_cast<float>(a_shown.out) - (a_shown.place == rules::kChest ? 4.0f : 0.0f), top, lean, size);
+		// A helmet stays the way up it is on the belt without Hardcore.
+		const auto place = kind == Kind::kHead ? fit::Against(points, base, away, static_cast<float>(a_shown.out), top, size) : fit::Hang(points, base, away, kind != Kind::kFeet, static_cast<float>(a_shown.out), top, lean, size);
 		logger::info("{:08X} measured from {} points: at {:.1f} {:.1f} {:.1f}, turned {:.0f} {:.0f} {:.0f}, size {:.2f}", a_shown.id, points.size(), place.position[0],
 			place.position[1], place.position[2], place.angles[0], place.angles[1], place.angles[2], place.scale);
 		return place;

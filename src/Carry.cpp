@@ -511,10 +511,7 @@ namespace
 
 	// ---------- names ----------
 
-	const char* const labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left dagger", "Right dagger",
-		"Right of belt", "Left of belt", "Back of belt", "Lower back" };
-
-	const char* ArmourPlace(int a_slot) { return rules::apart ? labels[a_slot] : "On belt"; }
+	const char* const labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left dagger", "Right dagger", "On belt" };
 
 	// ---------- speed ----------
 
@@ -963,8 +960,6 @@ namespace carry
 				if ((loadout.stowed.slot[i] & 0xFF) < 128) hangs[i] = loadout.stowed.slot[i];
 			}
 		} else {
-			// Only Hardcore has these.
-			for (int i = rules::kHelm + 1; i < rules::kSlots; ++i) hung[i] = 0;
 			std::map<std::uint32_t, int> left;
 			for (const auto& have : haves) left[have.object->GetFormID()] = have.count - have.worn;
 			for (int i = 0; i < rules::kSlots; ++i) {
@@ -1105,39 +1100,45 @@ namespace carry
 		const auto* left = a_player->GetEquippedObject(true);
 
 		if (hard && rules::IsArmour(kind)) {
-			const int   own = rules::SlotsFor(kind).front();
 			const auto* armor = a_object->As<RE::TESObjectARMO>();
 			const auto  parts = armor ? armor->GetSlotMask().underlying() : 0u;
 			const auto  loadout = Assign(haves);
-			std::vector<std::uint32_t> now;
-			for (const auto key : loadout.stowed.slot) now.push_back(static_cast<std::uint32_t>(key >> 8));
-			const bool fromBelt = a_from == rules::SlotName(own);
-			if (fromBelt) now[own] = 0;
-			if (a_from == "them" || fromBelt) {
+			rules::Board board;
+			int          from = rules::kFromThem;
+			for (int i = 0; i < rules::kSlots; ++i) {
+				const auto  there = static_cast<RE::FormID>(loadout.stowed.slot[i] >> 8);
+				const auto* have = there ? carried(there) : nullptr;
+				if (have) board.slot[i] = { there, have->kind };
+				if (a_from == rules::SlotName(i)) from = i;
+			}
+			if (a_from == "them" || from >= 0) {
 				Plan plan{ "wear", "Wear it" };
-				plan.after = now;
+				auto after = board;
+				if (from >= 0) after.slot[from] = {};
 				for (const auto& [object, data] : a_player->GetInventory()) {
 					const auto* worn = object ? object->As<RE::TESObjectARMO>() : nullptr;
 					if (!worn || !data.second || !data.second->IsWorn() || !(worn->GetSlotMask().underlying() & parts)) continue;
 					const auto other = KindOf(object);
-					const int  place = rules::IsArmour(other) ? rules::SlotsFor(other).front() : -1;
-					if (place >= 0 && !plan.after[place]) {
-						plan.after[place] = object->GetFormID();
-						plan.stows.push_back({ object->GetFormID(), ArmourPlace(place) });
+					const int  place = rules::IsArmour(other) ? rules::FreeSlot(after, other) : -1;
+					if (place >= 0) {
+						after.slot[place] = { object->GetFormID(), other };
+						plan.stows.push_back({ object->GetFormID(), labels[place] });
 					} else if (rules::IsArmour(other)) {
 						plan.drops.push_back({ object->GetFormID(), 1, true });
 					} else {
 						plan.off.push_back(object->GetFormID());
 					}
 				}
+				for (const auto& slot : after.slot) plan.after.push_back(slot.id);
 				out.push_back(std::move(plan));
 			}
-			if (!fromBelt) {
-				Plan plan{ rules::SlotName(own), ArmourPlace(own) };
-				plan.after = now;
-				plan.self = a_from != "them";
-				if (now[own]) plan.drops.push_back({ now[own], 1, false });
-				plan.after[own] = id;
+			// On either hip, in place of a weapon or of other armour, which moves to the other if that is free.
+			for (const auto& option : rules::Options(board, { id, kind }, from)) {
+				Plan plan{ rules::SlotName(option.slot), labels[option.slot] };
+				plan.self = a_from != "them" && from < 0;
+				for (const auto& slot : option.after.slot) plan.after.push_back(slot.id);
+				for (const auto& move : option.moves) plan.moves.push_back({ move.id, labels[move.to] });
+				for (const auto drop : option.drops) plan.drops.push_back({ drop, 1, false });
 				out.push_back(std::move(plan));
 			}
 			return out;
@@ -1295,8 +1296,9 @@ namespace carry
 
 	void Load(SKSE::SerializationInterface* a_save, std::uint32_t a_length)
 	{
-		std::uint32_t old[rules::kSlots]{};
-		if (a_length > sizeof(old) || a_save->ReadRecordData(old, a_length) != a_length) return;  // shorter from before there were as many slots
+		// There have been more slots than now, and fewer.
+		std::uint32_t old[32]{};
+		if (a_length > sizeof(old) || a_save->ReadRecordData(old, a_length) != a_length) return;
 		for (int i = 0; i < rules::kSlots; ++i) {
 			RE::FormID id = 0;
 			hung[i] = old[i] && a_save->ResolveFormID(old[i], id) ? id : 0;

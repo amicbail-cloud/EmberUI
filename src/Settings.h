@@ -44,7 +44,7 @@ struct Settings
 	int slowdown{ 100 };         // Hardcore: how strongly what you wear and carry slows you, percent. 0 is not at all
 	int bottles{ 1 };            // Hardcore: the potions you have are seen on your belt
 	int bottleTop{ 7 };          // how high their tops are,
-	int bottleSize{ 100 };       // and their size, percent of what fits ten side by side
+	int bottleSize{ 100 };       // and their size, percent of a quarter of their real size
 	int beltGap{ 11 };           // where armour on the belt hangs: how far out its back is,
 	int beltTop{ 4 };            // how high its top is,
 	int beltLean{ 0 };           // how far it leans to one side,

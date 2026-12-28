@@ -877,7 +877,7 @@
           "id": "iBottles:Main",
           "type": "enum",
           "text": "Potions on your belt",
-          "help": "Hardcore only, and needs Immersive Equipment Displays. Each potion and poison you carry is seen on the front of your belt.",
+          "help": "Hardcore only, and needs Immersive Equipment Displays. Each potion and poison you carry is seen round your belt.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -903,10 +903,10 @@
           "id": "iBottleSize:Main",
           "type": "slider",
           "text": "Potions on your belt: size",
-          "help": "100 is as big as fits ten side by side. Larger ones overlap when the row is full.",
+          "help": "100 is a quarter of a bottle's real size.",
           "valueOptions": {
             "min": 50,
-            "max": 200,
+            "max": 400,
             "step": 10,
             "formatString": "{0}%",
             "sourceType": "ModSettingInt"
@@ -916,7 +916,7 @@
           "id": "iBeltGap:Main",
           "type": "slider",
           "text": "Armour on belt: out from body",
-          "help": "A chest piece, boots or gauntlets hang flat against your hip. Lower brings them closer, higher moves them out if they cut into what you are wearing. In Hardcore each has a place of its own.",
+          "help": "A chest piece, boots or gauntlets hang flat against your hip. Lower brings them closer, higher moves them out if they cut into what you are wearing. In Hardcore armour hangs from either hip, in place of a weapon.",
           "valueOptions": {
             "min": 1,
             "max": 40,

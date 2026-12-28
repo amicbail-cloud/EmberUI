@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.62
+## Status: 0.1.63
+
+0.1.63: in Hardcore spare armour has no places of its own any more. Any piece hangs from either hip, in place of a sword, axe, mace or
+torch. Bottles are a quarter of their real size and follow the line of the belt.
 
 0.1.62: bottles on the belt stand upright, side by side from hip to hip, and no bigger than fits. Two sliders in the MCM for their
 height and size. The spare chest piece sits closer to the back. Seen in game: the rows, swapping one potion for another, and the
