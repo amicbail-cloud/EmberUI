@@ -340,8 +340,6 @@ namespace
 		for (int i = 0; i < rules::kSlots; ++i) hung[i] = static_cast<std::uint32_t>(a_loadout.stowed.slot[i] >> 8);
 	}
 
-	const char* Hangs(int a_slot) { return a_slot == rules::kHelm ? "On belt" : "Folded on back"; }
-
 	// Copies of this that hang in a slot.
 	int Hanging(const Loadout& a_loadout, const Have& a_have)
 	{
@@ -787,7 +785,7 @@ namespace carry
 					const int  place = rules::IsArmour(other) ? rules::SlotsFor(other).front() : -1;
 					if (place >= 0 && !plan.after[place]) {
 						plan.after[place] = object->GetFormID();
-						plan.stows.push_back({ object->GetFormID(), Hangs(place) });
+						plan.stows.push_back({ object->GetFormID(), "On belt" });
 					} else if (rules::IsArmour(other)) {
 						plan.drops.push_back({ object->GetFormID(), 1, true });
 					} else {
@@ -797,7 +795,7 @@ namespace carry
 				out.push_back(std::move(plan));
 			}
 			if (!fromBelt) {
-				Plan plan{ rules::SlotName(own), Hangs(own) };
+				Plan plan{ rules::SlotName(own), "On belt" };
 				plan.after = now;
 				plan.self = a_from != "them";
 				if (now[own]) plan.drops.push_back({ now[own], 1, false });
@@ -822,7 +820,7 @@ namespace carry
 				belt = 0;
 			} else {
 				plan.to = rules::SlotName(own);
-				plan.text = Hangs(own);
+				plan.text = "On belt";
 				plan.self = a_from != "pack";
 				if (belt && belt != id && carried(belt)) plan.pack.push_back(belt);
 				belt = id;
@@ -832,7 +830,7 @@ namespace carry
 		}
 		if (!rules::IsGear(kind)) return out;
 
-		static const char* labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left of belt", "Right of belt", "On belt", "Folded on back" };
+		static const char* labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left of belt", "Right of belt", "On belt" };
 		if (hard) {
 			const auto   loadout = Assign(haves);
 			rules::Board board;

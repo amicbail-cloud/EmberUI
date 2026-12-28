@@ -77,7 +77,7 @@ namespace
 		case Kind::kShield: return { a_hung.id, "ShieldBack", false };
 		case Kind::kTorch: return { a_hung.id, "WeaponAxeReverse", false };
 		case Kind::kHead: return { a_hung.id, "ExtraPelvisArmorHelmet1", false };
-		// Things on the ground lie flat, so it is stood up against the lower back.
+		// The same place as a helmet's, but given in full so that it can be set.
 		case Kind::kBody:
 		case Kind::kHands:
 		case Kind::kFeet: return { a_hung.id, "NPC Pelvis [Pelv]", false, Settings::Get().spareOut, Settings::Get().spareUp, Settings::Get().spareTilt };
@@ -135,11 +135,11 @@ namespace
 			break;
 		case Step::kPlace:
 			function = "SetItemPositionActor";
-			args = make(actor, plugin, name, bool{ female }, std::vector<float>{ 0.0f, -static_cast<float>(a_call.shown.out), static_cast<float>(a_call.shown.up) });
+			args = make(actor, plugin, name, bool{ female }, std::vector<float>{ 0.623f * static_cast<float>(a_call.shown.out), -0.782f * static_cast<float>(a_call.shown.out), static_cast<float>(a_call.shown.up) });
 			break;
 		case Step::kTurn:
 			function = "SetItemRotationActor";
-			args = make(actor, plugin, name, bool{ female }, std::vector<float>{ static_cast<float>(a_call.shown.tilt), 0.0f, 0.0f });
+			args = make(actor, plugin, name, bool{ female }, std::vector<float>{ -180.0f + static_cast<float>(a_call.shown.tilt), -24.4f, -138.9f });
 			break;
 		case Step::kEnable:
 			function = "SetItemEnabledActor";

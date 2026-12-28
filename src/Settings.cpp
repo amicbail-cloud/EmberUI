@@ -297,9 +297,9 @@ void Settings::Load()
 	magicMenu = std::clamp(value("iMagicMenu", 1), 0, 1);
 	containerMenu = std::clamp(value("iContainerMenu", 1), 0, 1);
 	tradeMenu = std::clamp(value("iTradeMenu", 1), 0, 1);
-	spareOut = std::clamp(value("iSpareOut", 14), 1, 40);
-	spareUp = std::clamp(value("iSpareUp", 2), -30, 30);
-	spareTilt = std::clamp(value("iSpareTilt", 90), -180, 180);
+	spareOut = std::clamp(value("iSpareOut", 25), 1, 40);
+	spareUp = std::clamp(value("iSpareUp", -6), -30, 30);
+	spareTilt = std::clamp(value("iSpareTilt", 0), -180, 180);
 	slotsOnBody = std::clamp(value("iSlotsOnBody", 1), 0, 1);
 	character = std::clamp(value("iCharacter", 1), 0, 1);
 	characterLight = std::clamp(value("iCharacterLight", 2), 0, 2);

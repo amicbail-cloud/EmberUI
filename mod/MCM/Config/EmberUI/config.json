@@ -863,8 +863,8 @@
         {
           "id": "iSpareOut:Main",
           "type": "slider",
-          "text": "Folded armour: out from back",
-          "help": "How far the spare armour on your lower back sits from it.",
+          "text": "Armour on belt: out from body",
+          "help": "How far a chest piece, boots or gauntlets on your belt sit from your body. A helmet has a place of its own that is already set.",
           "valueOptions": {
             "min": 1,
             "max": 40,
@@ -876,8 +876,8 @@
         {
           "id": "iSpareUp:Main",
           "type": "slider",
-          "text": "Folded armour: height",
-          "help": "Higher or lower on your back.",
+          "text": "Armour on belt: height",
+          "help": "Higher or lower on your hip.",
           "valueOptions": {
             "min": -30,
             "max": 30,
@@ -889,8 +889,8 @@
         {
           "id": "iSpareTilt:Main",
           "type": "slider",
-          "text": "Folded armour: tilt",
-          "help": "90 stands it up flat against your back. 0 leaves it lying as on the ground.",
+          "text": "Armour on belt: tilt",
+          "help": "Tips it towards you or away. Try 90 or -90 if it sticks out flat.",
           "valueOptions": {
             "min": -180,
             "max": 180,

@@ -227,14 +227,13 @@ namespace rules
 		kHipR,
 		kDagL,
 		kDagR,
-		kHelm,   // a helmet on the belt
-		kSpare,  // one other piece of armour, folded on the lower back
+		kHelm,  // one piece of armour of any kind, on the belt
 		kSlots
 	};
 
 	inline const char* SlotName(int a_slot)
 	{
-		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR", "helm", "spare" };
+		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR", "helm" };
 		return names[a_slot];
 	}
 
@@ -253,10 +252,10 @@ namespace rules
 		case Kind::kCrossbow: return { kBowSlot };
 		case Kind::kShield: return { kShieldSlot };
 		case Kind::kAmmo: return { kQuiver };
-		case Kind::kHead: return { kHelm };
+		case Kind::kHead:
 		case Kind::kBody:
 		case Kind::kHands:
-		case Kind::kFeet: return { kSpare };
+		case Kind::kFeet: return { kHelm };
 		default: return {};
 		}
 	}
