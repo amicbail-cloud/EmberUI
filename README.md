@@ -2,7 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.53
+## Status: 0.1.54
+
+0.1.54: one spare chest piece, pair of boots or pair of gauntlets can be folded on the lower back, in a place of its own, as a helmet
+can on the belt. In Hardcore armour you change goes there if it is empty. Three sliders in the MCM set how it sits. Not yet tried in
+game.
 
 0.1.53: simpler buttons. In the inventory A is Equip or stow, X Drop, Y Favourite; in Worn and readied A is Equip or Unequip, X Move or
 drop, Y Favourite. Where there is more than one thing it could mean, a short list comes up beside the slots. Dropping a drawn weapon

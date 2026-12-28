@@ -340,6 +340,8 @@ namespace
 		for (int i = 0; i < rules::kSlots; ++i) hung[i] = static_cast<std::uint32_t>(a_loadout.stowed.slot[i] >> 8);
 	}
 
+	const char* Hangs(int a_slot) { return a_slot == rules::kHelm ? "On belt" : "Folded on back"; }
+
 	// Copies of this that hang in a slot.
 	int Hanging(const Loadout& a_loadout, const Have& a_have)
 	{
@@ -767,13 +769,14 @@ namespace carry
 		const auto* left = a_player->GetEquippedObject(true);
 
 		if (hard && rules::IsArmour(kind)) {
+			const int   own = rules::SlotsFor(kind).front();
 			const auto* armor = a_object->As<RE::TESObjectARMO>();
 			const auto  parts = armor ? armor->GetSlotMask().underlying() : 0u;
 			const auto  loadout = Assign(haves);
 			std::vector<std::uint32_t> now;
 			for (const auto key : loadout.stowed.slot) now.push_back(static_cast<std::uint32_t>(key >> 8));
-			const bool fromBelt = a_from == rules::SlotName(rules::kHelm);
-			if (fromBelt) now[rules::kHelm] = 0;
+			const bool fromBelt = a_from == rules::SlotName(own);
+			if (fromBelt) now[own] = 0;
 			if (a_from == "them" || fromBelt) {
 				Plan plan{ "wear", "Wear it" };
 				plan.after = now;
@@ -781,9 +784,10 @@ namespace carry
 					const auto* worn = object ? object->As<RE::TESObjectARMO>() : nullptr;
 					if (!worn || !data.second || !data.second->IsWorn() || !(worn->GetSlotMask().underlying() & parts)) continue;
 					const auto other = KindOf(object);
-					if (other == Kind::kHead && !plan.after[rules::kHelm]) {
-						plan.after[rules::kHelm] = object->GetFormID();
-						plan.stows.push_back({ object->GetFormID(), "On belt" });
+					const int  place = rules::IsArmour(other) ? rules::SlotsFor(other).front() : -1;
+					if (place >= 0 && !plan.after[place]) {
+						plan.after[place] = object->GetFormID();
+						plan.stows.push_back({ object->GetFormID(), Hangs(place) });
 					} else if (rules::IsArmour(other)) {
 						plan.drops.push_back({ object->GetFormID(), 1, true });
 					} else {
@@ -792,17 +796,18 @@ namespace carry
 				}
 				out.push_back(std::move(plan));
 			}
-			if (kind == Kind::kHead && !fromBelt) {
-				Plan plan{ rules::SlotName(rules::kHelm), "On belt" };
+			if (!fromBelt) {
+				Plan plan{ rules::SlotName(own), Hangs(own) };
 				plan.after = now;
 				plan.self = a_from != "them";
-				if (now[rules::kHelm]) plan.drops.push_back({ now[rules::kHelm], 1, false });
-				plan.after[rules::kHelm] = id;
+				if (now[own]) plan.drops.push_back({ now[own], 1, false });
+				plan.after[own] = id;
 				out.push_back(std::move(plan));
 			}
 			return out;
 		}
-		if (!hard && kind == Kind::kHead) {
+		if (!hard && rules::IsArmour(kind)) {
+			const int own = rules::SlotsFor(kind).front();
 			if (a_from == "pack") {
 				Plan wear{ "wear", "Wear it" };
 				wear.after.assign(std::begin(hung), std::end(hung));
@@ -810,14 +815,14 @@ namespace carry
 			}
 			Plan plan;
 			plan.after.assign(std::begin(hung), std::end(hung));
-			auto& belt = plan.after[rules::kHelm];
-			if (a_from == rules::SlotName(rules::kHelm)) {
+			auto& belt = plan.after[own];
+			if (a_from == rules::SlotName(own)) {
 				plan.to = "wear";
 				plan.text = "Wear it";
 				belt = 0;
 			} else {
-				plan.to = rules::SlotName(rules::kHelm);
-				plan.text = "On belt";
+				plan.to = rules::SlotName(own);
+				plan.text = Hangs(own);
 				plan.self = a_from != "pack";
 				if (belt && belt != id && carried(belt)) plan.pack.push_back(belt);
 				belt = id;
@@ -827,7 +832,7 @@ namespace carry
 		}
 		if (!rules::IsGear(kind)) return out;
 
-		static const char* labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left of belt", "Right of belt", "On belt" };
+		static const char* labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left of belt", "Right of belt", "On belt", "Folded on back" };
 		if (hard) {
 			const auto   loadout = Assign(haves);
 			rules::Board board;
@@ -983,7 +988,6 @@ namespace carry
 	{
 		if (CarryMode() != kHardcore) return true;
 		const auto kind = KindOf(a_object);
-		if (rules::IsArmour(kind) && kind != rules::Kind::kHead) return false;
 		if (!rules::Stows(kind) || kind == rules::Kind::kAmmo) return true;
 		return Assign(Read(a_player)).stowed.Take(1, kind);
 	}

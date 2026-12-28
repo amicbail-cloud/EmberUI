@@ -227,13 +227,14 @@ namespace rules
 		kHipR,
 		kDagL,
 		kDagR,
-		kHelm,  // a helmet on the belt
+		kHelm,   // a helmet on the belt
+		kSpare,  // one other piece of armour, folded on the lower back
 		kSlots
 	};
 
 	inline const char* SlotName(int a_slot)
 	{
-		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR", "helm" };
+		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR", "helm", "spare" };
 		return names[a_slot];
 	}
 
@@ -253,13 +254,16 @@ namespace rules
 		case Kind::kShield: return { kShieldSlot };
 		case Kind::kAmmo: return { kQuiver };
 		case Kind::kHead: return { kHelm };
+		case Kind::kBody:
+		case Kind::kHands:
+		case Kind::kFeet: return { kSpare };
 		default: return {};
 		}
 	}
 
 	inline bool IsGear(Kind a_kind) { return a_kind <= Kind::kAmmo; }
-	inline bool Stows(Kind a_kind) { return IsGear(a_kind) || a_kind == Kind::kHead; }  // has a slot it can go in
 	inline bool IsArmour(Kind a_kind) { return a_kind >= Kind::kBody && a_kind <= Kind::kFeet; }
+	inline bool Stows(Kind a_kind) { return IsGear(a_kind) || IsArmour(a_kind); }  // has a slot it can go in
 
 	// Something that wants a slot. Lower ranks choose first.
 	struct Hang

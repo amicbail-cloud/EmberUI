@@ -18,8 +18,9 @@ namespace
 		RE::FormID  id{};
 		const char* node{ "" };
 		bool        left{};
+		int         out{}, up{}, tilt{};  // for what has no place of its own on the skeleton
 
-		bool operator==(const Shown& a_other) const { return id == a_other.id && std::string_view(node) == a_other.node && left == a_other.left; }
+		bool operator==(const Shown& a_other) const { return id == a_other.id && std::string_view(node) == a_other.node && left == a_other.left && out == a_other.out && up == a_other.up && tilt == a_other.tilt; }
 	};
 
 	enum class Step
@@ -29,6 +30,8 @@ namespace
 		kCreate,
 		kCount,  // one copy for each place, and none for those in the hands
 		kLeft,
+		kPlace,
+		kTurn,
 		kEnable
 	};
 
@@ -74,6 +77,10 @@ namespace
 		case Kind::kShield: return { a_hung.id, "ShieldBack", false };
 		case Kind::kTorch: return { a_hung.id, "WeaponAxeReverse", false };
 		case Kind::kHead: return { a_hung.id, "ExtraPelvisArmorHelmet1", false };
+		// Things on the ground lie flat, so it is stood up against the lower back.
+		case Kind::kBody:
+		case Kind::kHands:
+		case Kind::kFeet: return { a_hung.id, "NPC Pelvis [Pelv]", false, Settings::Get().spareOut, Settings::Get().spareUp, Settings::Get().spareTilt };
 		case Kind::kAmmo: return { a_hung.id, "Quiver", false };
 		default: return {};
 		}
@@ -126,6 +133,14 @@ namespace
 			function = "SetItemLeftWeaponActor";
 			args = make(actor, plugin, name, bool{ female }, true);
 			break;
+		case Step::kPlace:
+			function = "SetItemPositionActor";
+			args = make(actor, plugin, name, bool{ female }, std::vector<float>{ 0.0f, -static_cast<float>(a_call.shown.out), static_cast<float>(a_call.shown.up) });
+			break;
+		case Step::kTurn:
+			function = "SetItemRotationActor";
+			args = make(actor, plugin, name, bool{ female }, std::vector<float>{ static_cast<float>(a_call.shown.tilt), 0.0f, 0.0f });
+			break;
 		case Step::kEnable:
 			function = "SetItemEnabledActor";
 			args = make(actor, plugin, name, bool{ female }, true);
@@ -165,6 +180,10 @@ namespace
 				calls.push_back({ Step::kCreate, i, want[i] });
 				calls.push_back({ Step::kCount, i });
 				if (want[i].left) calls.push_back({ Step::kLeft, i });
+				if (want[i].out) {
+					calls.push_back({ Step::kPlace, i, want[i] });
+					calls.push_back({ Step::kTurn, i, want[i] });
+				}
 				calls.push_back({ Step::kEnable, i });
 			}
 			said += std::format(" {}={:08X}", rules::SlotName(i), want[i].id);

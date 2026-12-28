@@ -861,6 +861,45 @@
           }
         },
         {
+          "id": "iSpareOut:Main",
+          "type": "slider",
+          "text": "Folded armour: out from back",
+          "help": "How far the spare armour on your lower back sits from it.",
+          "valueOptions": {
+            "min": 1,
+            "max": 40,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iSpareUp:Main",
+          "type": "slider",
+          "text": "Folded armour: height",
+          "help": "Higher or lower on your back.",
+          "valueOptions": {
+            "min": -30,
+            "max": 30,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iSpareTilt:Main",
+          "type": "slider",
+          "text": "Folded armour: tilt",
+          "help": "90 stands it up flat against your back. 0 leaves it lying as on the ground.",
+          "valueOptions": {
+            "min": -180,
+            "max": 180,
+            "step": 5,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
           "type": "header",
           "text": "Item pictures"
         },

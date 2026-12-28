@@ -86,6 +86,9 @@ namespace
 		set("iItemPictures", a_defaults.itemPictures);
 		set("iContainerMenu", a_defaults.containerMenu);
 		set("iTradeMenu", a_defaults.tradeMenu);
+		set("iSpareOut", a_defaults.spareOut);
+		set("iSpareUp", a_defaults.spareUp);
+		set("iSpareTilt", a_defaults.spareTilt);
 		set("iSlotsOnBody", a_defaults.slotsOnBody);
 		set("iCharacter", a_defaults.character);
 		set("iCharacterLight", a_defaults.characterLight);
@@ -294,6 +297,9 @@ void Settings::Load()
 	magicMenu = std::clamp(value("iMagicMenu", 1), 0, 1);
 	containerMenu = std::clamp(value("iContainerMenu", 1), 0, 1);
 	tradeMenu = std::clamp(value("iTradeMenu", 1), 0, 1);
+	spareOut = std::clamp(value("iSpareOut", 14), 1, 40);
+	spareUp = std::clamp(value("iSpareUp", 2), -30, 30);
+	spareTilt = std::clamp(value("iSpareTilt", 90), -180, 180);
 	slotsOnBody = std::clamp(value("iSlotsOnBody", 1), 0, 1);
 	character = std::clamp(value("iCharacter", 1), 0, 1);
 	characterLight = std::clamp(value("iCharacterLight", 2), 0, 2);
