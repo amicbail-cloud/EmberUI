@@ -160,13 +160,33 @@ namespace
 		if (a_shown.place >= rules::kSlots) {
 			// Bottles stand round the front of the belt, from the middle outwards.
 			const int      n = a_shown.place - rules::kSlots;
-			const float    round = (10.0f + 13.0f * static_cast<float>(n / 2)) * (n % 2 ? -1.0f : 1.0f) * 3.14159265f / 180.0f;
+			const float    round = (9.0f + 18.0f * static_cast<float>(n / 2)) * (n % 2 ? -1.0f : 1.0f) * 3.14159265f / 180.0f;
 			const fit::Vec out{ std::sin(round), std::cos(round), 0.0f };
 			const auto     shape = Points(a_shown.id);
-			const auto     turn = fit::Round({ 0.0f, 1.0f, 0.0f }, out);
-			const float    gap = 9.0f + 4.0f * std::abs(out[0]);
-			if (shape.size() < 8) return { fit::Times(out, gap + 3.0f), fit::ToAngles(turn), 0.7f };
-			return fit::Against(shape, turn, out, gap, 1.0f, 0.7f);
+			const auto     round_ = fit::Round({ 0.0f, 1.0f, 0.0f }, out);
+			const float    gap = 8.5f + 4.0f * std::abs(out[0]);
+			const float    larger = static_cast<float>(a_shown.size) / 100.0f;
+			const float    height = static_cast<float>(a_shown.up);
+			if (shape.size() < 8) return { fit::Plus(fit::Times(out, gap + 2.0f), { 0.0f, 0.0f, height - 7.0f }), fit::ToAngles(round_), 0.4f * larger };
+			const auto turn = fit::Times(round_, fit::Upright(shape));
+			// Ten go side by side from hip to hip, so each has only so much room.
+			float wide = 0.0f, tall = 0.0f;
+			{
+				const auto across = fit::Cross(out, { 0.0f, 0.0f, 1.0f });
+				float      a0 = 1e9f, a1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+				for (const auto& point : shape) {
+					const auto at = fit::Turn(turn, point);
+					a0 = std::min(a0, fit::Dot(at, across));
+					a1 = std::max(a1, fit::Dot(at, across));
+					z0 = std::min(z0, at[2]);
+					z1 = std::max(z1, at[2]);
+				}
+				wide = std::max(a1 - a0, 0.1f);
+				tall = std::max(z1 - z0, 0.1f);
+			}
+			const float scale = std::min({ 3.8f / wide, 7.5f / tall, 1.0f }) * larger;
+			logger::info("Bottle {:08X}: {:.1f} wide and {:.1f} tall, shown at {:.2f}", a_shown.id, wide, tall, scale);
+			return fit::Against(shape, turn, out, gap, height, scale);
 		}
 		const auto away = a_shown.place == rules::kGloves ? fit::Vec{ -0.94f, -0.3412f, 0.0f } :
 		                  a_shown.place == rules::kBoots  ? fit::Vec{ -0.6231f, -0.7821f, 0.0f } :
@@ -181,7 +201,7 @@ namespace
 		const fit::Vec angles{ -180.0f, -24.4f, -138.9f };
 		const auto     base = fit::Times(fit::Round(first, away), fit::FromAngles(angles));
 		if (points.size() < 8) return { fit::Times(away, 25.0f), fit::ToAngles(base), size };
-		const auto place = fit::Hang(points, base, away, kind != Kind::kFeet, static_cast<float>(a_shown.out), top, lean, size);
+		const auto place = fit::Hang(points, base, away, kind != Kind::kFeet, static_cast<float>(a_shown.out) - (a_shown.place == rules::kChest ? 4.0f : 0.0f), top, lean, size);
 		logger::info("{:08X} measured from {} points: at {:.1f} {:.1f} {:.1f}, turned {:.0f} {:.0f} {:.0f}, size {:.2f}", a_shown.id, points.size(), place.position[0],
 			place.position[1], place.position[2], place.angles[0], place.angles[1], place.angles[2], place.scale);
 		return place;
@@ -277,7 +297,7 @@ namespace
 					if (const auto like = Like(id)) bottles.push_back(like);
 				}
 				// Those already there stay where they are, so that drinking one does not move the rest.
-				const auto put = [&](int a_place, RE::FormID a_id) { want[a_place] = { a_id, "NPC Pelvis [Pelv]", false, 1, 0, 0, 100, static_cast<int>(rules::Kind::kPotion), a_place }; };
+				const auto put = [&](int a_place, RE::FormID a_id) { want[a_place] = { a_id, "NPC Pelvis [Pelv]", false, 1, Settings::Get().bottleTop, 0, Settings::Get().bottleSize, static_cast<int>(rules::Kind::kPotion), a_place }; };
 				for (int i = rules::kSlots; i < kPlaces; ++i) {
 					const auto found = std::ranges::find(bottles, now[i].id);
 					if (!now[i].id || found == bottles.end()) continue;

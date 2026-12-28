@@ -90,6 +90,8 @@ namespace
 		set("iTradeMenu", a_defaults.tradeMenu);
 		set("iSlowdown", a_defaults.slowdown);
 		set("iBottles", a_defaults.bottles);
+		set("iBottleTop", a_defaults.bottleTop);
+		set("iBottleSize", a_defaults.bottleSize);
 		set("iBeltGap", a_defaults.beltGap);
 		set("iBeltTop", a_defaults.beltTop);
 		set("iBeltLean", a_defaults.beltLean);
@@ -299,6 +301,8 @@ void Settings::Load()
 	hardcore = std::clamp(value("iHardcore", 0), 0, 1);
 	rules::apart = hardcore != 0;
 	bottles = std::clamp(value("iBottles", 1), 0, 1);
+	bottleTop = std::clamp(value("iBottleTop", 7), -20, 25);
+	bottleSize = std::clamp(value("iBottleSize", 100), 50, 200);
 	hudStyle = std::clamp(value("iHudStyle", 0), 0, 1);
 	handsStyle = std::clamp(value("iHandsStyle", 0), 0, 1);
 	itemPictures = std::clamp(value("iItemPictures", 1), 0, 1);

@@ -887,6 +887,32 @@
           }
         },
         {
+          "id": "iBottleTop:Main",
+          "type": "slider",
+          "text": "Potions on your belt: height",
+          "help": "Higher or lower.",
+          "valueOptions": {
+            "min": -20,
+            "max": 25,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iBottleSize:Main",
+          "type": "slider",
+          "text": "Potions on your belt: size",
+          "help": "100 is as big as fits ten side by side. Larger ones overlap when the row is full.",
+          "valueOptions": {
+            "min": 50,
+            "max": 200,
+            "step": 10,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
           "id": "iBeltGap:Main",
           "type": "slider",
           "text": "Armour on belt: out from body",

@@ -101,6 +101,40 @@ namespace fit
 		return { { { std::cos(by), -std::sin(by), 0 }, { std::sin(by), std::cos(by), 0 }, { 0, 0, 1 } } };
 	}
 
+	// Stands a bottle up. Some models lie on their side, and then the longest way is up, with the narrow end on top.
+	inline Mat Upright(const std::vector<Vec>& a_points)
+	{
+		Vec low{ 1e9f, 1e9f, 1e9f }, high{ -1e9f, -1e9f, -1e9f };
+		for (const auto& p : a_points) {
+			for (int i = 0; i < 3; ++i) {
+				low[i] = std::min(low[i], p[i]);
+				high[i] = std::max(high[i], p[i]);
+			}
+		}
+		const Mat still{ { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } } };
+		if (high[2] - low[2] >= 0.95f * std::max(high[0] - low[0], high[1] - low[1])) return still;
+		const Mat axes = Axes(a_points);
+		Vec       up = axes[0];
+		float     from = 1e9f, to = -1e9f;
+		Vec       mean{};
+		for (const auto& p : a_points) {
+			from = std::min(from, Dot(p, up));
+			to = std::max(to, Dot(p, up));
+			mean = Plus(mean, Times(p, 1.0f / static_cast<float>(a_points.size())));
+		}
+		float wide[2]{};  // how far out the last quarter goes at either end
+		for (const auto& p : a_points) {
+			const float at = (Dot(p, up) - from) / (to - from);
+			if (at > 0.25f && at < 0.75f) continue;
+			const Vec off = Plus(p, Times(mean, -1.0f));
+			const Vec out = Plus(off, Times(up, -Dot(off, up)));
+			wide[at > 0.5f] = std::max(wide[at > 0.5f], std::sqrt(Dot(out, out)));
+		}
+		if (wide[1] > wide[0]) up = Times(up, -1.0f);
+		const Vec side = axes[1];
+		return { side, Cross(up, side), up };
+	}
+
 	// Puts it there with its back that far out and its top that high, in the middle from side to side.
 	inline Place Against(const std::vector<Vec>& a_points, const Mat& a_turn, const Vec& a_out, float a_gap, float a_top, float a_scale)
 	{
