@@ -55,6 +55,7 @@ namespace carry
 		bool                       self{};   // this one leaves your hand
 		int                        hand{};   // 1 right, 2 left, 3 both
 		std::vector<std::uint32_t> after{};
+		std::string                note{};   // for a swap
 	};
 	// a_from is a slot, "R", "L", "pack" or "them". Slots are left out if a_slots is false.
 	std::vector<Plan> Plans(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const std::string& a_from, bool a_slots);
@@ -64,6 +65,12 @@ namespace carry
 	// can't be picked up at all, and WhyNot says why.
 	bool        Ask(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count, std::vector<Plan>& a_choices);
 	std::string WhyNot(RE::TESBoundObject* a_object);
+	// Hardcore's rows of potions and of arrows, which things go into without asking until they are full. After that one
+	// can be swapped for another.
+	bool              Rowed(RE::TESBoundObject* a_object);
+	std::vector<Plan> Swaps(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count);
+	std::string       RowFull(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object);  // what to say when it is
+	std::vector<RE::FormID> Bottles(RE::PlayerCharacter* a_player);  // each potion and poison in the row
 	// Says where it is to go, before it is picked up.
 	void Reserve(RE::TESBoundObject* a_object, const Plan& a_plan);
 	// Drops what had to make way, once it has been. The game will not pick a thing up in the same moment as it drops another.

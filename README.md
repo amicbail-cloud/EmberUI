@@ -2,7 +2,13 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.59
+## Status: 0.1.60
+
+0.1.60, all for Hardcore: potions and poisons have a row of ten under the pouch, one to a box, and arrows and bolts a row of ten kinds,
+up to a hundred of each. They go in without asking until the row is full, and then the box for picking things up asks which to swap
+out. In Traditional and Pockets these are parts of the list with a count each. Spare armour has four places: a helmet and gauntlets
+at the sides of the belt, boots at the back of it and a chest piece over the lower back. Potions are seen on the front of the belt,
+which can be turned off. Each kind of arrow slows you as a quiver does. Without Hardcore nothing changes. Not yet tried in game.
 
 0.1.59: a chest piece, boots or gauntlets on the belt are measured from their own model, so that each hangs straight down with its flat
 side against the hip, and chest pieces and boots are shown a little smaller. Before, all three stuck out at one fixed angle. Four

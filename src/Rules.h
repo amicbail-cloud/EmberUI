@@ -227,13 +227,31 @@ namespace rules
 		kHipR,
 		kDagL,
 		kDagR,
-		kHelm,  // one piece of armour of any kind, on the belt
+		kHelm,  // armour on the belt: one piece of any kind, or in Hardcore only what goes on the head
+		kGloves,  // and in Hardcore places for the rest of a set
+		kBoots,
+		kChest,
 		kSlots
 	};
 
+	inline bool apart = false;  // Hardcore: a place for each kind of armour, and arrows kept in a row of their own
+
+	// Hardcore's rows under the pouch.
+	inline constexpr int kBottles = 10;     // potions and poisons, each on its own
+	inline constexpr int kArrowKinds = 10;  // kinds of arrows and bolts,
+	inline constexpr int kArrows = 100;     // and how many of each
+
+	// How many more of it there is room for. a_total: bottles there are, or kinds of arrows. a_same: of this kind.
+	inline int RowRoom(Kind a_kind, int a_total, int a_same, int a_count)
+	{
+		if (a_kind == Kind::kPotion) return std::clamp(kBottles - a_total, 0, a_count);
+		if (a_kind != Kind::kAmmo) return a_count;
+		return a_same > 0 ? std::clamp(kArrows - a_same, 0, a_count) : a_total < kArrowKinds ? std::min(a_count, kArrows) : 0;
+	}
+
 	inline const char* SlotName(int a_slot)
 	{
-		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR", "helm" };
+		static const char* names[kSlots]{ "back1", "back2", "bow", "shield", "ammo", "hipL", "hipR", "dagL", "dagR", "helm", "gloves", "boots", "chest" };
 		return names[a_slot];
 	}
 
@@ -251,11 +269,11 @@ namespace rules
 		case Kind::kBow:
 		case Kind::kCrossbow: return { kBowSlot };
 		case Kind::kShield: return { kShieldSlot };
-		case Kind::kAmmo: return { kQuiver };
-		case Kind::kHead:
-		case Kind::kBody:
-		case Kind::kHands:
-		case Kind::kFeet: return { kHelm };
+		case Kind::kAmmo: return apart ? std::vector<int>{} : std::vector<int>{ kQuiver };
+		case Kind::kHead: return { kHelm };
+		case Kind::kBody: return { apart ? kChest : kHelm };
+		case Kind::kHands: return { apart ? kGloves : kHelm };
+		case Kind::kFeet: return { apart ? kBoots : kHelm };
 		default: return {};
 		}
 	}

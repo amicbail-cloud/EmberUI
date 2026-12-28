@@ -31,7 +31,9 @@ namespace
 		{ "Blue Mountain Flower", 0x77E1C, 6 }, { "Wheat", 0x4B0BA, 6 }, { "Giant's Toe", 0x3AD64, 3 }, { "Butterfly Wing", 0x727DE, 3 }, { "Grand Soul Gem", 0, 2 },
 		{ "Petty Soul Gem", 0, 2 }, { "Salt Pile", 0x34CDF, 6 }, { "Venison", 0x669A2, 4 }, { "Raw Beef", 0x65C99, 4 }, { "Cabbage", 0x64B3F, 4 }, { "Potato", 0x64B41, 4 },
 		{ "Red Apple", 0x64B2E, 4 }, { "Garlic", 0x34D22, 4 }, { "Leek", 0x669A4, 4 }, { "Spell Tome: Flames", 0x9CD51 }, { "Spell Tome: Healing", 0x9CD53 },
-		{ "Spell Tome: Fireball", 0xA2706 }, { "Ruby", 0x63B42, 2 }, { "Gold Ring", 0x1CF2B }, { "Steel Sword", 0x13989 }, { "Leather Armor", 0x3619E } };
+		{ "Spell Tome: Fireball", 0xA2706 }, { "Ruby", 0x63B42, 2 }, { "Gold Ring", 0x1CF2B }, { "Steel Sword", 0x13989 }, { "Leather Armor", 0x3619E },
+		{ "Weak Poison", 0x3A5A4, 2 }, { "Iron Arrow", 0x1397D, 120 }, { "Steel Arrow", 0x1397F, 20 }, { "Orcish Arrow", 0x139BB, 20 }, { "Dwarven Arrow", 0x139BC, 20 }, { "Elven Arrow", 0x139BD, 20 },
+		{ "Glass Arrow", 0x139BE, 20 }, { "Ebony Arrow", 0x139BF, 20 }, { "Daedric Arrow", 0x139C0, 20 }, { "Ancient Nord Arrow", 0x34182, 20 }, { "Falmer Arrow", 0x38341, 20 }, { "Steel Bolt", 0, 20 } };
 
 	bool Plain(RE::TESBoundObject* a_object)
 	{

@@ -42,6 +42,7 @@ struct Settings
 	int containerMenu{ 1 };      // and for looting and followers; stealing stays with the game
 	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
 	int slowdown{ 100 };         // Hardcore: how strongly what you wear and carry slows you, percent. 0 is not at all
+	int bottles{ 1 };            // Hardcore: the potions you have are seen on your belt
 	int beltGap{ 11 };           // where armour on the belt hangs: how far out its back is,
 	int beltTop{ 4 };            // how high its top is,
 	int beltLean{ 0 };           // how far it leans to one side,

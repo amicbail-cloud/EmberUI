@@ -172,7 +172,20 @@ namespace
 	}
 
 	// In the grid at all: everything not worn; in Hardcore only the small things, in the pouch.
-	bool InGrid(const Have& a_have) { return CarryMode() != carry::kHardcore || !(rules::IsGear(a_have.kind) || rules::IsArmour(a_have.kind)); }
+	bool InGrid(const Have& a_have) { return CarryMode() != carry::kHardcore || !(rules::IsGear(a_have.kind) || rules::IsArmour(a_have.kind) || a_have.kind == rules::Kind::kPotion); }
+
+	// In one of Hardcore's rows.
+	bool InRow(rules::Kind a_kind) { return CarryMode() == carry::kHardcore && (a_kind == rules::Kind::kPotion || a_kind == rules::Kind::kAmmo); }
+
+	// Bottles there are, or kinds of arrows.
+	int RowCount(const std::vector<Have>& a_haves, rules::Kind a_kind)
+	{
+		int out = 0;
+		for (const auto& have : a_haves) {
+			if (have.kind == a_kind) out += a_kind == rules::Kind::kAmmo ? 1 : have.count;
+		}
+		return out;
+	}
 
 	void Notify(const std::string& a_text) { RE::SendHUDMessage::ShowHUDMessage(a_text.c_str()); }
 
@@ -228,6 +241,28 @@ namespace
 	{
 		for (const auto& [object, count] : Refused(a_haves, spots)) {
 			SetDown(a_player, object, count, "No room. Set down: ");
+		}
+	}
+
+	// What came some other way than by being picked up, such as by brewing it, and is more than the rows hold.
+	void CheckRows(RE::PlayerCharacter* a_player, const std::vector<Have>& a_haves)
+	{
+		int bottles = RowCount(a_haves, rules::Kind::kPotion), kinds = RowCount(a_haves, rules::Kind::kAmmo);
+		for (const auto& have : a_haves) {
+			const auto found = arrived.find(have.object->GetFormID());
+			if (found == arrived.end() || !InRow(have.kind)) continue;
+			const int came = std::min(found->second, have.count);
+			int       drop = 0;
+			if (have.kind == rules::Kind::kPotion) {
+				drop = std::clamp(bottles - rules::kBottles, 0, came);
+				bottles -= drop;
+			} else if (kinds > rules::kArrowKinds && came >= have.count && have.worn <= 0) {
+				drop = have.count;
+				--kinds;
+			} else {
+				drop = std::clamp(have.count - rules::kArrows, 0, came);
+			}
+			SetDown(a_player, have.object, drop, "No room. Set down: ");
 		}
 	}
 
@@ -292,7 +327,7 @@ namespace
 		std::map<std::uint64_t, std::pair<const Have*, bool>> whose;  // and whether it only just came off
 		std::vector<rules::Hang>                              things;
 		for (const auto& have : a_haves) {
-			if (!rules::Stows(have.kind)) continue;
+			if (!rules::Stows(have.kind) || InRow(have.kind)) continue;
 			const auto id = have.object->GetFormID();
 			const int  came = arrived.contains(id) ? arrived[id] : 0;
 			const int  off = removed.contains(id) ? removed[id] : 0;
@@ -474,6 +509,13 @@ namespace
 		return true;
 	}
 
+	// ---------- names ----------
+
+	const char* const labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left dagger", "Right dagger",
+		"Right of belt", "Left of belt", "Back of belt", "Lower back" };
+
+	const char* ArmourPlace(int a_slot) { return rules::apart ? labels[a_slot] : "On belt"; }
+
 	// ---------- speed ----------
 
 	int                                   slowed = 0;       // percent taken off the player's speed at this moment
@@ -495,8 +537,8 @@ namespace
 		int        out = 0;
 		for (const auto& have : haves) {
 			if (!rules::Stows(have.kind)) continue;
-			// Arrows in use are in the quiver, and counted there.
-			if (have.kind != rules::Kind::kAmmo) out += have.worn * BurdenOf(have.object, have.kind, true);
+			// Each kind of arrow is as much of a burden as a quiver, however many there are of it.
+			out += have.kind == rules::Kind::kAmmo ? 1 : have.worn * BurdenOf(have.object, have.kind, true);
 			out += Hanging(loadout, have) * BurdenOf(have.object, have.kind, false);
 		}
 		return out;
@@ -598,6 +640,7 @@ namespace
 		// Read again: the gear check may have dropped or put on things.
 		haves = Read(player);
 		CheckGrid(player, haves);
+		if (CarryMode() == carry::kHardcore) CheckRows(player, haves);
 		if (CarryMode() == carry::kHardcore) Remember(Assign(haves));
 		arrived.clear();
 		removed.clear();
@@ -851,6 +894,8 @@ namespace carry
 				if (spare <= 0 || have.object->IsGold()) continue;
 				if (have.kind == rules::Kind::kNoRoom) {
 					for (int i = 0; i < have.split; ++i) add(Key(have, 160 + i), have.kind, id);
+				} else if (InRow(have.kind)) {
+					// Shown in its row.
 				} else if (InGrid(have)) {
 					for (int i = 0; i < Tiles(have); ++i) {
 						if (std::ranges::find(over, Key(have, i)) != over.end()) add(Key(have, i), have.kind, id);
@@ -880,7 +925,18 @@ namespace carry
 				if (id) slots += std::format(R"({}"{}":"{:08X}")", slots.empty() ? "" : ",", rules::SlotName(i), id);
 			}
 		}
-		return std::format(R"("slow":{},"mode":{},"gw":{},"gh":{},"cap":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],"put":[{}],)", Slowed(a_player), mode, Width(), rows, Height(),
+		std::string row;
+		if (mode == kHardcore) {
+			std::string bottles, arrows;
+			for (const auto& have : haves) {
+				if (!InRow(have.kind)) continue;
+				auto& to = have.kind == rules::Kind::kPotion ? bottles : arrows;
+				to += std::format(R"({}"{:08X}")", to.empty() ? "" : ",", have.object->GetFormID());
+			}
+			row = std::format(R"("row":{{"p":[{}],"pn":{},"pm":{},"a":[{}],"an":{},"am":{}}},)", bottles, RowCount(haves, rules::Kind::kPotion), rules::kBottles, arrows,
+				RowCount(haves, rules::Kind::kAmmo), rules::kArrowKinds);
+		}
+		return row + std::format(R"("slow":{},"mode":{},"gw":{},"gh":{},"cap":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],"put":[{}],)", Slowed(a_player), mode, Width(), rows, Height(),
 			over.size(), list, slots, loose, put);
 	}
 
@@ -907,6 +963,8 @@ namespace carry
 				if ((loadout.stowed.slot[i] & 0xFF) < 128) hangs[i] = loadout.stowed.slot[i];
 			}
 		} else {
+			// Only Hardcore has these.
+			for (int i = rules::kHelm + 1; i < rules::kSlots; ++i) hung[i] = 0;
 			std::map<std::uint32_t, int> left;
 			for (const auto& have : haves) left[have.object->GetFormID()] = have.count - have.worn;
 			for (int i = 0; i < rules::kSlots; ++i) {
@@ -941,6 +999,10 @@ namespace carry
 		if (kind == rules::Kind::kNoRoom) return a_count;
 		Drain();
 		const auto haves = Read(a_player);
+		if (InRow(kind)) {
+			const auto same = std::ranges::find_if(haves, [&](const Have& a_have) { return a_have.object == a_object; });
+			return rules::RowRoom(kind, RowCount(haves, kind), same == haves.end() ? 0 : same->count, a_count);
+		}
 		const int  before = Overflow(a_player, haves);
 		const auto id = a_object->GetFormID();
 		for (int take = a_count; take > 0; --take) {
@@ -958,6 +1020,48 @@ namespace carry
 			if (fits) return take;
 		}
 		return 0;
+	}
+
+	bool Rowed(RE::TESBoundObject* a_object) { return a_object && a_object->GetPlayable() && InRow(KindOf(a_object)); }
+
+	std::vector<RE::FormID> Bottles(RE::PlayerCharacter* a_player)
+	{
+		std::vector<RE::FormID> out;
+		if (CarryMode() != kHardcore || !a_player || Changed(a_player)) return out;
+		for (const auto& have : Read(a_player)) {
+			if (have.kind != rules::Kind::kPotion) continue;
+			for (int i = 0; i < have.count && static_cast<int>(out.size()) < rules::kBottles; ++i) out.push_back(have.object->GetFormID());
+		}
+		return out;
+	}
+
+	std::vector<Plan> Swaps(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count)
+	{
+		std::vector<Plan> out;
+		const auto        kind = KindOf(a_object);
+		if (!InRow(kind)) return out;
+		const auto haves = Read(a_player);
+		const bool arrows = kind == rules::Kind::kAmmo;
+		// More of a kind there are already a hundred of can't be made room for.
+		if (arrows && std::ranges::any_of(haves, [&](const Have& a_have) { return a_have.object == a_object; })) return out;
+		for (const auto& have : haves) {
+			if (have.kind != kind || have.object == a_object) continue;
+			const int  count = arrows ? have.count : std::min(std::max(a_count, 1), have.count);
+			const auto id = have.object->GetFormID();
+			Plan       plan{ std::format("swap{:08X}", id), "Swap out: " + Name(have.object) };
+			plan.drops.push_back({ id, count, arrows && have.worn > 0 });
+			plan.note = have.count == 1 ? "Drops the only one you have" : count == have.count ? std::format("Drops all {}", have.count) : std::format("Drops {} of your {}", count == 1 ? "one" : std::to_string(count), have.count);
+			out.push_back(std::move(plan));
+		}
+		return out;
+	}
+
+	std::string RowFull(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object)
+	{
+		const auto kind = KindOf(a_object);
+		if (!InRow(kind)) return {};
+		const int count = RowCount(Read(a_player), kind);
+		return kind == rules::Kind::kPotion ? std::format("Potions {} / {}: full", count, rules::kBottles) : std::format("Arrows {} / {} kinds: full", count, rules::kArrowKinds);
 	}
 
 	bool Big(RE::TESBoundObject* a_object)
@@ -1019,7 +1123,7 @@ namespace carry
 					const int  place = rules::IsArmour(other) ? rules::SlotsFor(other).front() : -1;
 					if (place >= 0 && !plan.after[place]) {
 						plan.after[place] = object->GetFormID();
-						plan.stows.push_back({ object->GetFormID(), "On belt" });
+						plan.stows.push_back({ object->GetFormID(), ArmourPlace(place) });
 					} else if (rules::IsArmour(other)) {
 						plan.drops.push_back({ object->GetFormID(), 1, true });
 					} else {
@@ -1029,7 +1133,7 @@ namespace carry
 				out.push_back(std::move(plan));
 			}
 			if (!fromBelt) {
-				Plan plan{ rules::SlotName(own), "On belt" };
+				Plan plan{ rules::SlotName(own), ArmourPlace(own) };
 				plan.after = now;
 				plan.self = a_from != "them";
 				if (now[own]) plan.drops.push_back({ now[own], 1, false });
@@ -1062,9 +1166,8 @@ namespace carry
 			if (a_slots) out.push_back(std::move(plan));
 			return out;
 		}
-		if (!rules::IsGear(kind)) return out;
+		if (!rules::IsGear(kind) || InRow(kind)) return out;
 
-		static const char* labels[rules::kSlots]{ "Left of back", "Right of back", "Bow, on back", "Shield, on back", "Quiver", "Left hip", "Right hip", "Left of belt", "Right of belt", "On belt" };
 		if (hard) {
 			const auto   loadout = Assign(haves);
 			rules::Board board;
@@ -1073,7 +1176,6 @@ namespace carry
 				const auto* have = there ? carried(there) : nullptr;
 				if (have) board.slot[i] = { there, have->kind };
 			}
-			if (kind == Kind::kAmmo && board.slot[rules::kQuiver].id == id) return out;  // more of the same go in with the rest
 			const auto held = [&](const RE::TESForm* a_form) {
 				const auto* have = a_form ? carried(a_form->GetFormID()) : nullptr;
 				return have ? rules::Thing{ a_form->GetFormID(), have->kind } : rules::Thing{};
@@ -1237,6 +1339,12 @@ namespace carry
 		if (CarryMode() != kHardcore || !a_object->GetPlayable() || Changed(a_player)) return false;
 		const auto kind = KindOf(a_object);
 		if (kind == rules::Kind::kNoRoom) return false;
+		if (InRow(kind)) {
+			// They just go in, until the row is full.
+			if (Room(a_player, a_object, a_count) > 0) return false;
+			a_choices = Swaps(a_player, a_object, a_count);
+			return true;
+		}
 		if (!rules::IsGear(kind) && !rules::IsArmour(kind)) return Room(a_player, a_object, a_count) <= 0;  // the pouch is full: nothing to offer
 		a_choices = Plans(a_player, a_object, "them", true);
 		return !(kind == rules::Kind::kAmmo && a_choices.empty());  // arrows like those in the quiver just go in
@@ -1244,6 +1352,9 @@ namespace carry
 
 	std::string WhyNot(RE::TESBoundObject* a_object)
 	{
+		if (Rowed(a_object)) {
+			return KindOf(a_object) == rules::Kind::kPotion ? std::format("You can't carry more than {} potions and poisons", rules::kBottles) : std::format("You can't carry more than {} of those", rules::kArrows);
+		}
 		return rules::IsGear(KindOf(a_object)) ? "Can't pick up. No free slots, and nowhere to stow what's in your hands" : "No room in your pouch";
 	}
 

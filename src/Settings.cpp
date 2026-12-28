@@ -1,5 +1,7 @@
 #include "Settings.h"
 
+#include "Rules.h"
+
 #include "Testing.h"
 
 #include "Icons.h"
@@ -87,6 +89,7 @@ namespace
 		set("iContainerMenu", a_defaults.containerMenu);
 		set("iTradeMenu", a_defaults.tradeMenu);
 		set("iSlowdown", a_defaults.slowdown);
+		set("iBottles", a_defaults.bottles);
 		set("iBeltGap", a_defaults.beltGap);
 		set("iBeltTop", a_defaults.beltTop);
 		set("iBeltLean", a_defaults.beltLean);
@@ -293,6 +296,8 @@ void Settings::Load()
 	inventorySlots = std::clamp(value("iInventorySlots", 0), 0, 1);
 	inventoryStyle = std::clamp(value("iInventoryStyle", 0), 0, 2);
 	hardcore = std::clamp(value("iHardcore", 0), 0, 1);
+	rules::apart = hardcore != 0;
+	bottles = std::clamp(value("iBottles", 1), 0, 1);
 	hudStyle = std::clamp(value("iHudStyle", 0), 0, 1);
 	handsStyle = std::clamp(value("iHandsStyle", 0), 0, 1);
 	itemPictures = std::clamp(value("iItemPictures", 1), 0, 1);

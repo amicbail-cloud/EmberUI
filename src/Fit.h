@@ -85,6 +85,38 @@ namespace fit
 		float scale{ 1.0f };
 	};
 
+	inline Mat Times(const Mat& a, const Mat& b)
+	{
+		Mat out{};
+		for (int i = 0; i < 3; ++i) {
+			for (int j = 0; j < 3; ++j) out[i][j] = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j];
+		}
+		return out;
+	}
+
+	// The turn about the upright that takes one way round the hips to another.
+	inline Mat Round(const Vec& a_from, const Vec& a_to)
+	{
+		const float by = std::atan2(a_to[1], a_to[0]) - std::atan2(a_from[1], a_from[0]);
+		return { { { std::cos(by), -std::sin(by), 0 }, { std::sin(by), std::cos(by), 0 }, { 0, 0, 1 } } };
+	}
+
+	// Puts it there with its back that far out and its top that high, in the middle from side to side.
+	inline Place Against(const std::vector<Vec>& a_points, const Mat& a_turn, const Vec& a_out, float a_gap, float a_top, float a_scale)
+	{
+		const Vec up{ 0, 0, 1 }, across = Cross(a_out, up);
+		Vec       low{ 1e9f, 1e9f, 1e9f }, high{ -1e9f, -1e9f, -1e9f };
+		for (const auto& p : a_points) {
+			const Vec at = Times(Turn(a_turn, p), a_scale);
+			const Vec in{ Dot(at, a_out), Dot(at, across), at[2] };
+			for (int i = 0; i < 3; ++i) {
+				low[i] = std::min(low[i], in[i]);
+				high[i] = std::max(high[i], in[i]);
+			}
+		}
+		return { Plus(Plus(Times(a_out, a_gap - low[0]), Times(across, -(low[1] + high[1]) * 0.5f)), Times(up, a_top - high[2])), ToAngles(a_turn), a_scale };
+	}
+
 	// a_out: away from the hip. a_gap: how far from the middle of the hips its back is. a_top: how high its top is.
 	// a_base: the turn it is taken from, which decides which end is up and which side is seen. a_tip: that turn has the
 	// end that should hang down pointing away from you.
@@ -102,23 +134,10 @@ namespace fit
 		// Leaned to one side or the other, still flat against the hip.
 		const Vec top = Plus(Times(up, std::cos(a_lean * k)), Times(across, std::sin(a_lean * k)));
 		const Vec side = Cross(flat, length), to = Cross(a_out, top);
-		Place     place;
 		Mat       turn;
 		for (int i = 0; i < 3; ++i) {
 			for (int j = 0; j < 3; ++j) turn[i][j] = a_out[i] * flat[j] + top[i] * length[j] + to[i] * side[j];
 		}
-		Vec low{ 1e9f, 1e9f, 1e9f }, high{ -1e9f, -1e9f, -1e9f };
-		for (const auto& p : a_points) {
-			const Vec at = Times(Turn(turn, p), a_scale);
-			const Vec in{ Dot(at, a_out), Dot(at, across), at[2] };
-			for (int i = 0; i < 3; ++i) {
-				low[i] = std::min(low[i], in[i]);
-				high[i] = std::max(high[i], in[i]);
-			}
-		}
-		place.position = Plus(Plus(Times(a_out, a_gap - low[0]), Times(across, -(low[1] + high[1]) * 0.5f)), Times(up, a_top - high[2]));
-		place.angles = ToAngles(turn);
-		place.scale = a_scale;
-		return place;
+		return Against(a_points, turn, a_out, a_gap, a_top, a_scale);
 	}
 }

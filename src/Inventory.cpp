@@ -1217,8 +1217,8 @@ namespace
 			for (const auto& [id, to] : plan.moves) note(name(id) + " moves to: " + to);
 			if (plan.other) note(name(plan.other) + " goes to your other hand");
 			for (const auto id : plan.pack) note(name(id) + " goes to your inventory");
-			list += std::format(R"({}{{"to":"{}","t":{},"drops":{},"off":{},"notes":[{}],"slow":{},"self":{}}})", list.empty() ? "" : ",", plan.to, json::Str(plan.text), joined(drops),
-				joined(plan.off), notes, theirs ? carry::SlowedAfter(player, a_row.object, plan) : 0, json::Bool(plan.self));
+			list += std::format(R"({}{{"to":"{}","t":{},"drops":{},"off":{},"notes":[{}],"slow":{},"note":{},"self":{}}})", list.empty() ? "" : ",", plan.to, json::Str(plan.text), joined(drops),
+				joined(plan.off), notes, theirs ? carry::SlowedAfter(player, a_row.object, plan) : 0, json::Str(plan.note), json::Bool(plan.self));
 		}
 		const auto body = std::format(R"({{"k":{},"id":"{:08X}","from":"{}","n":{},"t":[{}]}})", a_index, a_row.object->GetFormID(), a_from, json::Str(Named(a_row, 1)), list);
 		prisma->InteropCall(view, "inventoryMoves", body.c_str());
@@ -1265,7 +1265,8 @@ namespace
 			Send();
 			return;
 		}
-		const auto plans = carry::Plans(a_player, object, theirs ? "them" : a_from, SlotsShown());
+		const auto count = object->Is(RE::FormType::Ammo) ? Settings::Get().hardcore ? std::min<std::int32_t>(a_row.count, rules::kArrows) : a_row.count : 1;
+		const auto plans = a_to.starts_with("swap") ? carry::Swaps(a_player, object, count) : carry::Plans(a_player, object, theirs ? "them" : a_from, SlotsShown());
 		const auto plan = std::ranges::find_if(plans, [&](const carry::Plan& a_plan) { return a_plan.to == a_to; });
 		if (plan == plans.end()) {
 			Send("That has changed. Try again.");
@@ -1277,7 +1278,6 @@ namespace
 		}
 		logger::info("Moving {:08X} from {} to {}, dropping {}", object->GetFormID(), a_from, a_to, plan->drops.size());
 		carry::Begin(a_player, *plan);
-		const auto count = object->Is(RE::FormType::Ammo) ? a_row.count : 1;
 		if (a_from == "shop") {
 			Buy(a_player, a_row, count, true);
 		} else if (a_from == "them") {
@@ -1404,8 +1404,9 @@ namespace
 			Put(player, equip, row, from, to);
 			return;
 		}
-		if (row.object && ((screen == Screen::kContainer && verb.starts_with("take") && !Picking()) || (screen == Screen::kTrade && verb == "buy")) && carry::Big(row.object)) {
-			const auto plans = carry::Plans(player, row.object, "them", true);
+		if (row.object && ((screen == Screen::kContainer && verb.starts_with("take") && !Picking()) || (screen == Screen::kTrade && verb == "buy")) &&
+			(carry::Big(row.object) || (carry::Rowed(row.object) && carry::Room(player, row.object, 1) <= 0))) {
+			const auto plans = carry::Rowed(row.object) ? carry::Swaps(player, row.object, row.object->Is(RE::FormType::Ammo) ? row.count : 1) : carry::Plans(player, row.object, "them", true);
 			if (plans.empty()) {
 				Send(carry::WhyNot(row.object) + ".");
 			} else {
