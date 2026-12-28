@@ -7,4 +7,5 @@ namespace body
 	void Reset();  // after a load or a new game
 	void Check();  // something may have changed place
 	void Tick();
+	bool HasIED();
 }

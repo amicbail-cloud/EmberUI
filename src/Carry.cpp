@@ -1,5 +1,7 @@
 #include "Carry.h"
 
+#include "Body.h"
+
 #include "Game.h"
 #include "Inventory.h"
 #include "Rules.h"
@@ -673,6 +675,26 @@ namespace carry
 		SlowTo(player, 0);
 	}
 
+	// Without Hardcore a weapon can always be put away. If its place on the body is taken, with no other free, what was
+	// there goes back to the inventory.
+	void MakeRoom(RE::PlayerCharacter* a_player)
+	{
+		const auto* ui = RE::UI::GetSingleton();
+		const auto* state = a_player->AsActorState();
+		if (CarryMode() != kNormal || !body::HasIED() || !ui || const_cast<RE::UI*>(ui)->GameIsPaused() || !state || state->GetWeaponState() != RE::WEAPON_STATE::kSheathed) return;
+		std::vector<Hung> crowded;
+		Body(a_player, &crowded);
+		for (const auto& [slot, id, kind] : crowded) {
+			auto* object = RE::TESForm::LookupByID<RE::TESBoundObject>(id);
+			if (!object) continue;
+			const char* where = slot == rules::kHipL || slot == rules::kHipR ? "hips" : slot == rules::kDagL || slot == rules::kDagR ? "belt" : "back";
+			Forget(id, rules::SlotName(slot));
+			Notify(std::format("No space on your {}. Back in your inventory: {}", where, Name(object)));
+			logger::info("No space for {:08X} in {}, so it is back in the inventory", id, rules::SlotName(slot));
+		}
+		if (!crowded.empty()) body::Check();
+	}
+
 	void Tick(RE::PlayerCharacter* a_player)
 	{
 		const auto now = std::chrono::steady_clock::now();
@@ -698,6 +720,7 @@ namespace carry
 		weighed = now + 500ms;
 		const int percent = Slowed(a_player);
 		SlowTo(a_player, percent);
+		MakeRoom(a_player);
 		if (percent > 0 && !told) {
 			told = true;
 			Notify("What you wear and carry is slowing you down. More stamina lessens it.");
@@ -861,7 +884,7 @@ namespace carry
 			over.size(), list, slots, loose, put);
 	}
 
-	std::vector<Hung> Body(RE::PlayerCharacter* a_player)
+	std::vector<Hung> Body(RE::PlayerCharacter* a_player, std::vector<Hung>* a_crowded)
 	{
 		std::vector<Hung> out;
 		if (!a_player || Changed(a_player)) return out;
@@ -899,6 +922,9 @@ namespace carry
 				if (used[other] || hangs[other]) continue;
 				hangs[other] = std::exchange(hangs[i], 0);
 				break;
+			}
+			if (const auto id = static_cast<std::uint32_t>(hangs[i] >> 8); id && a_crowded && i != rules::kQuiver) {
+				a_crowded->push_back({ i, id, static_cast<int>(whose[id]->kind) });
 			}
 		}
 		for (int i = 0; i < rules::kSlots; ++i) {

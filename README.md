@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.57
+## Status: 0.1.58
+
+0.1.58: without Hardcore, putting away a weapon when every place for it on your body is taken sends the one in its spot back to your
+inventory, and says so. Not yet tried in game.
 
 0.1.57: dropping what is in your hands froze the game. A report taken while it was stuck showed one of the game's own threads going
 round for ever in an actor's update. It puts back in your hands what was there before a two-handed weapon, and the weapon was being

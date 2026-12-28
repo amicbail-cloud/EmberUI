@@ -251,6 +251,8 @@ namespace body
 
 	void Check() { dirty = true; }
 
+	bool HasIED() { return ::HasIED(); }
+
 	void Tick()
 	{
 		if (broken || (!dirty && calls.empty()) || !HasIED()) return;

@@ -27,7 +27,8 @@ namespace carry
 		RE::FormID id;
 		int        kind;  // rules::Kind
 	};
-	std::vector<Hung> Body(RE::PlayerCharacter* a_player);
+	// a_crowded: those that share their place with a weapon in use, with nowhere left to move to.
+	std::vector<Hung> Body(RE::PlayerCharacter* a_player, std::vector<Hung>* a_crowded = nullptr);
 	// How many of these, out of a_count, there is room to pick up.
 	int Room(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, int a_count);
 	// Whether a thing you have on has somewhere to go when it is taken off. Always, without Hardcore.
