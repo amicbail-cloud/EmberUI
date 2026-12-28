@@ -835,6 +835,19 @@
           }
         },
         {
+          "id": "iSlowdown:Main",
+          "type": "slider",
+          "text": "Hardcore: slowed by what you carry",
+          "help": "The more you wear, stow and hold, and the bigger it is, the slower you are. A full set of armour with a sword and shield is free. The more stamina you have, the less it slows you. 100 is normal, 0 turns it off.",
+          "valueOptions": {
+            "min": 0,
+            "max": 200,
+            "step": 10,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
           "id": "iInventorySlots:Main",
           "type": "enum",
           "text": "Worn and readied",

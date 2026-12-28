@@ -198,6 +198,9 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 #lhead{position:absolute;left:980px;width:460px;display:flex;align-items:center;gap:12px}
 #lhead h4{font-size:36px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.25}
 #lhead h4.steal{color:var(--bad)}
+#lhead .slowed{position:absolute;right:0;bottom:100%;font-size:19px;font-weight:600;color:var(--muted);white-space:nowrap}
+#lhead .slowed .worse{color:var(--bad)}
+#lhead .slowed .less{color:#8fc07a}
 #lhead .w{flex:none;margin-left:auto;white-space:nowrap;font-size:27px;font-weight:600;text-align:right}
 #lhead .w i{display:block;height:3px;width:120px;margin-left:auto;background:rgba(232,230,223,.2)}
 #lhead .w u{display:block;height:3px;background:var(--ink)}
@@ -811,7 +814,7 @@ function loot(l){
  if(l.ask)l.items=l.ask;
  var w=S.weight,it=l.items[l.sel],n=l.items.length;
  var h=$('lhead');
- h.innerHTML=(l.ask?'<span style="flex:none;width:44px;height:44px;display:grid;place-items:center">'+pic(l.m,44,ic(l.i,28))+'</span>':ic('chest',28))+'<h4 class="'+(l.owned?'steal':'')+'">'+l.name+'</h4>'+((l.ask?l.w:it&&it.w)?'<span style="color:var(--acc);font-size:19px">+'+(l.ask?l.w:it.w)+'</span>':'')+'<span class="w">'+ic('bag',22)+' '+w.cur+' / '+w.max+'<i><u style="width:'+Math.min(100,w.cur/w.max*100)+'%"></u></i></span>';
+ h.innerHTML=(l.ask?'<span style="flex:none;width:44px;height:44px;display:grid;place-items:center">'+pic(l.m,44,ic(l.i,28))+'</span>':ic('chest',28))+'<h4 class="'+(l.owned?'steal':'')+'">'+l.name+'</h4>'+((l.ask?l.w:it&&it.w)?'<span style="color:var(--acc);font-size:19px">+'+(l.ask?l.w:it.w)+'</span>':'')+'<span class="w">'+ic('bag',22)+' '+w.cur+' / '+w.max+'<i><u style="width:'+Math.min(100,w.cur/w.max*100)+'%"></u></i></span>'+(l.ask&&n&&(l.slow||it.slow)?'<span class="slowed">'+(l.slow===it.slow?'Slowed '+l.slow+'%':'Slowed '+l.slow+'% \u2192 <b class="'+(it.slow>l.slow?'worse':'less')+'">'+it.slow+'%</b>')+'</span>':'');
  /* long container names get smaller rather than cut off; the heading sits just above the first row */
  var title=h.querySelector('h4'),up=Math.min(l.sel,2);
  for(var px=parseFloat(getComputedStyle(title).fontSize);px>20&&title.scrollWidth>title.clientWidth;)title.style.fontSize=(--px)+'px';

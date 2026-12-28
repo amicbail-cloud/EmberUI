@@ -86,6 +86,7 @@ namespace
 		set("iItemPictures", a_defaults.itemPictures);
 		set("iContainerMenu", a_defaults.containerMenu);
 		set("iTradeMenu", a_defaults.tradeMenu);
+		set("iSlowdown", a_defaults.slowdown);
 		set("iSpareOut", a_defaults.spareOut);
 		set("iSpareUp", a_defaults.spareUp);
 		set("iSpareTilt", a_defaults.spareTilt);
@@ -297,6 +298,7 @@ void Settings::Load()
 	magicMenu = std::clamp(value("iMagicMenu", 1), 0, 1);
 	containerMenu = std::clamp(value("iContainerMenu", 1), 0, 1);
 	tradeMenu = std::clamp(value("iTradeMenu", 1), 0, 1);
+	slowdown = std::clamp(value("iSlowdown", 100), 0, 200);
 	spareOut = std::clamp(value("iSpareOut", 25), 1, 40);
 	spareUp = std::clamp(value("iSpareUp", -6), -30, 30);
 	spareTilt = std::clamp(value("iSpareTilt", 0), -180, 180);

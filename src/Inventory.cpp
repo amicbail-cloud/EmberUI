@@ -1205,6 +1205,8 @@ namespace
 			for (const auto id : a_ids) out += (out.empty() ? "" : ", ") + name(id);
 			return json::Str(out);
 		};
+		auto*      player = RE::PlayerCharacter::GetSingleton();
+		const bool theirs = a_from == "them" || a_from == "shop";
 		std::string list;
 		for (const auto& plan : a_plans) {
 			std::vector<RE::FormID> drops;
@@ -1215,8 +1217,8 @@ namespace
 			for (const auto& [id, to] : plan.moves) note(name(id) + " moves to: " + to);
 			if (plan.other) note(name(plan.other) + " goes to your other hand");
 			for (const auto id : plan.pack) note(name(id) + " goes to your inventory");
-			list += std::format(R"({}{{"to":"{}","t":{},"drops":{},"off":{},"notes":[{}],"self":{}}})", list.empty() ? "" : ",", plan.to, json::Str(plan.text), joined(drops),
-				joined(plan.off), notes, json::Bool(plan.self));
+			list += std::format(R"({}{{"to":"{}","t":{},"drops":{},"off":{},"notes":[{}],"slow":{},"self":{}}})", list.empty() ? "" : ",", plan.to, json::Str(plan.text), joined(drops),
+				joined(plan.off), notes, theirs ? carry::SlowedAfter(player, a_row.object, plan) : 0, json::Bool(plan.self));
 		}
 		const auto body = std::format(R"({{"k":{},"id":"{:08X}","from":"{}","n":{},"t":[{}]}})", a_index, a_row.object->GetFormID(), a_from, json::Str(Named(a_row, 1)), list);
 		prisma->InteropCall(view, "inventoryMoves", body.c_str());

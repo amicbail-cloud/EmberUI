@@ -2,7 +2,13 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.55
+## Status: 0.1.56
+
+0.1.56: in Hardcore what you wear, stow and hold slows you down. Each thing counts by its size, 1 to 3, and the first ten points are
+free: a full set of armour, a sword and a shield. Each point after that costs 2% of your speed at 100 stamina, 1.3% at 200 and 1% at
+300. It is said once, the first time, and after that is only in the box for picking things up and under Worn and readied. This is on
+top of the little the game itself takes off for the weight of what you have on. Taken off before each save, so that a save never has
+it in it. A slider in the MCM sets how strong it is. Not yet tried in game.
 
 0.1.55: the place on the belt holds one piece of armour of any kind: a helmet, chest piece, boots or gauntlets. In Hardcore armour you
 change goes there if it is empty, and is dropped if not. Three sliders in the MCM set how all but a helmet sit. Not yet tried in game.

@@ -1,6 +1,7 @@
 #include "Hud.h"
 
 #include "Body.h"
+#include "Carry.h"
 #include "Dialogue.h"
 #include "Effects.h"
 #include "Favourites.h"
@@ -233,6 +234,7 @@ namespace
 		held.clear();
 		testing::Tick();
 		body::Tick();
+		carry::Tick(player);
 		if (placing::Due() && !wheel) {
 			placing::Open();
 		}

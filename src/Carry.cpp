@@ -393,6 +393,51 @@ namespace
 		}
 	}
 
+	// ---------- speed ----------
+
+	int                                   slowed = 0;       // percent taken off the player's speed at this moment
+	bool                                  told = false;     // that carrying slows you, once for each character
+	std::atomic_bool                      saving = false;
+	std::mutex                            working;          // the check may run on another thread than the HUD
+	std::chrono::steady_clock::time_point weighed{};
+
+	int BurdenOf(RE::TESBoundObject* a_object, rules::Kind a_kind, bool a_worn)
+	{
+		const auto* armor = a_object->As<RE::TESObjectARMO>();
+		return armor && !armor->IsShield() && armor->IsClothing() ? 0 : rules::Burden(a_kind, a_worn);
+	}
+
+	int Points(RE::PlayerCharacter* a_player)
+	{
+		const auto haves = Read(a_player);
+		const auto loadout = Assign(haves);
+		int        out = 0;
+		for (const auto& have : haves) {
+			if (!rules::Stows(have.kind)) continue;
+			// Arrows in use are in the quiver, and counted there.
+			if (have.kind != rules::Kind::kAmmo) out += have.worn * BurdenOf(have.object, have.kind, true);
+			out += Hanging(loadout, have) * BurdenOf(have.object, have.kind, false);
+		}
+		return out;
+	}
+
+	int SlowdownFor(RE::PlayerCharacter* a_player, int a_points)
+	{
+		return rules::Slowdown(a_points, a_player->AsActorValueOwner()->GetBaseActorValue(RE::ActorValue::kStamina), Settings::Get().slowdown);
+	}
+
+	void SlowTo(RE::PlayerCharacter* a_player, int a_percent)
+	{
+		if (a_percent == slowed) return;
+		auto* values = a_player->AsActorValueOwner();
+		values->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, RE::ActorValue::kSpeedMult, static_cast<float>(slowed - a_percent));
+		slowed = a_percent;
+		// The game only looks at speed again when something like the weight you can carry changes.
+		values->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, RE::ActorValue::kCarryWeight, 1.0f);
+		values->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, RE::ActorValue::kCarryWeight, -1.0f);
+		logger::info("Hardcore: slowed by {} percent, speed now {}", slowed, values->GetActorValue(RE::ActorValue::kSpeedMult));
+	}
+
 	// How many things would be set down if the game ran the check now. Changes nothing.
 	int Overflow(RE::PlayerCharacter* a_player, const std::vector<Have>& a_haves)
 	{
@@ -423,6 +468,7 @@ namespace
 	void Run()
 	{
 		queued = false;
+		std::scoped_lock busy(working);
 		Drain();
 		auto* player = RE::PlayerCharacter::GetSingleton();
 		auto* ui = RE::UI::GetSingleton();
@@ -532,7 +578,56 @@ namespace carry
 		if (auto* ui = RE::UI::GetSingleton()) ui->AddEventSink<RE::MenuOpenCloseEvent>(events);
 	}
 
-	void Suspend() { suspended = true; }
+	void Suspend()
+	{
+		suspended = true;
+		if (auto* player = RE::PlayerCharacter::GetSingleton()) SlowTo(player, 0);
+	}
+
+	void Saving()
+	{
+		auto* player = RE::PlayerCharacter::GetSingleton();
+		if (!player) return;
+		saving = true;
+		SlowTo(player, 0);
+	}
+
+	void Tick(RE::PlayerCharacter* a_player)
+	{
+		const auto now = std::chrono::steady_clock::now();
+		// The save is left to finish before speed is seen to again.
+		if (saving.exchange(false)) weighed = now + 2s;
+		if (suspended || now < weighed || !a_player->Is3DLoaded()) return;
+		const std::unique_lock busy(working, std::try_to_lock);
+		if (!busy) return;
+		weighed = now + 500ms;
+		const int percent = Slowed(a_player);
+		SlowTo(a_player, percent);
+		if (percent > 0 && !told) {
+			told = true;
+			Notify("What you wear and carry is slowing you down. More stamina lessens it.");
+		}
+	}
+
+	int Slowed(RE::PlayerCharacter* a_player)
+	{
+		if (CarryMode() != kHardcore || !Settings::Get().slowdown || Changed(a_player)) return 0;
+		return SlowdownFor(a_player, Points(a_player));
+	}
+
+	int SlowedAfter(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const Plan& a_plan)
+	{
+		if (CarryMode() != kHardcore || !Settings::Get().slowdown || Changed(a_player)) return 0;
+		int points = Points(a_player) + BurdenOf(a_object, KindOf(a_object), a_plan.to == "wear" || a_plan.hand != 0);
+		for (const auto& drop : a_plan.drops) {
+			if (auto* object = RE::TESForm::LookupByID<RE::TESBoundObject>(drop.id)) points -= BurdenOf(object, KindOf(object), drop.worn);
+		}
+		// What you had on goes on the belt, where it counts for something else.
+		for (const auto& [id, to] : a_plan.stows) {
+			if (auto* object = RE::TESForm::LookupByID<RE::TESBoundObject>(id)) points += BurdenOf(object, KindOf(object), false) - BurdenOf(object, KindOf(object), true);
+		}
+		return SlowdownFor(a_player, points);
+	}
 
 	void Reset()
 	{
@@ -545,6 +640,9 @@ namespace carry
 		chosen.clear();
 		spots.clear();
 		wanted = {};
+		slowed = 0;  // the save has none of it
+		saving = false;
+		weighed = {};
 		suspended = false;
 	}
 
@@ -649,7 +747,7 @@ namespace carry
 				if (id) slots += std::format(R"({}"{}":"{:08X}")", slots.empty() ? "" : ",", rules::SlotName(i), id);
 			}
 		}
-		return std::format(R"("mode":{},"gw":{},"gh":{},"cap":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],"put":[{}],)", mode, Width(), rows, Height(),
+		return std::format(R"("slow":{},"mode":{},"gw":{},"gh":{},"cap":{},"over":{},"tiles":[{}],"slots":{{{}}},"loose":[{}],"put":[{}],)", Slowed(a_player), mode, Width(), rows, Height(),
 			over.size(), list, slots, loose, put);
 	}
 
@@ -954,6 +1052,7 @@ namespace carry
 	void Save(SKSE::SerializationInterface* a_save)
 	{
 		if (!a_save->OpenRecord('HUNG', 1) || !a_save->WriteRecordData(hung, sizeof(hung))) logger::error("The slots could not be saved");
+		if (told && !a_save->OpenRecord('TOLD', 1)) logger::error("That slowing down was explained could not be saved");
 	}
 
 	void Load(SKSE::SerializationInterface* a_save, std::uint32_t a_length)
@@ -966,7 +1065,13 @@ namespace carry
 		}
 	}
 
-	void Revert() { std::ranges::fill(hung, 0u); }
+	void Told() { told = true; }
+
+	void Revert()
+	{
+		std::ranges::fill(hung, 0u);
+		told = false;
+	}
 
 	bool MustHold(RE::PlayerCharacter* a_player)
 	{

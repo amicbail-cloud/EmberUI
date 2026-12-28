@@ -41,6 +41,7 @@ struct Settings
 	int characterLight{ 2 };     // a light on them: 0 off, 1 only in the dark, 2 always
 	int containerMenu{ 1 };      // and for looting and followers; stealing stays with the game
 	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
+	int slowdown{ 100 };         // Hardcore: how strongly what you wear and carry slows you, percent. 0 is not at all
 	int spareOut{ 25 };          // where armour on the belt sits: out from the body,
 	int spareUp{ -6 };           // up,
 	int spareTilt{ 0 };          // and how far it is tipped

@@ -264,6 +264,35 @@ namespace rules
 	inline bool IsArmour(Kind a_kind) { return a_kind >= Kind::kBody && a_kind <= Kind::kFeet; }
 	inline bool Stows(Kind a_kind) { return IsGear(a_kind) || IsArmour(a_kind); }  // has a slot it can go in
 
+	// ---------- what it all does to your speed in Hardcore ----------
+
+	// How much of a burden a thing is, by its size. Armour on the belt is awkward whatever it is.
+	inline int Burden(Kind a_kind, bool a_worn)
+	{
+		switch (a_kind) {
+		case Kind::kDagger:
+		case Kind::kAmmo:
+		case Kind::kTorch: return 1;
+		case Kind::kGreatsword:
+		case Kind::kBattleaxe: return 3;
+		case Kind::kBody: return a_worn ? 3 : 2;
+		case Kind::kHead:
+		case Kind::kHands:
+		case Kind::kFeet: return a_worn ? 1 : 2;
+		default: return IsGear(a_kind) ? 2 : 0;
+		}
+	}
+
+	inline constexpr int kFreely = 10;  // a full set of armour, a sword and a shield
+
+	// How much slower, in whole percent. Fifteen points over is 30 at 100 stamina, 20 at 200 and 15 at 300.
+	inline int Slowdown(int a_points, float a_stamina, int a_strength)
+	{
+		const float most = 60.0f / (1.0f + std::max(a_stamina, 100.0f) / 100.0f);
+		const float slow = most * static_cast<float>(std::max(0, a_points - kFreely)) / 15.0f * static_cast<float>(a_strength) / 100.0f;
+		return std::min(static_cast<int>(slow + 0.5f), 75);
+	}
+
 	// Something that wants a slot. Lower ranks choose first.
 	struct Hang
 	{

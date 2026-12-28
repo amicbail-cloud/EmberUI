@@ -19,6 +19,9 @@ namespace
 			body::Install();
 			character::Install();
 			break;
+		case SKSE::MessagingInterface::kSaveGame:
+			carry::Saving();
+			break;
 		case SKSE::MessagingInterface::kPreLoadGame:
 			carry::Suspend();
 			character::End();

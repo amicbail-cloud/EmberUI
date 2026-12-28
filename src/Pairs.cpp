@@ -119,6 +119,10 @@ namespace
 				carry::Load(a_save, length);
 				continue;
 			}
+			if (type == 'TOLD') {
+				carry::Told();
+				continue;
+			}
 			if (type != kRecord || version != 1 || length > 65536) continue;
 			std::vector<std::uint8_t> data(length);
 			if (a_save->ReadRecordData(data.data(), length) != length) continue;

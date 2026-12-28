@@ -224,6 +224,8 @@ namespace
 			const auto* form = RE::TESForm::LookupByID(a_id);
 			return form ? game::Clean(form->GetName()) : std::string{};
 		};
+		auto*       player = RE::PlayerCharacter::GetSingleton();
+		const int   slow = carry::Slowed(player);
 		std::string list;
 		for (const auto& choice : choices) {
 			std::string drops, notes;
@@ -235,14 +237,14 @@ namespace
 			const auto  text = choice.to == "wear" ? choice.text : choice.hand == 3 ? "Equip in both hands" : choice.hand == 2 ? "Equip in left hand" : choice.hand ? "Equip in right hand" : "Stow: " + choice.text;
 			const auto  picture = choice.drops.empty() ? static_cast<RE::TESForm*>(a_object) : RE::TESForm::LookupByID(choice.drops.front().id);
 			auto*       shown = picture ? picture->As<RE::TESBoundObject>() : nullptr;
-			list += std::format(R"({}{{"t":{},"drops":{},"notes":[{}],"i":"{}","m":"{}"}})", list.empty() ? "" : ",", json::Str(text), json::Str(drops), notes,
+			list += std::format(R"({}{{"t":{},"drops":{},"notes":[{}],"slow":{},"i":"{}","m":"{}"}})", list.empty() ? "" : ",", json::Str(text), json::Str(drops), notes, carry::SlowedAfter(player, a_object, choice),
 				shown ? game::ItemIcon(shown) : "bag", icons::Id(picture, icons::kHud));
 		}
 		std::string keys;
 		if (!choices.empty()) keys = std::format(R"([{},"{}"])", json::Str(game::KeyName("Activate")), a_owned ? "Steal" : "Choose");
 		if (!lying) keys += std::format(R"({}[{},"Back"])", keys.empty() ? "" : ",", json::Str(game::KeyName(Gamepad() ? "Ready Weapon" : "Toggle POV")));
-		return std::format(R"("loot":{{"name":{},"ask":[{}],"why":{},"items":[],"i":"{}","m":"{}","w":{},"sel":{},"owned":{},"locked":null,"picks":0,"pad":{},"keys":[{}]}})",
-			json::Str(a_count > 1 ? std::format("{} ({})", a_name, a_count) : a_name), list, json::Str(choices.empty() ? carry::WhyNot(a_object) : std::string{}), game::ItemIcon(a_object), icons::Id(a_object, icons::kHud),
+		return std::format(R"("loot":{{"name":{},"slow":{},"ask":[{}],"why":{},"items":[],"i":"{}","m":"{}","w":{},"sel":{},"owned":{},"locked":null,"picks":0,"pad":{},"keys":[{}]}})",
+			json::Str(a_count > 1 ? std::format("{} ({})", a_name, a_count) : a_name), slow, list, json::Str(choices.empty() ? carry::WhyNot(a_object) : std::string{}), game::ItemIcon(a_object), icons::Id(a_object, icons::kHud),
 			std::round(a_object->GetWeight() * static_cast<float>(a_count) * 10.0f) / 10.0f, chosen, json::Bool(a_owned), json::Bool(Gamepad()), keys);
 	}
 

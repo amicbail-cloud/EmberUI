@@ -69,9 +69,16 @@ namespace carry
 	void Shed(RE::PlayerCharacter* a_player, const Plan& a_plan);
 	// Weapons and armour in Hardcore, which never go in without the player saying where.
 	bool Big(RE::TESBoundObject* a_object);
+	// Hardcore: how much slower you are for what you wear, stow and hold, in percent, and how much you would be if the
+	// thing was picked up as planned.
+	int  Slowed(RE::PlayerCharacter* a_player);
+	int  SlowedAfter(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const Plan& a_plan);
+	void Tick(RE::PlayerCharacter* a_player);  // keeps your speed right
+	void Saving();                             // a save is about to be made, and is to have none of it in it
 	void Forget(RE::FormID a_id, const std::string& a_slot);  // out of its slot, back to the inventory
 	void Save(SKSE::SerializationInterface* a_save);
 	void Load(SKSE::SerializationInterface* a_save, std::uint32_t a_length);
+	void Told();  // the save says that slowing down has been explained
 	void Revert();
 	// Move a thing in the grid. False if it does not fit there.
 	bool Place(RE::PlayerCharacter* a_player, std::uint64_t a_key, int a_x, int a_y, bool a_turned);

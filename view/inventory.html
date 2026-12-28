@@ -386,6 +386,7 @@ function worn(){
   html+=group('Hands and feet',[cell('Gauntlets','armor',covers('hands'),'',false,null,'hands'),cell('Ring','gem',covers('ring'),'',false,null,'ring'),cell('Boots','armor',covers('feet'),'',false,null,'feet')]);
   if(!ied)html+=group('Ammunition',[quiver]);
   // Anything on you that has no slot above, such as a cloak or a second ring.
+  if(hard&&data.slow)html='<div class="slowed" style="color:var(--muted);margin-top:4px">Slowed by what you wear and carry: <b style="color:var(--acc)">'+data.slow+'%</b></div>'+html;
   $('worn').innerHTML=html;
   var has={};[].forEach.call(cells(),function(c){if(c.dataset.worn!==undefined)has[c.dataset.worn]=1});
   var more=on.filter(function(x){return !has[x.k]});
@@ -503,6 +504,7 @@ function placing(){if(!place)return;var on=targets(),t=place.t[place.at],all=cel
   box.innerHTML='<div class="cz" style="font-size:25px">'+place.n+'</div><div class="knot"></div>'
     +place.t.map(function(t,n){return '<button class="way'+(n===place.at?' on':'')+(t.drops&&t.to!=='drop'?' bad':'')+'" data-place="'+n+'">'+name(t)+'</button>'}).join('')
     +(t.drops&&t.to!=='drop'?red('Drops '+t.drops):'')+(t.off?red('Unequips '+t.off):'')+(t.self&&t.to!=='drop'?say('Unequips it'):'')
+    +((place.from==='them'||place.from==='shop')&&data.mode===2&&(data.slow||t.slow)?say('Slowed '+(data.slow||0)+'%'+(t.slow!==data.slow?' \u2192 '+t.slow+'%':'')):'')
     +(t.notes||[]).map(say).join('')
     +'<div class="keys">'+[[data.pad?'A':'Enter',place.word,'yes'],[data.pad?'B':'Esc','Back','no']].map(function(a){return '<button data-place="'+a[2]+'"><b>'+a[0]+'</b> '+a[1]+'</button>'}).join('')+'</div>';
   // Beside the whole panel, so that it stays still and covers none of the slots.
