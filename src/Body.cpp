@@ -184,7 +184,7 @@ namespace
 		const auto     base = fit::Times(fit::Round(first, away), fit::FromAngles(angles));
 		if (points.size() < 8) return { fit::Times(away, 25.0f), fit::ToAngles(base), size };
 		// A helmet stays the way up it is on the belt without Hardcore.
-		const auto place = kind == Kind::kHead ? fit::Against(points, base, away, static_cast<float>(a_shown.out), top, size) : fit::Hang(points, base, away, kind != Kind::kFeet, static_cast<float>(a_shown.out), top, lean, size);
+		const auto place = kind == Kind::kHead ? fit::Against(points, base, away, static_cast<float>(a_shown.out), top, size) : fit::Hang(points, base, away, kind != Kind::kFeet, static_cast<float>(a_shown.out), top, lean, size, kind == Kind::kBody);
 		logger::info("{:08X} measured from {} points: at {:.1f} {:.1f} {:.1f}, turned {:.0f} {:.0f} {:.0f}, size {:.2f}", a_shown.id, points.size(), place.position[0],
 			place.position[1], place.position[2], place.angles[0], place.angles[1], place.angles[2], place.scale);
 		return place;

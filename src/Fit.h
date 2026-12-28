@@ -79,6 +79,53 @@ namespace fit
 		return out;  // longest first
 	}
 
+	// Which way up a chest piece goes. Shoulder plates can make one wider than it is tall, so its longest side says
+	// nothing. Its left matches its right, though, and up is the way across from that. a_flat: through it, front to back.
+	inline Vec Height(const std::vector<Vec>& a_points, const Vec& a_flat)
+	{
+		Vec mean{};
+		for (const auto& p : a_points) mean = Plus(mean, Times(p, 1.0f / static_cast<float>(a_points.size())));
+		// Starting from the model's own side to side, which is nearly always the one.
+		Vec one = Plus(Vec{ 1, 0, 0 }, Times(a_flat, -a_flat[0]));
+		if (Dot(one, one) < 0.1f) one = Plus(Vec{ 0, 1, 0 }, Times(a_flat, -a_flat[1]));
+		one = Times(one, 1.0f / std::sqrt(Dot(one, one)));
+		const Vec  two = Cross(a_flat, one);
+		const auto step = std::max<std::size_t>(1, a_points.size() / 300);
+		const auto side = [&](float a_degrees) {
+			const float r = a_degrees * 3.14159265f / 180.0f;
+			return Plus(Times(one, std::cos(r)), Times(two, std::sin(r)));
+		};
+		// How far each point's reflection is from the nearest real one, on average.
+		const auto uneven = [&](const Vec& a_side) {
+			float low = 1e9f, high = -1e9f, sum = 0.0f;
+			int   count = 0;
+			for (const auto& p : a_points) {
+				low = std::min(low, Dot(p, a_side));
+				high = std::max(high, Dot(p, a_side));
+			}
+			const float middle = (low + high) * 0.5f;
+			for (std::size_t i = 0; i < a_points.size(); i += step) {
+				const Vec other = Plus(a_points[i], Times(a_side, 2.0f * (middle - Dot(a_points[i], a_side))));
+				float     nearest = 1e9f;
+				for (std::size_t j = 0; j < a_points.size(); j += step) {
+					const Vec off = Plus(a_points[j], Times(other, -1.0f));
+					nearest = std::min(nearest, Dot(off, off));
+				}
+				sum += std::sqrt(nearest);
+				++count;
+			}
+			return sum / static_cast<float>(count);
+		};
+		float best = 0.0f, least = uneven(side(0.0f)) * 0.75f;  // another has to be clearly better
+		for (int at = 5; at < 180; at += 5) {
+			if (const float now = uneven(side(static_cast<float>(at))); now < least) {
+				least = now;
+				best = static_cast<float>(at);
+			}
+		}
+		return Cross(a_flat, side(best));
+	}
+
 	struct Place
 	{
 		Vec   position{}, angles{};
@@ -153,14 +200,14 @@ namespace fit
 
 	// a_out: away from the hip. a_gap: how far from the middle of the hips its back is. a_top: how high its top is.
 	// a_base: the turn it is taken from, which decides which end is up and which side is seen. a_tip: that turn has the
-	// end that should hang down pointing away from you.
-	inline Place Hang(const std::vector<Vec>& a_points, const Mat& a_base, const Vec& a_out, bool a_tip, float a_gap, float a_top, float a_lean, float a_scale)
+	// end that should hang down pointing away from you. a_even: hang it by its height and not its longest side.
+	inline Place Hang(const std::vector<Vec>& a_points, const Mat& a_base, const Vec& a_out, bool a_tip, float a_gap, float a_top, float a_lean, float a_scale, bool a_even = false)
 	{
 		const Mat   axes = Axes(a_points);
 		const Vec   up{ 0, 0, 1 };
 		const Vec   down = a_tip ? a_out : Vec{ 0, 0, -1 };  // where these are, as it is turned to begin with
 		const Vec   seen = a_tip ? up : a_out;
-		Vec         length = axes[0], flat = axes[2];
+		Vec         flat = axes[2], length = a_even ? Height(a_points, flat) : axes[0];
 		if (Dot(Turn(a_base, length), down) > 0) length = Times(length, -1.0f);
 		if (Dot(Turn(a_base, flat), seen) < 0) flat = Times(flat, -1.0f);
 		constexpr float k = 3.14159265f / 180.0f;

@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.63
+## Status: 0.1.64
+
+0.1.64: message boxes the game puts up while one of EmberUI's screens is open, such as the one for a poison, now show over that screen
+instead of waiting for it to close. A chest piece on a hip hangs neck up whatever its shape: one with wide shoulders hung on its side.
 
 0.1.63: in Hardcore spare armour has no places of its own any more. Any piece hangs from either hip, in place of a sword, axe, mace or
 torch. Bottles are a quarter of their real size and follow the line of the belt.

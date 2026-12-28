@@ -7,6 +7,7 @@
 #include "Game.h"
 #include "Icons.h"
 #include "Json.h"
+#include "Messages.h"
 #include "Rules.h"
 #include "Settings.h"
 
@@ -1446,6 +1447,8 @@ namespace
 		}
 		if ((verb == "equip" || verb == "right" || verb == "left") && (Equippable(object) || Consumable(object))) {
 			const RE::BGSEquipSlot* hand = verb == "right" ? slot(false) : verb == "left" ? slot(true) : nullptr;
+			// The game asks, or says why not, in a box of its own. Once is enough.
+			if (const auto* potion = object->As<RE::AlchemyItem>(); potion && potion->IsPoison() && messages::Waiting()) return;
 			// Applied at once, not queued: the game is paused.
 			equip->EquipObject(player, object, row.extra, 1, hand, false, false, true, true);
 			character::Changed(InHand(object));
@@ -1815,6 +1818,8 @@ namespace inventory
 					character::Zoom(command[5] == '-' ? -1.0f : 1.0f);
 				} else if (command == "close") {
 					if (!Wait()) Close();
+				} else if (command.starts_with("box:")) {
+					messages::Answer(std::atoi(command.c_str() + 4));
 				} else if (command == "vanilla") {
 					ShowGameMenu();
 				} else if (command.starts_with("place:")) {
@@ -1870,6 +1875,14 @@ namespace inventory
 	}
 
 	bool IsOpen() { return open; }
+
+	void Box(const std::string& a_box)
+	{
+		if (!prisma || !ready) return;
+		prisma->InteropCall(view, "inventoryBox", a_box.c_str());
+		// What was agreed to may have used something up or changed a weapon.
+		if (a_box == "null" && open) Send();
+	}
 
 	void Tick()
 	{

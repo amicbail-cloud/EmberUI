@@ -7,6 +7,7 @@ namespace inventory
 {
 	void Install(PRISMA_UI_API::IVPrismaUI1* a_prisma);  // once, at kDataLoaded
 	bool IsOpen();
+	void Box(const std::string& a_box);  // one of the game's message boxes, over the screen; "null" when it has gone
 	void Tick();  // while it is open, with the game stopped  // one of our screens is up, with the game paused behind it
 	bool Distinct(RE::ExtraDataList* a_list);  // a copy the game keeps apart from the rest of its stack
 	bool Survival();  // Survival Mode is switched on

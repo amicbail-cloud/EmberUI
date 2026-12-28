@@ -66,6 +66,11 @@ button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc)
 .pr{color:#f0d08a}.pr.no{color:var(--bad)}.wont{opacity:.38}.better{color:#8fc07a;margin-left:8px;font-size:17px;flex:none}
 .tagged{position:absolute;left:4px;top:0;font-size:15px;font-weight:600}#stage.trade .bx u{top:auto;bottom:0}
 .purse{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:22px;color:#f0d08a}.purse small{font-size:15px;letter-spacing:.12em;color:var(--muted)}
+#askbox{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,9,8,.6);z-index:20}
+#askbox .p{box-sizing:border-box;width:680px;max-height:900px;overflow:hidden;background:rgba(12,13,12,.98);border:1px solid #6d5f3f;border-top:2px solid var(--acc);padding:26px 34px 20px;box-shadow:0 8px 40px #000}
+#askbox .w{font-size:26px;line-height:1.35;text-align:center;white-space:pre-line;margin-bottom:20px}#askbox .w.long{font-size:21px}
+#askbox .bs{display:flex;gap:14px;justify-content:center}#askbox .col{flex-direction:column;gap:8px;max-height:520px;overflow:hidden}
+#askbox .b{min-width:130px;min-height:46px;padding:6px 20px;border:1px solid #3a3a35;border-radius:3px;background:#1c1c1a;font-size:22px;text-align:center}#askbox .b.on{background:var(--acc);border-color:var(--acc);color:#14130f;text-shadow:none}
 #amt{position:absolute;display:none;z-index:6;width:430px;background:#0d0e0d;border:1px solid #6d5f3f;border-top:2px solid var(--acc);padding:14px 20px;box-shadow:0 6px 30px #000}
 #amt .n{display:flex;align-items:center;justify-content:center;gap:22px;font-size:46px;font-weight:700;margin:4px 0 2px}#amt .n span{min-width:90px;text-align:center}#amt .n button{color:var(--acc);font-size:30px;padding:0 14px}
 #amt .tr{height:12px;border:1px solid #6d6a5e;background:#0b0b0a;margin:8px 0 14px;position:relative;cursor:pointer}#amt .tr u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#9a7a35,#f0d08a)}#amt .tr s{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--bad)}
@@ -100,7 +105,7 @@ button.bx.on,.tile.on{border-color:#f1e6c6;box-shadow:inset 0 0 0 2px var(--acc)
 <div class="pn" id="wornpn" style="left:1356px;top:96px;width:534px;display:none;overflow-y:auto"><div id="wornhead" style="display:flex;align-items:center;gap:8px"><span class="cz" style="font-size:23px;margin-right:auto">Worn and readied</span></div></div>
 <div class="pn" id="card" style="left:1550px;bottom:70px;width:340px;display:none"></div>
 <div id="tip"></div>
-<div id="amt"></div>
+<div id="amt"></div><div id="askbox"></div>
 <div id="making" style="display:none"></div>
 <div id="hints" style="position:absolute;left:40px;top:1040px;display:flex;gap:22px;color:var(--muted)"></div>
 <div id="view" style="position:absolute;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center"></div>
@@ -504,6 +509,22 @@ function put(t,at){
   t.style.left=Math.max(12,x)+'px';t.style.top=Math.max(12,Math.min(b.top/k-10,1030-h))+'px'}
 // Choosing where something goes. Only the places that suit it light up, and whatever it would cost is said first.
 var place=null;
+// One of the game's own message boxes. Until it is answered nothing else hears a button.
+var asked=null;
+window.inventoryBox=function(s){try{asked=typeof s==='string'?JSON.parse(s):s}catch(e){asked=null;send('log:bad box: '+e.message)}
+  if(asked){asked.at=0;asked.since=Date.now()}boxing()};
+function boxing(){var r=$('askbox');r.style.display=asked?'flex':'none';if(!asked){r.innerHTML='';return}
+  var safe=function(x){return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')},col=asked.b.length>3||asked.b.join('').length>45;
+  r.innerHTML='<div class="p"><div class="w'+(asked.t.length>260?' long':'')+'">'+safe(asked.t)+'</div><div class="bs'+(col?' col':'')+'">'
+    +asked.b.map(function(b,n){return '<button class="b'+(n===asked.at?' on':'')+'" data-box="'+n+'">'+safe(b)+'</button>'}).join('')+'</div></div>';
+  var on=r.querySelector('.on');if(on&&col)on.scrollIntoView({block:'nearest'})}
+function boxed_(what){if(what==='yes'||what==='no'){
+    // What brought it up must not answer it.
+    if(asked.sent||Date.now()-asked.since<300||(what==='no'&&asked.b.length>1))return;
+    asked.sent=true;send('box:'+asked.at);return}
+  asked.at=Math.max(0,Math.min(asked.b.length-1,asked.at+what));boxing()}
+$('askbox').addEventListener('click',function(e){e.stopPropagation();var b=e.target.closest('button');if(b&&asked){asked.at=+b.dataset.box;boxing();boxed_('yes')}});
+$('askbox').addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation()});
 window.inventoryMoves=function(s){try{place=typeof s==='string'?JSON.parse(s):s}catch(e){send('log:bad moves: '+e.message);return}
   deal=null;viewing=false;place.at=0;
   // The first that drops nothing, so that pressing A twice equips.
@@ -537,6 +558,7 @@ function seek(dx,dy){place.at=(place.at+dx+dy+place.t.length)%place.t.length;ren
 function aim(b){var n=targets().map(function(c){return c&&c.dataset.slot}).indexOf(b.dataset.slot);if(n<0)return;if(n===place.at)settle();else{place.at=n;render()}}
 function cycleSort(n){var at=COLS.map(function(c){return c[0]}).indexOf(sort);sort=COLS[(at+n+COLS.length)%COLS.length][0];dir=1;render()}
 window.inventoryPad=function(b){data.pad=true;
+  if(asked){if(b==='a')boxed_('yes');else if(b==='b')boxed_('no');else if(b==='left'||b==='up')boxed_(-1);else if(b==='right'||b==='down')boxed_(1);return}
   if(deal){if(b==='a')answer('yes');else if(b==='b')answer('no');else if(b==='y')answer('all');else if(b==='left'||b==='lb')answer(-1);else if(b==='right'||b==='rb')answer(1);else if(b==='up')answer(10);else if(b==='down')answer(-10);return}
   if(place){if(b==='a')settle();else if(b==='b')unplace();else if(b==='up'||b==='down')seek(0,b==='up'?-1:1);else if(b==='left'||b==='right')seek(b==='left'?-1:1,0);return}
   if(trading()&&(b==='a'||b==='x')&&!viewing){var got=selected();if(got)offer((side==='theirs'?'buy':'sell')+(b==='x'?'one':''));return}
@@ -612,6 +634,7 @@ document.addEventListener('contextmenu',function(e){e.preventDefault();var b=e.t
   if(!faving()||!b||b.dataset.k===undefined)return;sel=+b.dataset.k;sure=0;data.msg='';render();var i=selected();if(i)act(i.pair?'pairuse':i.hands?'left':'equip')});
 $('search').addEventListener('input',function(e){off();q=e.target.value;render()});
 document.addEventListener('keydown',function(e){var k=e.key,typing=document.activeElement===$('search');
+  if(asked){e.preventDefault();if(/^Arrow(Left|Up)$/.test(k))boxed_(-1);else if(/^Arrow/.test(k))boxed_(1);else if(e.repeat)return;else if(k==='Enter'||/^e$/i.test(k))boxed_('yes');else if(k==='Escape'||k==='Tab')boxed_('no');return}
   if(deal){e.preventDefault();var n={ArrowLeft:-1,ArrowRight:1,ArrowUp:10,ArrowDown:-10}[k];if(n)answer(n);else if(e.repeat)return;else if(k==='Escape')answer('no');else if(k==='Enter'||/^e$/i.test(k))answer('yes');else if(/^f$/i.test(k))answer('all');return}
   if(place){e.preventDefault();if(/^Arrow/.test(k))seek(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0,k==='ArrowUp'?-1:k==='ArrowDown'?1:0);else if(e.repeat)return;else if(k==='Escape')unplace();else if(k==='Enter'||/^e$/i.test(k))settle();return}
   if(k==='Escape'){e.preventDefault();if(viewing){viewing=false;render()}else if(typing)$('search').blur();else close();return}

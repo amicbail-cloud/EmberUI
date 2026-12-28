@@ -23,6 +23,7 @@ namespace
 	int               tries = 0;
 	bool              left = false;   // this one is the game's to show
 	bool              answered = false;
+	std::atomic_bool  within = false;  // it is drawn by the inventory's page, which has the buttons, and not the HUD's
 	Clock::time_point since{};        // when it came up, or was answered
 
 	RE::MessageBoxMenu* Menu()
@@ -36,6 +37,10 @@ namespace
 		if (!active.exchange(false)) return;
 		last.clear();
 		lastAt.clear();
+		if (within) {
+			inventory::Box("null");
+			return;
+		}
 		send(R"("message":null)");
 		show();
 	}
@@ -67,7 +72,7 @@ namespace
 	{
 		auto*       ui = RE::UI::GetSingleton();
 		const auto* player = RE::PlayerCharacter::GetSingleton();
-		return Settings::Get().messageBoxes && viewReady() && !inventory::IsOpen() && ui && player && player->Is3DLoaded() &&
+		return Settings::Get().messageBoxes && viewReady() && ui && player && player->Is3DLoaded() &&
 		       !ui->IsMenuOpen(RE::MainMenu::MENU_NAME) && !ui->IsMenuOpen(RE::LoadingMenu::MENU_NAME);
 	}
 
@@ -89,6 +94,14 @@ namespace
 	{
 		std::string list;
 		for (const auto& button : buttons) list += (list.empty() ? "" : ",") + json::Str(button);
+		if (within) {
+			auto box = std::format(R"({{"t":{},"b":[{}]}})", json::Str(words), list);
+			if (box != last) {
+				last = std::move(box);
+				inventory::Box(last);
+			}
+			return;
+		}
 		auto*      input = RE::BSInputDeviceManager::GetSingleton();
 		const bool pad = input && input->IsGamepadEnabled() && !mouse;
 		auto       next = std::format(R"("message":{{"t":{},"b":[{}],"sel":{},"pad":{}}})", json::Str(words), list, chosen, json::Bool(pad));
@@ -114,6 +127,11 @@ namespace
 	{
 		std::string              nextKey, nextWords;
 		std::vector<std::string> nextButtons;
+		if (const bool in = inventory::IsOpen(); in != within) {
+			Clear();
+			key.clear();
+			within = in;
+		}
 		if (!Wanted() || !Read(nextKey, nextWords, nextButtons)) {
 			key.clear();
 			Clear();
@@ -127,7 +145,8 @@ namespace
 			chosen = unread = tries = 0;
 			left = answered = false;
 			since = Clock::now();
-			logger::info("Message box with {} buttons: {}", buttons.size(), words.substr(0, 80));
+			last.clear();
+			logger::info("Message box with {} buttons{}: {}", buttons.size(), within ? ", in the inventory" : "", words.substr(0, 80));
 		}
 		if (left) {
 			Clear();
@@ -148,6 +167,7 @@ namespace
 			// The same again, or the game did not take the answer.
 			answered = false;
 			since = Clock::now();
+			if (within) last.clear();  // so that the page can answer again
 			if (++tries >= 3) {
 				logger::warn("The message box did not take the answer, so the game's is shown");
 				left = true;
@@ -156,7 +176,7 @@ namespace
 		}
 		const bool fresh = !active.exchange(true);
 		if (!answered) Draw();
-		if (fresh) show();
+		if (fresh && !within) show();
 	}
 
 	void Choose(int a_button)
@@ -286,7 +306,7 @@ namespace
 
 		RE::BSEventNotifyControl ProcessEvent(RE::InputEvent* const* a_events, RE::BSTEventSource<RE::InputEvent*>*) override
 		{
-			for (auto* event = a_events ? *a_events : nullptr; event && active; event = event->next) {
+			for (auto* event = a_events ? *a_events : nullptr; event && active && !within; event = event->next) {
 				if (const auto* button = event->AsButtonEvent()) {
 					const auto what = Meaning(button);
 					if (what == Do::kNone) continue;
@@ -382,7 +402,18 @@ namespace messages
 		if (auto* input = RE::BSInputDeviceManager::GetSingleton()) input->AddEventSink(Input::Get());
 	}
 
-	bool Active() { return active; }
+	bool Active() { return active && !within; }
+
+	bool Waiting()
+	{
+		RE::BSSpinLockGuard guard(RE::MessageBoxMenu::GetQueueLock());
+		return RE::MessageBoxMenu::GetCurrentMessageBoxData() != nullptr;
+	}
+
+	void Answer(int a_button)
+	{
+		if (within) Choose(a_button);
+	}
 
 	void Picked(const char* a_what)
 	{
