@@ -850,7 +850,7 @@ namespace
 			extra = std::format(R"("screen":"items","figure":{},"style":{},)", json::Bool(character::Active()), Settings::Get().inventoryStyle) + carry::Describe(player);
 			std::string hung;
 			for (const auto& [slot, id, kind] : carry::Body(player)) hung += std::format(R"({}"{}":"{:08X}")", hung.empty() ? "" : ",", rules::SlotName(slot), id);
-			extra += std::format(R"("hung":{{{}}},)", hung);
+			extra += std::format(R"("hung":{{{}}},"away":{},)", hung, json::Bool(player->AsActorState() && !player->AsActorState()->IsWeaponDrawn()));
 			list = listed();
 		}
 		const int setting = Settings::Get().inventorySlots;
@@ -1246,6 +1246,12 @@ namespace
 			}
 			const auto* state = a_player->AsActorState();
 			logger::info("Dropping {:08X} from {}, worn {}, weapons out {}", object->GetFormID(), a_from, worn, state && state->IsWeaponDrawn());
+			if (worn && InHand(object)) {
+				// The game has to be running for this, so the inventory closes and you see it fall.
+				carry::LetGo(a_player, object, wasLeft);
+				Close();
+				return;
+			}
 			if (worn) out(object, a_row.extra, wasLeft);
 			else carry::Forget(object->GetFormID(), a_from);
 			a_player->RemoveItem(object, 1, RE::ITEM_REMOVE_REASON::kDropping, extra, nullptr);
@@ -1304,6 +1310,10 @@ namespace
 		}
 		if (other) a_equip->EquipObject(a_player, other, otherExtra, 1, slot(a_from == "L"), false, false, true, true);
 		character::Changed(InHand(object));
+		if (screen == Screen::kItems && carry::LettingGo()) {
+			Close();
+			return;
+		}
 		if (!theirs || plan->hand || plan->to == "wear") Send();
 	}
 
@@ -1486,6 +1496,12 @@ namespace
 			const auto found = inventory.find(object);
 			if (found == inventory.end() || found->second.second->IsQuestObject()) {
 				Send("You can't drop a quest item.");
+				return;
+			}
+			if ((right || left) && InHand(object)) {
+				carry::LetGo(player, object, left && !right);
+				if (screen == Screen::kItems) Close();
+				else Send();
 				return;
 			}
 			// One at a time, as a single press.

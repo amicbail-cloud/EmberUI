@@ -393,6 +393,85 @@ namespace
 		}
 	}
 
+	// ---------- out of the hands ----------
+
+	struct Going
+	{
+		RE::FormID                            id{};
+		bool                                  left{};
+		bool                                  swapped{};  // something else is taking its place, so give that the time to
+		bool                                  asked{};    // to be unequipped
+		int                                   worn{ -1 };  // copies in use at the start
+		std::chrono::steady_clock::time_point since{};
+	};
+	std::mutex         goingLock;
+	std::vector<Going> going;
+
+	bool InHand(RE::TESBoundObject* a_object)
+	{
+		const auto* armor = a_object->As<RE::TESObjectARMO>();
+		return a_object->Is(RE::FormType::Weapon) || a_object->Is(RE::FormType::Light) || (armor && armor->IsShield());
+	}
+
+	bool IsGoing(RE::FormID a_id)
+	{
+		std::scoped_lock guard(goingLock);
+		return std::ranges::any_of(going, [&](const Going& a_going) { return a_going.id == a_id; });
+	}
+
+	void Add(RE::FormID a_id, bool a_left, bool a_swapped)
+	{
+		std::scoped_lock guard(goingLock);
+		going.push_back({ a_id, a_left, a_swapped });
+		logger::info("Letting go of {:08X}, left {}, swapped {}", a_id, a_left, a_swapped);
+	}
+
+	// One at a time. True once there is no more to do for it.
+	bool Let(RE::PlayerCharacter* a_player, Going& a_going)
+	{
+		const auto now = std::chrono::steady_clock::now();
+		if (a_going.since == std::chrono::steady_clock::time_point{}) {
+			a_going.since = now;  // timed from when the game runs on
+			return false;
+		}
+		const auto age = now - a_going.since;
+		auto*      object = RE::TESForm::LookupByID<RE::TESBoundObject>(a_going.id);
+		if (!object || age < 100ms) return !object;
+		int                count = 0, worn = 0;
+		RE::ExtraDataList* used = nullptr;
+		auto               inventory = a_player->GetInventory([&](RE::TESBoundObject& a_other) { return &a_other == object; });
+		if (const auto found = inventory.find(object); found != inventory.end()) {
+			count = found->second.first;
+			if (found->second.second && found->second.second->extraLists) {
+				for (auto* list : *found->second.second->extraLists) {
+					if (!list) continue;
+					const bool right = list->HasType(RE::ExtraDataType::kWorn), left = list->HasType(RE::ExtraDataType::kWornLeft);
+					worn += static_cast<int>(right) + static_cast<int>(left);
+					if ((a_going.left ? left : right) || (!used && (left || right))) used = list;
+				}
+			}
+		}
+		if (count <= 0) return true;
+		if (a_going.worn < 0) a_going.worn = worn;
+		if (count > worn && age >= 500ms && (worn < a_going.worn || !a_going.worn || age >= 1500ms)) {
+			logger::info("Hand is free of {:08X}, so it is dropped", a_going.id);
+			SetDown(a_player, object, 1, "Dropped: ");
+			logger::info("Dropped");
+			return true;
+		}
+		if (!a_going.asked && worn && (!a_going.swapped || age >= 1200ms)) {
+			a_going.asked = true;
+			auto*      equip = RE::ActorEquipManager::GetSingleton();
+			const auto kind = KindOf(object);
+			const bool either = rules::IsGear(kind) && !rules::TwoHanded(kind) && !rules::LeftOnly(kind);
+			const auto* slot = either ? RE::TESForm::LookupByID<RE::BGSEquipSlot>(a_going.left ? 0x13F43 : 0x13F42) : nullptr;
+			if (equip) equip->UnequipObject(a_player, object, used, 1, slot);
+		}
+		if (age < 5s) return false;
+		logger::warn("{:08X} would not leave the hand, so it is kept", a_going.id);
+		return true;
+	}
+
 	// ---------- speed ----------
 
 	int                                   slowed = 0;       // percent taken off the player's speed at this moment
@@ -483,6 +562,8 @@ namespace
 			ui->IsMenuOpen(RE::BarterMenu::MENU_NAME) || ui->IsMenuOpen(RE::ContainerMenu::MENU_NAME)) {
 			return;
 		}
+		// What is on its way to the ground is not to be found a place, or taken up again.
+		std::erase_if(removed, [](const auto& a_removed) { return IsGoing(a_removed.first); });
 		if (arrived.empty() && removed.empty()) return;
 		if (wanted.id && std::chrono::steady_clock::now() - wanted.since > std::chrono::seconds(3)) wanted = {};
 		if (wanted.id && arrived.contains(wanted.id)) {
@@ -595,6 +676,20 @@ namespace carry
 	void Tick(RE::PlayerCharacter* a_player)
 	{
 		const auto now = std::chrono::steady_clock::now();
+		if (auto* ui = RE::UI::GetSingleton(); LettingGo() && !suspended && a_player->Is3DLoaded() && ui && !ui->GameIsPaused()) {
+			Going first;
+			{
+				std::scoped_lock guard(goingLock);
+				first = going.front();
+			}
+			// Off the list only after it has been dropped, so that the check leaves it be until then.
+			const bool over = Let(a_player, first);
+			std::scoped_lock guard(goingLock);
+			if (!going.empty()) {
+				if (over) going.erase(going.begin());
+				else going.front() = first;
+			}
+		}
 		// The save is left to finish before speed is seen to again.
 		if (saving.exchange(false)) weighed = now + 2s;
 		if (suspended || now < weighed || !a_player->Is3DLoaded()) return;
@@ -607,6 +702,17 @@ namespace carry
 			told = true;
 			Notify("What you wear and carry is slowing you down. More stamina lessens it.");
 		}
+	}
+
+	void LetGo(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, bool a_left)
+	{
+		if (a_player && a_object) Add(a_object->GetFormID(), a_left, false);
+	}
+
+	bool LettingGo()
+	{
+		std::scoped_lock guard(goingLock);
+		return !going.empty();
 	}
 
 	int Slowed(RE::PlayerCharacter* a_player)
@@ -641,6 +747,10 @@ namespace carry
 		spots.clear();
 		wanted = {};
 		slowed = 0;  // the save has none of it
+		{
+			std::scoped_lock guard(goingLock);
+			going.clear();
+		}
 		saving = false;
 		weighed = {};
 		suspended = false;
@@ -1126,6 +1236,10 @@ namespace carry
 		for (const auto& drop : a_plan.drops) {
 			auto* object = RE::TESForm::LookupByID<RE::TESBoundObject>(drop.id);
 			if (!object || !equip) continue;
+			if (drop.worn && InHand(object)) {
+				Add(drop.id, a_player->GetEquippedObject(true) == object && a_player->GetEquippedObject(false) != object, a_plan.hand != 0);
+				continue;
+			}
 			if (drop.worn) equip->UnequipObject(a_player, object, nullptr, object->Is(RE::FormType::Ammo) ? drop.count : 1, nullptr, false, true, true, true);
 			SetDown(a_player, object, drop.count, "Dropped: ");
 		}

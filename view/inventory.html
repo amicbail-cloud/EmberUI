@@ -302,7 +302,7 @@ function boxes(list,s,px,cols,rows){
   return '<div class="boxes" style="width:'+cols*px+'px">'+o+'</div>'}
 function hands(){
   var held=function(h,name){return data.items.filter(function(x){return !x.pair&&x.worn.indexOf(h)>=0&&x.n===name})[0]};
-  var html=group('In your hands',[cell('Left hand','shield',held('L',data.lhand),data.lhand,false,data.lpic),cell('Right hand','sword',held('R',data.rhand),data.rhand,false,data.rpic)],2)
+  var html=group(data.away&&(data.rhand||data.lhand)?'Equipped, sheathed':'In your hands',[cell('Left hand','shield',held('L',data.lhand),data.lhand,false,data.lpic),cell('Right hand','sword',held('R',data.rhand),data.rhand,false,data.rpic)],2)
     +'<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="bt'+(data.whynot?'':' main')+'" data-act="pairset"'+(data.whynot?' style="opacity:.4"':'')+'>Set pair</button><span style="color:var(--muted)">'+(data.whynot||'Saves both hands as one favourite.')+'</span></div>'
     +'<div class="sec">Pairs</div>'+(data.pairs.map(function(p){return '<div class="row'+(sel===100000+p.id?' on':'')+'" style="height:48px"><button class="nm" data-pairuse="'+p.id+'" style="text-align:left;display:flex;align-items:center;gap:8px'+(p.missing?';opacity:.45':'')+'">'+pic(p.lm,36,icon(P[p.li],20))+pic(p.rm,36,icon(P[p.ri],20))+'<span>'+p.l+' + '+p.r+(data.onpair===p.id?'<span class="tag">LR</span>':'')+'</span></button><button class="bt" data-pairdel="'+p.id+'">'+(sure===p.id?'Sure?':'Remove')+'</button></div>'}).join('')||'<div style="color:var(--muted)">None yet. Click something for your right hand, right-click something for your left, then Set pair.</div>')
     +'<div class="sec">View</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="bt main">List</button><button class="bt" data-wheel="1">Wheel</button><button class="bt" data-default="1">Opens as: '+(data.favview===1?'List':'Wheel')+'</button></div>';
@@ -378,7 +378,7 @@ function worn(){
   function stow(k,label,ghost){return cell(label,ghost,auto[k],'',off,null,k)}
   // Put away, a weapon hangs on the body and the hand is empty.
   function hand(label,ghost,h,name,p){var i=inHand(h,name);return hard&&i&&(data.put||[]).indexOf(i.id)>=0?cell(label,ghost,null,'',false,null,h):cell(label,ghost,i,name,false,p,h)}
-  var html=group('In your hands',[hand('Right hand','sword','R',data.rhand,data.rpic),hand('Left hand','shield','L',data.lhand,data.lpic)],2)
+  var html=group(data.away&&(data.rhand||data.lhand)?'Equipped, sheathed':'In your hands',[hand('Right hand','sword','R',data.rhand,data.rpic),hand('Left hand','shield','L',data.lhand,data.lpic)],2)
     +group('Head and torso',[cell('Helmet','armor',covers('head'),'',false,null,'head'),cell('Amulet','gem',covers('amulet'),'',false,null,'amulet'),cell('Body','armor',covers('body'),'',false,null,'body')]);
   [].forEach.call(document.querySelectorAll('[data-sheet]'),function(b){b.style.display=hard?'none':''});
   if(ied)html+=group('Back',[stow('back1','Great or staff','sword'),stow('back2','Great or staff','sword'),stow('bow','Bow or crossbow','bow'),stow('shield','Shield only','shield'),quiver])

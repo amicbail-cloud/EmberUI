@@ -73,6 +73,11 @@ namespace carry
 	// thing was picked up as planned.
 	int  Slowed(RE::PlayerCharacter* a_player);
 	int  SlowedAfter(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const Plan& a_plan);
+	// Drops something out of a hand. Not at once: the game puts back in your hands what was there before, and it stops for
+	// good if the thing is taken away in the middle of that, or while a menu holds it still. So it is unequipped as
+	// a favourite would be, once the game is running, and dropped when the hand has let go of it.
+	void LetGo(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, bool a_left);
+	bool LettingGo();  // something is waiting for that
 	void Tick(RE::PlayerCharacter* a_player);  // keeps your speed right
 	void Saving();                             // a save is about to be made, and is to have none of it in it
 	void Forget(RE::FormID a_id, const std::string& a_slot);  // out of its slot, back to the inventory

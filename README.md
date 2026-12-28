@@ -2,7 +2,13 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.56
+## Status: 0.1.57
+
+0.1.57: dropping what is in your hands froze the game. A report taken while it was stuck showed one of the game's own threads going
+round for ever in an actor's update. It puts back in your hands what was there before a two-handed weapon, and the weapon was being
+taken away in the same moment, with the game paused. Now the inventory closes, the game unequips it in its own time, and it falls once
+the hand is free. The same goes for one dropped to make way for another. With weapons put away the inventory says Equipped, sheathed.
+Not yet tried in game.
 
 0.1.56: in Hardcore what you wear, stow and hold slows you down. Each thing counts by its size, 1 to 3, and the first ten points are
 free: a full set of armour, a sword and a shield. Each point after that costs 2% of your speed at 100 stamina, 1.3% at 200 and 1% at
