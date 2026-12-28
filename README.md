@@ -2,7 +2,9 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.60
+## Status: 0.1.61
+
+0.1.61: the MCM's Test page can put down ten random potions and poisons.
 
 0.1.60, all for Hardcore: potions and poisons have a row of ten under the pouch, one to a box, and arrows and bolts a row of ten kinds,
 up to a hundred of each. They go in without asking until the row is full, and then the box for picking things up asks which to swap

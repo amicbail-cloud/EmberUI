@@ -2,6 +2,8 @@
 
 #include "Game.h"
 
+#include <random>
+
 namespace
 {
 	std::atomic_int                  asked = 0;
@@ -74,6 +76,27 @@ namespace
 			logger::info("Test: {} not found", a_thing.name);
 		}
 		return known[a_thing.name] = best;
+	}
+
+	// Six potions and four poisons out of all the game has, no two the same.
+	std::vector<RE::TESBoundObject*> Mixed()
+	{
+		std::vector<RE::TESBoundObject*> potions, poisons;
+		for (auto* form : RE::TESDataHandler::GetSingleton()->GetFormArray<RE::AlchemyItem>()) {
+			if (!form || form->IsFood() || !form->GetPlayable() || form->GetWeight() <= 0.0f || form->GetGoldValue() <= 0) continue;
+			const char* name = form->GetName();
+			const char* model = form->GetModel();
+			const auto* file = form->GetFile(0);
+			if (!name || !*name || !model || !*model || !file || std::string_view(file->fileName) != "Skyrim.esm") continue;
+			(form->IsPoison() ? poisons : potions).push_back(form);
+		}
+		static std::mt19937 dice{ std::random_device{}() };
+		std::ranges::shuffle(potions, dice);
+		std::ranges::shuffle(poisons, dice);
+		potions.resize(std::min<std::size_t>(potions.size(), 6));
+		poisons.resize(std::min<std::size_t>(poisons.size(), 4));
+		potions.insert(potions.end(), poisons.begin(), poisons.end());
+		return potions;
 	}
 
 	// A soul gem has to be full to be of use.
@@ -163,6 +186,11 @@ namespace
 			auto* ref = Put(a_player, Find(thing), 110.0f + static_cast<float>(n / 6) * 55.0f, static_cast<float>(n % 6) * 45.0f - 112.0f, 25.0f, mine);
 			if (ref && thing.count > 1) ref->extraList.SetCount(static_cast<std::uint16_t>(thing.count));
 			if (ref) ++n;
+		}
+		if (a_wants & testing::kPotions) {
+			for (auto* bottle : Mixed()) {
+				if (Put(a_player, bottle, 110.0f + static_cast<float>(n / 6) * 55.0f, static_cast<float>(n % 6) * 45.0f - 112.0f, 25.0f, mine)) ++n;
+			}
 		}
 		if (a_wants & testing::kOwned) {
 			// Belongs to the people of Whiterun, so taking it is stealing.

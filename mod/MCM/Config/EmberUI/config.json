@@ -1666,7 +1666,16 @@
           "id": "bSpawnChest:Main",
           "type": "toggle",
           "text": "Chest of supplies",
-          "help": "Potions, food, ingredients, ingots, leather, soul gems, spell books and things to sell. Tick it and close the menu. The box clears itself afterwards.",
+          "help": "Potions, food, ten more kinds of arrows and bolts, ingredients, ingots, leather, soul gems, spell books and things to sell. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnPotions:Main",
+          "type": "toggle",
+          "text": "10 random potions and poisons",
+          "help": "Six potions and four poisons, different each time. Do it twice to fill Hardcore's row and try swapping. Tick it and close the menu. The box clears itself afterwards.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

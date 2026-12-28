@@ -13,7 +13,8 @@ namespace testing
 		kOwned = 1 << 5,
 		kGold = 1 << 6,
 		kClear = 1 << 7,
-		kMessages = 1 << 8
+		kMessages = 1 << 8,
+		kPotions = 1 << 9
 	};
 
 	void Ask(int a_wants);  // chosen in the MCM; done once the game is running again

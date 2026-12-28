@@ -189,7 +189,8 @@ static constexpr std::pair<const char*, int> kTests[]{
 	{ "bSpawnOwned", testing::kOwned },
 	{ "bGiveGold", testing::kGold },
 	{ "bSpawnClear", testing::kClear },
-	{ "bSpawnMessages", testing::kMessages }
+	{ "bSpawnMessages", testing::kMessages },
+	{ "bSpawnPotions", testing::kPotions }
 };
 
 void Settings::TestsDone()
