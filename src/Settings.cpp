@@ -87,9 +87,10 @@ namespace
 		set("iContainerMenu", a_defaults.containerMenu);
 		set("iTradeMenu", a_defaults.tradeMenu);
 		set("iSlowdown", a_defaults.slowdown);
-		set("iSpareOut", a_defaults.spareOut);
-		set("iSpareUp", a_defaults.spareUp);
-		set("iSpareTilt", a_defaults.spareTilt);
+		set("iBeltGap", a_defaults.beltGap);
+		set("iBeltTop", a_defaults.beltTop);
+		set("iBeltLean", a_defaults.beltLean);
+		set("iBeltSize", a_defaults.beltSize);
 		set("iSlotsOnBody", a_defaults.slotsOnBody);
 		set("iCharacter", a_defaults.character);
 		set("iCharacterLight", a_defaults.characterLight);
@@ -299,9 +300,10 @@ void Settings::Load()
 	containerMenu = std::clamp(value("iContainerMenu", 1), 0, 1);
 	tradeMenu = std::clamp(value("iTradeMenu", 1), 0, 1);
 	slowdown = std::clamp(value("iSlowdown", 100), 0, 200);
-	spareOut = std::clamp(value("iSpareOut", 25), 1, 40);
-	spareUp = std::clamp(value("iSpareUp", -6), -30, 30);
-	spareTilt = std::clamp(value("iSpareTilt", 0), -180, 180);
+	beltGap = std::clamp(value("iBeltGap", 11), 1, 40);
+	beltTop = std::clamp(value("iBeltTop", 4), -30, 30);
+	beltLean = std::clamp(value("iBeltLean", 0), -180, 180);
+	beltSize = std::clamp(value("iBeltSize", 100), 40, 150);
 	slotsOnBody = std::clamp(value("iSlotsOnBody", 1), 0, 1);
 	character = std::clamp(value("iCharacter", 1), 0, 1);
 	characterLight = std::clamp(value("iCharacterLight", 2), 0, 2);

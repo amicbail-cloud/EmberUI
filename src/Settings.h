@@ -42,9 +42,10 @@ struct Settings
 	int containerMenu{ 1 };      // and for looting and followers; stealing stays with the game
 	int inventorySlots{ 0 };     // Worn and readied layout: 0 Classic, 1 IED
 	int slowdown{ 100 };         // Hardcore: how strongly what you wear and carry slows you, percent. 0 is not at all
-	int spareOut{ 25 };          // where armour on the belt sits: out from the body,
-	int spareUp{ -6 };           // up,
-	int spareTilt{ 0 };          // and how far it is tipped
+	int beltGap{ 11 };           // where armour on the belt hangs: how far out its back is,
+	int beltTop{ 4 };            // how high its top is,
+	int beltLean{ 0 };           // how far it leans to one side,
+	int beltSize{ 100 };         // and how big it is shown, percent of what suits it
 	int slotsOnBody{ 1 };        // with IED, what hangs in the slots is seen on the player
 	int quickLoot{ 1 };          // container and body contents beside the crosshair
 	int lootScale{ 100 };        // and its size, percent

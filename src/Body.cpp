@@ -1,6 +1,7 @@
 #include "Body.h"
 
 #include "Carry.h"
+#include "Fit.h"
 #include "Rules.h"
 #include "Settings.h"
 
@@ -18,9 +19,10 @@ namespace
 		RE::FormID  id{};
 		const char* node{ "" };
 		bool        left{};
-		int         out{}, up{}, tilt{};  // for what has no place of its own on the skeleton
+		int         out{}, up{}, tilt{}, size{};  // for what has no place of its own on the skeleton
+		int         kind{};
 
-		bool operator==(const Shown& a_other) const { return id == a_other.id && std::string_view(node) == a_other.node && left == a_other.left && out == a_other.out && up == a_other.up && tilt == a_other.tilt; }
+		bool operator==(const Shown& a_other) const { return id == a_other.id && std::string_view(node) == a_other.node && left == a_other.left && out == a_other.out && up == a_other.up && tilt == a_other.tilt && size == a_other.size; }
 	};
 
 	enum class Step
@@ -32,6 +34,7 @@ namespace
 		kLeft,
 		kPlace,
 		kTurn,
+		kSize,
 		kEnable
 	};
 
@@ -40,6 +43,7 @@ namespace
 		Step  step;
 		int   slot{};
 		Shown shown{};
+		fit::Place place{};
 	};
 
 	Shown            now[rules::kSlots]{};  // as IED was last told
@@ -77,13 +81,67 @@ namespace
 		case Kind::kShield: return { a_hung.id, "ShieldBack", false };
 		case Kind::kTorch: return { a_hung.id, "WeaponAxeReverse", false };
 		case Kind::kHead: return { a_hung.id, "ExtraPelvisArmorHelmet1", false };
-		// The same place as a helmet's, but given in full so that it can be set.
+		// Beside where a helmet goes, but worked out from the shape of each.
 		case Kind::kBody:
 		case Kind::kHands:
-		case Kind::kFeet: return { a_hung.id, "NPC Pelvis [Pelv]", false, Settings::Get().spareOut, Settings::Get().spareUp, Settings::Get().spareTilt };
+		case Kind::kFeet: return { a_hung.id, "NPC Pelvis [Pelv]", false, Settings::Get().beltGap, Settings::Get().beltTop, Settings::Get().beltLean, Settings::Get().beltSize, a_hung.kind };
 		case Kind::kAmmo: return { a_hung.id, "Quiver", false };
 		default: return {};
 		}
+	}
+
+	// Every point of the model a thing has when it lies about, as it stands to its own middle.
+	std::vector<fit::Vec> Points(RE::FormID a_id)
+	{
+		std::vector<fit::Vec> out;
+		const auto*           armor = RE::TESForm::LookupByID<RE::TESObjectARMO>(a_id);
+		const char*           path = armor ? armor->worldModels[female ? 1 : 0].GetModel() : nullptr;
+		if (armor && (!path || !*path)) path = armor->worldModels[female ? 0 : 1].GetModel();
+		if (!path || !*path) return out;
+		RE::NiPointer<RE::NiNode>             root;
+		const RE::BSModelDB::DBTraits::ArgsType how{};
+		if (RE::BSModelDB::Demand(path, root, how) != RE::BSResource::ErrorCode::kNone || !root) {
+			logger::warn("{:08X} could not be measured, as {} would not load", a_id, path);
+			return out;
+		}
+		RE::BSVisit::TraverseScenegraphGeometries(root.get(), [&](RE::BSGeometry* a_shape) {
+			auto*       shape = a_shape->AsTriShape();
+			const auto* data = shape && !a_shape->AsDynamicTriShape() ? a_shape->GetGeometryRuntimeData().rendererData : nullptr;
+			if (!data || !data->rawVertexData || !data->vertexDesc.HasFlag(RE::BSGraphics::Vertex::VF_VERTEX)) return RE::BSVisit::BSVisitControl::kContinue;
+			std::uint64_t layout = 0;
+			static_assert(sizeof(layout) == sizeof(data->vertexDesc));
+			std::memcpy(&layout, &data->vertexDesc, sizeof(layout));
+			const std::size_t step = (layout & 0xF) * 4;
+			if (step < 12) return RE::BSVisit::BSVisitControl::kContinue;
+			const std::size_t count = shape->GetTrishapeRuntimeData().vertexCount;
+			for (std::size_t i = 0; i < count; ++i) {
+				RE::NiPoint3 point;
+				std::memcpy(&point, data->rawVertexData + i * step, 12);
+				for (const RE::NiAVObject* node = a_shape; node && node != root.get(); node = node->parent) {
+					point = node->local.translate + node->local.rotate * (point * node->local.scale);
+				}
+				if (std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z) && point.Length() < 500.0f) out.push_back({ point.x, point.y, point.z });
+			}
+			return RE::BSVisit::BSVisitControl::kContinue;
+		});
+		return out;
+	}
+
+	fit::Place Hang(const Shown& a_shown)
+	{
+		using rules::Kind;
+		const auto     kind = static_cast<Kind>(a_shown.kind);
+		const fit::Vec away{ 0.6231f, -0.7821f, 0.0f };  // over the right hip and to the back of it
+		const float    size = (kind == Kind::kBody ? 0.7f : kind == Kind::kFeet ? 0.85f : 1.0f) * static_cast<float>(a_shown.size) / 100.0f;
+		const auto     points = Points(a_shown.id);
+		// How a helmet is turned there. Most armour lies the same way in its own model.
+		const fit::Vec angles{ -180.0f, -24.4f, -138.9f };
+		if (points.size() < 8) return { fit::Times(away, 25.0f), angles, size };
+		const auto place = fit::Hang(points, fit::FromAngles(angles), away, kind != Kind::kFeet, static_cast<float>(a_shown.out), static_cast<float>(a_shown.up),
+			static_cast<float>(a_shown.tilt), size);
+		logger::info("{:08X} measured from {} points: at {:.1f} {:.1f} {:.1f}, turned {:.0f} {:.0f} {:.0f}, size {:.2f}", a_shown.id, points.size(), place.position[0],
+			place.position[1], place.position[2], place.angles[0], place.angles[1], place.angles[2], place.scale);
+		return place;
 	}
 
 	class Answer : public RE::BSScript::IStackCallbackFunctor
@@ -135,11 +193,15 @@ namespace
 			break;
 		case Step::kPlace:
 			function = "SetItemPositionActor";
-			args = make(actor, plugin, name, bool{ female }, std::vector<float>{ 0.623f * static_cast<float>(a_call.shown.out), -0.782f * static_cast<float>(a_call.shown.out), static_cast<float>(a_call.shown.up) });
+			args = make(actor, plugin, name, bool{ female }, std::vector<float>(a_call.place.position.begin(), a_call.place.position.end()));
 			break;
 		case Step::kTurn:
 			function = "SetItemRotationActor";
-			args = make(actor, plugin, name, bool{ female }, std::vector<float>{ -180.0f + static_cast<float>(a_call.shown.tilt), -24.4f, -138.9f });
+			args = make(actor, plugin, name, bool{ female }, std::vector<float>(a_call.place.angles.begin(), a_call.place.angles.end()));
+			break;
+		case Step::kSize:
+			function = "SetItemScaleActor";
+			args = make(actor, plugin, name, bool{ female }, float{ a_call.place.scale });
 			break;
 		case Step::kEnable:
 			function = "SetItemEnabledActor";
@@ -181,8 +243,10 @@ namespace
 				calls.push_back({ Step::kCount, i });
 				if (want[i].left) calls.push_back({ Step::kLeft, i });
 				if (want[i].out) {
-					calls.push_back({ Step::kPlace, i, want[i] });
-					calls.push_back({ Step::kTurn, i, want[i] });
+					const auto place = Hang(want[i]);
+					calls.push_back({ Step::kPlace, i, want[i], place });
+					calls.push_back({ Step::kTurn, i, want[i], place });
+					calls.push_back({ Step::kSize, i, want[i], place });
 				}
 				calls.push_back({ Step::kEnable, i });
 			}

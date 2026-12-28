@@ -1,0 +1,124 @@
+#pragma once
+
+// How a piece of armour hangs from the hip: its longest side straight down and its flattest against you. Nothing from
+// the game in here, so it can be checked on its own.
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
+namespace fit
+{
+	using Vec = std::array<float, 3>;
+	using Mat = std::array<Vec, 3>;  // rows
+
+	inline float Dot(const Vec& a, const Vec& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+	inline Vec   Times(const Vec& a, float b) { return { a[0] * b, a[1] * b, a[2] * b }; }
+	inline Vec   Plus(const Vec& a, const Vec& b) { return { a[0] + b[0], a[1] + b[1], a[2] + b[2] }; }
+	inline Vec   Cross(const Vec& a, const Vec& b) { return { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] }; }
+	inline Vec   Turn(const Mat& m, const Vec& v) { return { Dot(m[0], v), Dot(m[1], v), Dot(m[2], v) }; }
+
+	// The game's way of turning by three angles, in degrees.
+	inline Mat FromAngles(const Vec& a_degrees)
+	{
+		constexpr float k = 3.14159265f / 180.0f;
+		const float     cx = std::cos(a_degrees[0] * k), sx = std::sin(a_degrees[0] * k), cy = std::cos(a_degrees[1] * k), sy = std::sin(a_degrees[1] * k),
+		            cz = std::cos(a_degrees[2] * k), sz = std::sin(a_degrees[2] * k);
+		return { { { cy * cz, cy * sz, -sy }, { sx * sy * cz - cx * sz, sx * sy * sz + cx * cz, sx * cy }, { cx * sy * cz + sx * sz, cx * sy * sz - sx * cz, cx * cy } } };
+	}
+
+	inline Vec ToAngles(const Mat& m)
+	{
+		constexpr float k = 180.0f / 3.14159265f;
+		const float     s = std::clamp(-m[0][2], -1.0f, 1.0f);
+		if (std::abs(s) > 0.99999f) return { std::atan2(s > 0 ? m[1][0] : -m[1][0], m[1][1]) * k, std::asin(s) * k, 0.0f };
+		return { std::atan2(m[1][2], m[2][2]) * k, std::asin(s) * k, std::atan2(m[0][1], m[0][0]) * k };
+	}
+
+	// The directions a shape is longest and flattest in, as the ones it is spread out most and least along.
+	inline Mat Axes(const std::vector<Vec>& a_points)
+	{
+		Vec mean{};
+		for (const auto& p : a_points) mean = Plus(mean, Times(p, 1.0f / static_cast<float>(a_points.size())));
+		float a[3][3]{}, v[3][3]{ { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+		for (const auto& p : a_points) {
+			for (int i = 0; i < 3; ++i) {
+				for (int j = 0; j < 3; ++j) a[i][j] += (p[i] - mean[i]) * (p[j] - mean[j]) / static_cast<float>(a_points.size());
+			}
+		}
+		for (int sweep = 0; sweep < 30; ++sweep) {
+			for (int p = 0; p < 2; ++p) {
+				for (int q = p + 1; q < 3; ++q) {
+					if (std::abs(a[p][q]) < 1e-7f) continue;
+					const float theta = (a[q][q] - a[p][p]) / (2.0f * a[p][q]);
+					const float t = (theta >= 0 ? 1.0f : -1.0f) / (std::abs(theta) + std::sqrt(theta * theta + 1.0f));
+					const float c = 1.0f / std::sqrt(t * t + 1.0f), s = t * c;
+					for (int k = 0; k < 3; ++k) {
+						const float x = a[k][p], y = a[k][q];
+						a[k][p] = c * x - s * y;
+						a[k][q] = s * x + c * y;
+					}
+					for (int k = 0; k < 3; ++k) {
+						const float x = a[p][k], y = a[q][k];
+						a[p][k] = c * x - s * y;
+						a[q][k] = s * x + c * y;
+					}
+					for (int k = 0; k < 3; ++k) {
+						const float x = v[k][p], y = v[k][q];
+						v[k][p] = c * x - s * y;
+						v[k][q] = s * x + c * y;
+					}
+				}
+			}
+		}
+		std::array<int, 3> order{ 0, 1, 2 };
+		std::sort(order.begin(), order.end(), [&](int x, int y) { return a[x][x] > a[y][y]; });
+		Mat out;
+		for (int i = 0; i < 3; ++i) out[i] = { v[0][order[i]], v[1][order[i]], v[2][order[i]] };
+		return out;  // longest first
+	}
+
+	struct Place
+	{
+		Vec   position{}, angles{};
+		float scale{ 1.0f };
+	};
+
+	// a_out: away from the hip. a_gap: how far from the middle of the hips its back is. a_top: how high its top is.
+	// a_base: the turn it is taken from, which decides which end is up and which side is seen. a_tip: that turn has the
+	// end that should hang down pointing away from you.
+	inline Place Hang(const std::vector<Vec>& a_points, const Mat& a_base, const Vec& a_out, bool a_tip, float a_gap, float a_top, float a_lean, float a_scale)
+	{
+		const Mat   axes = Axes(a_points);
+		const Vec   up{ 0, 0, 1 };
+		const Vec   down = a_tip ? a_out : Vec{ 0, 0, -1 };  // where these are, as it is turned to begin with
+		const Vec   seen = a_tip ? up : a_out;
+		Vec         length = axes[0], flat = axes[2];
+		if (Dot(Turn(a_base, length), down) > 0) length = Times(length, -1.0f);
+		if (Dot(Turn(a_base, flat), seen) < 0) flat = Times(flat, -1.0f);
+		constexpr float k = 3.14159265f / 180.0f;
+		const Vec       across = Cross(a_out, up);
+		// Leaned to one side or the other, still flat against the hip.
+		const Vec top = Plus(Times(up, std::cos(a_lean * k)), Times(across, std::sin(a_lean * k)));
+		const Vec side = Cross(flat, length), to = Cross(a_out, top);
+		Place     place;
+		Mat       turn;
+		for (int i = 0; i < 3; ++i) {
+			for (int j = 0; j < 3; ++j) turn[i][j] = a_out[i] * flat[j] + top[i] * length[j] + to[i] * side[j];
+		}
+		Vec low{ 1e9f, 1e9f, 1e9f }, high{ -1e9f, -1e9f, -1e9f };
+		for (const auto& p : a_points) {
+			const Vec at = Times(Turn(turn, p), a_scale);
+			const Vec in{ Dot(at, a_out), Dot(at, across), at[2] };
+			for (int i = 0; i < 3; ++i) {
+				low[i] = std::min(low[i], in[i]);
+				high[i] = std::max(high[i], in[i]);
+			}
+		}
+		place.position = Plus(Plus(Times(a_out, a_gap - low[0]), Times(across, -(low[1] + high[1]) * 0.5f)), Times(up, a_top - high[2]));
+		place.angles = ToAngles(turn);
+		place.scale = a_scale;
+		return place;
+	}
+}

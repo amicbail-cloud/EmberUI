@@ -874,10 +874,10 @@
           }
         },
         {
-          "id": "iSpareOut:Main",
+          "id": "iBeltGap:Main",
           "type": "slider",
           "text": "Armour on belt: out from body",
-          "help": "How far a chest piece, boots or gauntlets on your belt sit from your body. A helmet has a place of its own that is already set.",
+          "help": "A chest piece, boots or gauntlets hang flat against your hip. Lower brings them closer, higher moves them out if they cut into what you are wearing. A helmet has a place of its own.",
           "valueOptions": {
             "min": 1,
             "max": 40,
@@ -887,10 +887,10 @@
           }
         },
         {
-          "id": "iSpareUp:Main",
+          "id": "iBeltTop:Main",
           "type": "slider",
           "text": "Armour on belt: height",
-          "help": "Higher or lower on your hip.",
+          "help": "How high up the top of it is.",
           "valueOptions": {
             "min": -30,
             "max": 30,
@@ -900,15 +900,28 @@
           }
         },
         {
-          "id": "iSpareTilt:Main",
+          "id": "iBeltLean:Main",
           "type": "slider",
-          "text": "Armour on belt: tilt",
-          "help": "Tips it towards you or away. Try 90 or -90 if it sticks out flat.",
+          "text": "Armour on belt: lean",
+          "help": "Leans it to one side. 180 turns it upside down.",
           "valueOptions": {
             "min": -180,
             "max": 180,
             "step": 5,
             "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iBeltSize:Main",
+          "type": "slider",
+          "text": "Armour on belt: size",
+          "help": "Each kind already has a size that suits it: chest pieces are shown smallest. 100 is normal.",
+          "valueOptions": {
+            "min": 40,
+            "max": 150,
+            "step": 5,
+            "formatString": "{0}%",
             "sourceType": "ModSettingInt"
           }
         },

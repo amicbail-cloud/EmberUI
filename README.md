@@ -2,7 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.58
+## Status: 0.1.59
+
+0.1.59: a chest piece, boots or gauntlets on the belt are measured from their own model, so that each hangs straight down with its flat
+side against the hip, and chest pieces and boots are shown a little smaller. Before, all three stuck out at one fixed angle. Four
+sliders in the MCM: out from body, height, lean and size. Not yet tried in game.
 
 0.1.58: without Hardcore, putting away a weapon when every place for it on your body is taken sends the one in its spot back to your
 inventory, and says so. Not yet tried in game.
