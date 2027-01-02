@@ -7,6 +7,8 @@ namespace favourites
 	void Install(bool (*a_viewReady)(), void (*a_frame)());  // once, at kDataLoaded
 	void Reset();                                            // after a load or a new game
 	bool Open();                                             // the wheel is standing in for the game's menu
+	void ShowWheel();     // open it as the wheel, from the list
+	void ShowGameList();  // open the game's own list
 
 	// "favourites":{..} or "favourites":null
 	std::string Update(RE::PlayerCharacter* a_player);

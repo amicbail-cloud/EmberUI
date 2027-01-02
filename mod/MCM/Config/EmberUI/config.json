@@ -5,494 +5,1024 @@
   "content": [
     {
       "type": "header",
-      "text": "All parts"
+      "text": "EmberUI"
     },
     {
-      "type": "header",
-      "text": "Fading"
-    },
-    {
-      "id": "iAll:Main",
-      "type": "enum",
-      "text": "Show everything",
-      "help": "Sets every part that is on 'Same as everything' below. Dynamic: parts appear when they matter. Always off: EmberUI's parts are hidden, and the game's own prompt and notifications come back.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iCalmDelay:Main",
-      "type": "slider",
-      "text": "Seconds before Dynamic parts fade",
-      "help": "How long a Dynamic part stays on screen after it last changed or was needed.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "min": 1,
-        "max": 15,
-        "step": 1
-      }
-    },
-    {
-      "id": "bReset:Main",
-      "type": "toggle",
-      "text": "Reset to defaults",
-      "help": "Turn on, then close the menu: everything goes back to Always on, in its starting position, with realistic, dynamic effects. The switch turns itself off again.",
-      "valueOptions": {
-        "sourceType": "ModSettingBool"
-      }
-    },
-    {
-      "type": "empty"
-    },
-    {
-      "type": "header",
-      "text": "Elemental effects"
-    },
-    {
-      "type": "header",
-      "text": ""
-    },
-    {
-      "id": "iFxStyle:Main",
-      "type": "enum",
-      "text": "Effect style",
-      "help": "Realistic effect: fire, frost, shock, poison and other magic show on weapon, spell and ammo names, and on your bars when you are hit. No effect: plain text and bars.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "No effect",
-          "Realistic effect"
-        ]
-      }
-    },
-    {
-      "id": "iFxWeapons:Main",
-      "type": "enum",
-      "text": "Weapon and spell effects",
-      "help": "Dynamic: plays for a few seconds when you equip or change weapons or spells, then plain text. Uses the seconds set above.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iFxBars:Main",
-      "type": "enum",
-      "text": "Status bar effects",
-      "help": "Dynamic: the health, magicka or stamina bar reacts for a moment when something magical hits it. Always off: bars never change.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Dynamic",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iEnemyLevel:Main",
-      "type": "enum",
-      "text": "Enemy level",
-      "help": "Shown: the enemy health bar has the enemy's level beside the name. Hidden: name and health only.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Hidden",
-          "Shown"
-        ]
-      }
-    },
-    {
-      "id": "iQuickLoot:Main",
-      "type": "enum",
-      "text": "Quick loot",
-      "help": "On: looking at a container or body lists its contents beside the crosshair, with take, take all and search. Off: the game's own prompt only. Hidden during combat.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Off",
-          "On"
-        ]
-      }
-    },
-    {
-      "type": "empty"
-    },
-    {
-      "type": "header",
-      "text": "Dialogue"
-    },
-    {
-      "type": "header",
-      "text": ""
-    },
-    {
-      "id": "iDialogue:Main",
-      "type": "enum",
-      "text": "EmberUI dialogue",
-      "help": "On: conversations use EmberUI's choices and subtitles. Off: the game's own screen.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Off",
-          "On"
-        ]
-      }
-    },
-    {
-      "id": "iDialogueSide:Main",
-      "type": "enum",
-      "text": "Choices on",
-      "help": "Which side of the screen the choices slide out from.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Right",
-          "Left"
-        ]
-      }
-    },
-    {
-      "id": "iDialogueName:Main",
-      "type": "enum",
-      "text": "Speaker's name",
-      "help": "Show who is speaking above the choices and the subtitle.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Off",
-          "On"
-        ]
-      }
-    },
-    {
-      "id": "iSubtitles:Main",
-      "type": "enum",
-      "text": "EmberUI subtitles",
-      "help": "On: EmberUI draws all subtitles. Off: the game's own. The game's subtitle options still decide whether they show.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Off",
-          "On"
-        ]
-      }
-    },
-    {
-      "id": "iFont:Main",
-      "type": "enum",
-      "text": "Lettering",
-      "help": "Used for conversation choices and all subtitles.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Standard",
-          "Garamond",
-          "Cinzel",
-          "Almendra (fantasy)",
-          "IM Fell (old book)",
-          "MedievalSharp",
-          "Uncial (Celtic)",
-          "Pirata (gothic)",
-          "Dancing Script (cursive)",
-          "Great Vibes (flowing)",
-          "Caveat (handwritten)"
-        ]
-      }
-    },
-    {
-      "id": "iSubtitleSize:Main",
-      "type": "slider",
-      "text": "Subtitle and dialogue size",
-      "help": "Size of subtitles and the conversation choices, as a percentage.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "min": 50,
-        "max": 200,
-        "step": 5
-      }
-    },
-    {
-      "id": "iSubtitlePlace:Main",
-      "type": "enum",
-      "text": "Background subtitles",
-      "help": "Where lines spoken around you appear.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Top left",
-          "Top centre",
-          "Top right",
-          "Left centre",
-          "Right centre",
-          "Bottom left",
-          "Bottom centre",
-          "Bottom right",
-          "Above the speaker"
-        ]
-      }
-    },
-    {
-      "id": "iTalkSubtitlePlace:Main",
-      "type": "enum",
-      "text": "Conversation subtitles",
-      "help": "Where the other person's lines appear while talking. Positions on the same side as the choices can overlap them.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Top left",
-          "Top centre",
-          "Top right",
-          "Left centre",
-          "Right centre",
-          "Bottom left",
-          "Bottom centre",
-          "Bottom right",
-          "Above the speaker"
-        ]
-      }
-    },
-    {
-      "type": "empty"
-    },
-    {
-      "type": "header",
-      "text": "Each part"
-    },
-    {
-      "type": "header",
-      "text": ""
-    },
-    {
-      "id": "iHealthShow:Main",
-      "type": "enum",
-      "text": "Health bar",
-      "help": "Dynamic: shows when you are hurt, in combat or when health changes. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iMagickaShow:Main",
-      "type": "enum",
-      "text": "Magicka bar",
-      "help": "Dynamic: shows when magicka is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iStaminaShow:Main",
-      "type": "enum",
-      "text": "Stamina bar",
-      "help": "Dynamic: shows when stamina is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iLevelShow:Main",
-      "type": "enum",
-      "text": "Level and experience",
-      "help": "Dynamic: shows when you gain experience or level up. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iCarryGoldShow:Main",
-      "type": "enum",
-      "text": "Carry weight and gold",
-      "help": "Dynamic: shows when either changes, and while you are over-encumbered. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iClockShow:Main",
-      "type": "enum",
-      "text": "Clock, date and moon",
-      "help": "Dynamic: shows when you arrive somewhere. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iLocationShow:Main",
-      "type": "enum",
-      "text": "Location",
-      "help": "Dynamic: shows when you arrive somewhere new. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iCompassShow:Main",
-      "type": "enum",
-      "text": "Compass",
-      "help": "Dynamic: shows in combat and when a marker appears or goes. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iCrosshairShow:Main",
-      "type": "enum",
-      "text": "Crosshair",
-      "help": "Dynamic: shows in combat, with a weapon out and at things you can use. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iEquipmentShow:Main",
-      "type": "enum",
-      "text": "Weapons, spells and shout",
-      "help": "Dynamic: shows for a few seconds when you equip or swap, and when your shout is used and ready again. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iPromptShow:Main",
-      "type": "enum",
-      "text": "Activation prompt and theft warning",
-      "help": "Dynamic: shows only when there is something to use, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iEnemyShow:Main",
-      "type": "enum",
-      "text": "Enemy health",
-      "help": "Dynamic: shows only when there is an enemy to show, the same as Always on. Always on: stays visible. Always off: hidden.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iNotificationsShow:Main",
-      "type": "enum",
-      "text": "Notifications",
-      "help": "Dynamic: shows only when a message arrives, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
-    },
-    {
-      "id": "iSneakShow:Main",
-      "type": "enum",
-      "text": "Sneak eye",
-      "help": "Dynamic: shows when you start sneaking and while anyone is noticing you. Always on: stays while you sneak. Always off: the game's own comes back.",
-      "valueOptions": {
-        "sourceType": "ModSettingInt",
-        "options": [
-          "Same as everything",
-          "Dynamic",
-          "Always on",
-          "Always off"
-        ]
-      }
+      "type": "text",
+      "text": "Choose a section in the list."
     }
   ],
   "pages": [
     {
-      "pageDisplayName": "Compass and quests",
+      "pageDisplayName": "General",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "All parts"
+        },
+        {
+          "id": "iAll:Main",
+          "type": "enum",
+          "text": "Show everything",
+          "help": "Sets every part that is on 'Same as everything' below. Dynamic: parts appear when they matter. Always off: EmberUI's parts are hidden, and the game's own prompt and notifications come back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Fading"
+        },
+        {
+          "id": "iCalmDelay:Main",
+          "type": "slider",
+          "text": "Seconds before Dynamic parts fade",
+          "help": "How long a Dynamic part stays on screen after it last changed or was needed.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 1,
+            "max": 15,
+            "step": 1
+          }
+        },
+        {
+          "type": "header",
+          "text": "Defaults"
+        },
+        {
+          "id": "bReset:Main",
+          "type": "toggle",
+          "text": "Reset to defaults",
+          "help": "Turn on, then close the menu: everything goes back to Always on, in its starting position, with realistic, dynamic effects. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "HUD parts",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "HUD style"
+        },
+        {
+          "id": "iHudStyle:Main",
+          "type": "enum",
+          "text": "HUD style",
+          "help": "Classic: bars, weapons and shout each in their own place. Corner: weapons, spells, shout and arrows as pictures with health, magicka and stamina curved round them, the largest outside. Compact: one card with your level, bars, gold, weight, time, armour, resistances and speed, in dark tones and creams. Each style keeps its own arrangement: see Screen layout. For Compact, see also Compact card.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Classic",
+              "Corner",
+              "Compact"
+            ]
+          }
+        },
+        {
+          "id": "iHandsStyle:Main",
+          "type": "enum",
+          "text": "Weapon and spell names",
+          "help": "For the Classic and Compact HUD styles. Shown: the name, its enchantment or cost, and a picture. Hidden: only the picture, with its charge under it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Shown",
+              "Hidden, pictures only"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Each part"
+        },
+        {
+          "id": "iHealthShow:Main",
+          "type": "enum",
+          "text": "Health bar",
+          "help": "Dynamic: shows when you are hurt, in combat or when health changes. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iMagickaShow:Main",
+          "type": "enum",
+          "text": "Magicka bar",
+          "help": "Dynamic: shows when magicka is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iStaminaShow:Main",
+          "type": "enum",
+          "text": "Stamina bar",
+          "help": "Dynamic: shows when stamina is not full, in combat or when it changes. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iLevelShow:Main",
+          "type": "enum",
+          "text": "Level and experience",
+          "help": "Dynamic: shows when you gain experience or level up. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCarryGoldShow:Main",
+          "type": "enum",
+          "text": "Carry weight and gold",
+          "help": "Dynamic: shows when either changes, and while you are over-encumbered. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iNeedsShow:Main",
+          "type": "enum",
+          "text": "Hunger, sleep and cold",
+          "help": "In Survival Mode, beside carry weight and gold. Dynamic: shown for a few seconds when one of them gets better or worse by a stage.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iStatsShow:Main",
+          "type": "enum",
+          "text": "Armour, resistances and speed",
+          "help": "For the Compact HUD style, along the bottom of its card. Dynamic: shown for a few seconds when one of them changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iClockShow:Main",
+          "type": "enum",
+          "text": "Clock, date and moon",
+          "help": "Dynamic: shows when you arrive somewhere. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iLocationShow:Main",
+          "type": "enum",
+          "text": "Location",
+          "help": "Dynamic: shows when you arrive somewhere new. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompassShow:Main",
+          "type": "enum",
+          "text": "Compass",
+          "help": "Dynamic: shows in combat and when a marker appears or goes. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCrosshairShow:Main",
+          "type": "enum",
+          "text": "Crosshair",
+          "help": "Dynamic: shows in combat, with a weapon out and at things you can use. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iEquipmentShow:Main",
+          "type": "enum",
+          "text": "Weapons, spells and shout",
+          "help": "Dynamic: shows for a few seconds when you equip or swap, and when your shout is used and ready again. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iPromptShow:Main",
+          "type": "enum",
+          "text": "Activation prompt and theft warning",
+          "help": "Dynamic: shows only when there is something to use, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iEnemyShow:Main",
+          "type": "enum",
+          "text": "Enemy health",
+          "help": "Dynamic: shows only when there is an enemy to show, the same as Always on. Always on: stays visible. Always off: hidden.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iNotificationsShow:Main",
+          "type": "enum",
+          "text": "Notifications",
+          "help": "Dynamic: shows only when a message arrives, the same as Always on. Always on: stays visible. Always off: the game's own comes back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iSneakShow:Main",
+          "type": "enum",
+          "text": "Sneak eye",
+          "help": "Dynamic: shows when you start sneaking and while anyone is noticing you. Always on: stays while you sneak. Always off: the game's own comes back.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Enemies"
+        },
+        {
+          "id": "iEnemyLevel:Main",
+          "type": "enum",
+          "text": "Enemy level",
+          "help": "Shown: the enemy health bar has the enemy's level beside the name. Hidden: name and health only.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Hidden",
+              "Shown"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Compact card",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Compact HUD style: the whole card"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactCardShow:Main",
+          "type": "enum",
+          "text": "Whole card",
+          "help": "Sets everything on the card at once. A row or part with its own choice below keeps it. Same as HUD parts: each part follows its switch on the HUD parts page.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as HUD parts",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactTimeShow:Main",
+          "type": "enum",
+          "text": "Time",
+          "help": "Dynamic: shown for a few seconds when you arrive somewhere.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Progress, gold and weight"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactTopShow:Main",
+          "type": "enum",
+          "text": "Whole row",
+          "help": "Sets this row at once. A part with its own choice below keeps it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactTopWake:Main",
+          "type": "enum",
+          "text": "When one changes, show",
+          "help": "For what is Dynamic. Just that part: only what changed appears. The whole row: everything in this row appears with it. The whole card: everything on the card does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Just that part",
+              "The whole row",
+              "The whole card"
+            ]
+          }
+        },
+        {
+          "id": "iCompactProgressShow:Main",
+          "type": "enum",
+          "text": "Progress to the next level",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactGoldShow:Main",
+          "type": "enum",
+          "text": "Gold",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactLoadShow:Main",
+          "type": "enum",
+          "text": "Carry weight",
+          "help": "Dynamic: shown for a few seconds when it changes, and while you carry too much.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Level and bars"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactBarsShow:Main",
+          "type": "enum",
+          "text": "Whole row",
+          "help": "Sets this row at once. A part with its own choice below keeps it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactBarsWake:Main",
+          "type": "enum",
+          "text": "When one changes, show",
+          "help": "For what is Dynamic. Just that part: only what changed appears. The whole row: everything in this row appears with it. The whole card: everything on the card does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Just that part",
+              "The whole row",
+              "The whole card"
+            ]
+          }
+        },
+        {
+          "id": "iCompactDiamondShow:Main",
+          "type": "enum",
+          "text": "Level",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactHealthShow:Main",
+          "type": "enum",
+          "text": "Health",
+          "help": "Dynamic: shown for a few seconds when it changes, in combat, and until it is full again.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactMagickaShow:Main",
+          "type": "enum",
+          "text": "Magicka",
+          "help": "Dynamic: shown for a few seconds when it changes, in combat, and until it is full again.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactStaminaShow:Main",
+          "type": "enum",
+          "text": "Stamina",
+          "help": "Dynamic: shown for a few seconds when it changes, in combat, and until it is full again.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Food, warmth and rest"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactNeedsShow:Main",
+          "type": "enum",
+          "text": "Whole row",
+          "help": "Sets this row at once. A part with its own choice below keeps it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactNeedsWake:Main",
+          "type": "enum",
+          "text": "When one changes, show",
+          "help": "For what is Dynamic. Just that part: only what changed appears. The whole row: everything in this row appears with it. The whole card: everything on the card does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Just that part",
+              "The whole row",
+              "The whole card"
+            ]
+          }
+        },
+        {
+          "id": "iCompactFoodShow:Main",
+          "type": "enum",
+          "text": "Food",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactWarmthShow:Main",
+          "type": "enum",
+          "text": "Warmth",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactRestShow:Main",
+          "type": "enum",
+          "text": "Rest",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Armour, resistances and speed"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactFiguresShow:Main",
+          "type": "enum",
+          "text": "Whole row",
+          "help": "Sets this row at once. A part with its own choice below keeps it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactFiguresWake:Main",
+          "type": "enum",
+          "text": "When one changes, show",
+          "help": "For what is Dynamic. Just that part: only what changed appears. The whole row: everything in this row appears with it. The whole card: everything on the card does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Just that part",
+              "The whole row",
+              "The whole card"
+            ]
+          }
+        },
+        {
+          "id": "iCompactArmourShow:Main",
+          "type": "enum",
+          "text": "Armour",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactFireShow:Main",
+          "type": "enum",
+          "text": "Fire resistance",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactFrostShow:Main",
+          "type": "enum",
+          "text": "Frost resistance",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactShockShow:Main",
+          "type": "enum",
+          "text": "Shock resistance",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactPoisonShow:Main",
+          "type": "enum",
+          "text": "Poison resistance",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactSpeedShow:Main",
+          "type": "enum",
+          "text": "Speed",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Effects",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Elemental effects"
+        },
+        {
+          "id": "iFxStyle:Main",
+          "type": "enum",
+          "text": "Effect style",
+          "help": "Realistic effect: fire, frost, shock, poison and other magic show on weapon, spell and ammo names, and on your bars when you are hit. No effect: plain text and bars.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "No effect",
+              "Realistic effect"
+            ]
+          }
+        },
+        {
+          "id": "iFxWeapons:Main",
+          "type": "enum",
+          "text": "Weapon and spell effects",
+          "help": "Dynamic: plays for a few seconds when you equip or change weapons or spells, then plain text. Uses the seconds set above.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iFxBars:Main",
+          "type": "enum",
+          "text": "Status bar effects",
+          "help": "Dynamic: the health, magicka or stamina bar reacts for a moment when something magical hits it. Always off: bars never change.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Dynamic",
+              "Always off"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Dialogue",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Conversations"
+        },
+        {
+          "id": "iDialogue:Main",
+          "type": "enum",
+          "text": "EmberUI dialogue",
+          "help": "On: conversations use EmberUI's choices and subtitles. Off: the game's own screen.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iDialogueSide:Main",
+          "type": "enum",
+          "text": "Choices on",
+          "help": "Which side of the screen the choices slide out from.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Right",
+              "Left"
+            ]
+          }
+        },
+        {
+          "id": "iDialogueName:Main",
+          "type": "enum",
+          "text": "Speaker's name",
+          "help": "Show who is speaking above the choices and the subtitle.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Message boxes"
+        },
+        {
+          "id": "iMessageBoxes:Main",
+          "type": "enum",
+          "text": "EmberUI message boxes",
+          "help": "On: messages that ask you to press OK or choose something use EmberUI's box. Off: the game's own.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Subtitles"
+        },
+        {
+          "id": "iSubtitles:Main",
+          "type": "enum",
+          "text": "EmberUI subtitles",
+          "help": "On: EmberUI draws all subtitles. Off: the game's own. The game's subtitle options still decide whether they show.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iFont:Main",
+          "type": "enum",
+          "text": "Lettering",
+          "help": "Used for conversation choices and all subtitles.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Standard",
+              "Garamond",
+              "Cinzel",
+              "Almendra (fantasy)",
+              "IM Fell (old book)",
+              "MedievalSharp",
+              "Uncial (Celtic)",
+              "Pirata (gothic)",
+              "Dancing Script (cursive)",
+              "Great Vibes (flowing)",
+              "Caveat (handwritten)"
+            ]
+          }
+        },
+        {
+          "id": "iSubtitleSize:Main",
+          "type": "slider",
+          "text": "Subtitle and dialogue size",
+          "help": "Size of subtitles and the conversation choices, as a percentage.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 50,
+            "max": 200,
+            "step": 5
+          }
+        },
+        {
+          "id": "iSubtitlePlace:Main",
+          "type": "enum",
+          "text": "Background subtitles",
+          "help": "Where lines spoken around you appear.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right",
+              "Above the speaker"
+            ]
+          }
+        },
+        {
+          "id": "iTalkSubtitlePlace:Main",
+          "type": "enum",
+          "text": "Conversation subtitles",
+          "help": "Where the other person's lines appear while talking. Positions on the same side as the choices can overlap them.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Top left",
+              "Top centre",
+              "Top right",
+              "Left centre",
+              "Right centre",
+              "Bottom left",
+              "Bottom centre",
+              "Bottom right",
+              "Above the speaker"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Compass",
+      "cursorFillMode": "topToBottom",
       "content": [
         {
           "type": "header",
           "text": "Compass"
-        },
-        {
-          "type": "header",
-          "text": ""
         },
         {
           "id": "iCompassDetails:Main",
@@ -572,14 +1102,16 @@
               "Shown"
             ]
           }
-        },
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Quests",
+      "cursorFillMode": "topToBottom",
+      "content": [
         {
           "type": "header",
           "text": "Quests"
-        },
-        {
-          "type": "header",
-          "text": ""
         },
         {
           "id": "iQuestStyle:Main",
@@ -610,15 +1142,337 @@
       ]
     },
     {
-      "pageDisplayName": "Favourites wheel",
+      "pageDisplayName": "Quick loot",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Quick loot"
+        },
+        {
+          "id": "iQuickLoot:Main",
+          "type": "enum",
+          "text": "Quick loot",
+          "help": "On: looking at a container or body lists its contents beside the crosshair, with take, take all and search. Off: the game's own prompt only. Hidden during combat.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iLootScale:Main",
+          "type": "slider",
+          "text": "Quick loot size",
+          "help": "How big the quick loot panel beside the crosshair is drawn.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "min": 60,
+            "max": 180,
+            "step": 5,
+            "formatString": "{0}%"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Inventory",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Screens"
+        },
+        {
+          "id": "iInventory:Main",
+          "type": "enum",
+          "text": "Items menu",
+          "help": "EmberUI: its own screen opens when you choose Items. Game's own: the menu as before.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Game's own",
+              "EmberUI"
+            ]
+          }
+        },
+        {
+          "id": "iMagicMenu:Main",
+          "type": "enum",
+          "text": "Magic menu",
+          "help": "EmberUI: its own magic screen opens when you choose Magic.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Game's own",
+              "EmberUI"
+            ]
+          }
+        },
+        {
+          "id": "iContainerMenu:Main",
+          "type": "enum",
+          "text": "Containers",
+          "help": "EmberUI's screen for looting, followers, stealing and pickpocketing.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Game's own",
+              "EmberUI"
+            ]
+          }
+        },
+        {
+          "id": "iTradeMenu:Main",
+          "type": "enum",
+          "text": "Trading",
+          "help": "EmberUI's screen for buying from and selling to merchants, at the game's own prices.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Game's own",
+              "EmberUI"
+            ]
+          }
+        },
+        {
+          "id": "iCharacter:Main",
+          "type": "enum",
+          "text": "Your character",
+          "help": "Shows your character beside the inventory. The camera moves round to face them and goes back when you close it. Not on a horse, sitting or swimming.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iCharacterLight:Main",
+          "type": "enum",
+          "text": "Light on your character",
+          "help": "A soft light beside the camera while the inventory is open.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "Only in the dark",
+              "On"
+            ]
+          }
+        },
+        {
+          "type": "header",
+          "text": "Style and rules"
+        },
+        {
+          "id": "iInventoryStyle:Main",
+          "type": "enum",
+          "text": "Style",
+          "help": "Traditional: a list. Pockets: a box for each thing, as in Morrowind. Packed: boxes too, with each thing taking up its real size. This is only how things look: carry weight works as in the game.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Traditional",
+              "Pockets",
+              "Packed"
+            ]
+          }
+        },
+        {
+          "id": "iHardcore:Main",
+          "type": "enum",
+          "text": "Hardcore carry capacity",
+          "help": "The only setting that limits what you carry by more than weight. Works with any style. Weapons and armour must be worn, stowed in a slot or held, and small things go in a pouch. Ten potions and poisons, and ten kinds of arrows and bolts, have rows of their own. Picking up a weapon asks: equip it, or stow it. What was there moves to a free slot, or is dropped if there is none. Keep a spare save before turning on.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iSlowdown:Main",
+          "type": "slider",
+          "text": "Hardcore: slowed by what you carry",
+          "help": "The more you wear, stow and hold, and the bigger it is, the slower you are. A full set of armour with a sword and shield is free. The more stamina you have, the less it slows you. 100 is normal, 0 turns it off.",
+          "valueOptions": {
+            "min": 0,
+            "max": 200,
+            "step": 10,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iInventorySlots:Main",
+          "type": "enum",
+          "text": "Worn and readied",
+          "help": "Classic: the game's own slots. IED: adds the back, hip and dagger slots, which need Immersive Equipment Displays.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Classic",
+              "IED"
+            ]
+          }
+        },
+        {
+          "id": "iSlotsOnBody:Main",
+          "type": "enum",
+          "text": "Show slots on your body",
+          "help": "Needs Immersive Equipment Displays. What you put in each slot is seen on your body. Fill a slot from the inventory with Place, or move things about under Worn and readied. Off leaves it all to IED.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iBottles:Main",
+          "type": "enum",
+          "text": "Potions on your belt",
+          "help": "Hardcore only, and needs Immersive Equipment Displays. Each potion and poison you carry is seen round your belt.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "iBottleTop:Main",
+          "type": "slider",
+          "text": "Potions on your belt: height",
+          "help": "Higher or lower.",
+          "valueOptions": {
+            "min": -20,
+            "max": 25,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iBottleSize:Main",
+          "type": "slider",
+          "text": "Potions on your belt: size",
+          "help": "100 is a quarter of a bottle's real size.",
+          "valueOptions": {
+            "min": 50,
+            "max": 400,
+            "step": 10,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iBeltGap:Main",
+          "type": "slider",
+          "text": "Armour on belt: out from body",
+          "help": "A chest piece, boots or gauntlets hang flat against your hip. Lower brings them closer, higher moves them out if they cut into what you are wearing. In Hardcore armour hangs from either hip, in place of a weapon.",
+          "valueOptions": {
+            "min": 1,
+            "max": 40,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iBeltTop:Main",
+          "type": "slider",
+          "text": "Armour on belt: height",
+          "help": "How high up the top of it is.",
+          "valueOptions": {
+            "min": -30,
+            "max": 30,
+            "step": 1,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iBeltLean:Main",
+          "type": "slider",
+          "text": "Armour on belt: lean",
+          "help": "Leans it to one side. 180 turns it upside down.",
+          "valueOptions": {
+            "min": -180,
+            "max": 180,
+            "step": 5,
+            "formatString": "{0}",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "id": "iBeltSize:Main",
+          "type": "slider",
+          "text": "Armour on belt: size",
+          "help": "Each kind already has a size that suits it: chest pieces are shown smallest. 100 is normal.",
+          "valueOptions": {
+            "min": 40,
+            "max": 150,
+            "step": 5,
+            "formatString": "{0}%",
+            "sourceType": "ModSettingInt"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Item pictures"
+        },
+        {
+          "id": "iItemPictures:Main",
+          "type": "enum",
+          "text": "Item pictures",
+          "help": "On: things are shown as pictures of their own 3D models, modded ones included, in the menus, the favourites wheel, quick loot and the HUD. They are made while the inventory, magic, container or favourites list is open, then kept. Off: line icons.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Off",
+              "On"
+            ]
+          }
+        },
+        {
+          "id": "bRemakePictures:Main",
+          "type": "toggle",
+          "text": "Make pictures again",
+          "help": "Turn on, then close the menu, after adding a mod that changes how items look. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Favourites",
+      "cursorFillMode": "topToBottom",
       "content": [
         {
           "type": "header",
           "text": "Favourites"
         },
         {
-          "type": "header",
-          "text": ""
+          "id": "iFavouritesView:Main",
+          "type": "enum",
+          "text": "Favourites open as",
+          "help": "The wheel or the list. You can switch between them while open (V, or click the right stick), and make either the default there too.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Wheel",
+              "List"
+            ]
+          }
         },
         {
           "id": "iFavouritesWheel:Main",
@@ -647,10 +1501,14 @@
           }
         },
         {
+          "type": "header",
+          "text": "3D model (experimental)"
+        },
+        {
           "id": "iFavouritesModel:Main",
           "type": "enum",
           "text": "3D model in the middle",
-          "help": "Show the highlighted item or spell in 3D, as the inventory does.",
+          "help": "Try to show the highlighted thing in 3D. The game only draws it while paused, so it needs Game speed while open at 0. Off shows its picture, what it does and its element's effect.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -688,11 +1546,30 @@
       ]
     },
     {
-      "pageDisplayName": "Layout",
+      "pageDisplayName": "Screen layout",
       "content": [
         {
           "type": "header",
-          "text": "Position"
+          "text": "On screen"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "bPlaceHud:Main",
+          "type": "toggle",
+          "text": "Place the HUD on screen",
+          "help": "Turn on: the menu closes, the game freezes, and you move the real HUD about on a five by five grid and choose which way each part faces. In the Compact style, RT (or C) goes into the card to move its rows and single parts freely. If the menu stays open, close it yourself. The switch turns itself off again.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "By hand, Classic style: position"
         },
         {
           "type": "header",
@@ -713,7 +1590,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -744,7 +1638,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -775,7 +1686,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -806,7 +1734,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -837,7 +1782,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -868,7 +1830,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -899,7 +1878,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -930,7 +1926,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -961,7 +1974,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -992,7 +2022,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1023,7 +2070,24 @@
               "Right centre",
               "Bottom left",
               "Bottom centre",
-              "Bottom right"
+              "Bottom right",
+              "Top, left of centre",
+              "Top, right of centre",
+              "High, left",
+              "High, left of centre",
+              "High centre",
+              "High, right of centre",
+              "High, right",
+              "Centre, left of centre",
+              "Centre",
+              "Centre, right of centre",
+              "Low, left",
+              "Low, left of centre",
+              "Low centre",
+              "Low, right of centre",
+              "Low, right",
+              "Bottom, left of centre",
+              "Bottom, right of centre"
             ]
           }
         },
@@ -1037,6 +2101,110 @@
             "min": 1,
             "max": 11,
             "step": 1
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Spawn and test",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Spawn in front of you"
+        },
+        {
+          "id": "bSpawnSlots:Main",
+          "type": "toggle",
+          "text": "One weapon for every slot",
+          "help": "Hips, belt, back, bow, shield and quiver: nine things in all. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnExtras:Main",
+          "type": "toggle",
+          "text": "Extra weapons, to force swaps",
+          "help": "Two swords, a mace, a battleaxe, a crossbow, a shield, a torch and arrows, for when every slot is full. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnLeather:Main",
+          "type": "toggle",
+          "text": "Full set of leather armour",
+          "help": "Armour, helmet, bracers and boots. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnSteel:Main",
+          "type": "toggle",
+          "text": "Full set of steel armour",
+          "help": "Armour, helmet, gauntlets and boots. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnChest:Main",
+          "type": "toggle",
+          "text": "Chest of supplies",
+          "help": "Potions, food, ten more kinds of arrows and bolts, ingredients, ingots, leather, soul gems, spell books and things to sell. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnPotions:Main",
+          "type": "toggle",
+          "text": "10 random potions and poisons",
+          "help": "Six potions and four poisons, different each time. Do it twice to fill Hardcore's row and try swapping. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnOwned:Main",
+          "type": "toggle",
+          "text": "Somebody else's gold ring",
+          "help": "Taking it is stealing, so make sure nobody is looking. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "type": "header",
+          "text": "Other"
+        },
+        {
+          "id": "bGiveGold:Main",
+          "type": "toggle",
+          "text": "2,000 gold and 20 lockpicks",
+          "help": "Straight into your inventory, for trading. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnMessages:Main",
+          "type": "toggle",
+          "text": "Show three message boxes",
+          "help": "One that only says OK, a choice of three, and a long list, one after another.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
+          }
+        },
+        {
+          "id": "bSpawnClear:Main",
+          "type": "toggle",
+          "text": "Clear up what was spawned",
+          "help": "Takes away everything spawned since you loaded, apart from what you have picked up. Tick it and close the menu. The box clears itself afterwards.",
+          "valueOptions": {
+            "sourceType": "ModSettingBool"
           }
         }
       ]

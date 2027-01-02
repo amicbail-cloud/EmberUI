@@ -2,6 +2,7 @@
 
 #include "Dialogue.h"
 #include "Game.h"
+#include "Inventory.h"
 #include "Json.h"
 
 namespace
@@ -30,6 +31,18 @@ namespace
 		{ "_root.HUDMovieBaseInstance.RolloverButton_tf", &Settings::prompt, true },
 		{ "_root.HUDMovieBaseInstance.ActivateButton_tf", &Settings::prompt, true },
 		{ "_root.HUDMovieBaseInstance.EnemyHealth_mc", &Settings::enemy },
+		// SkyHUD, and what is built on it such as Oathvein UI, wraps some of the parts above and adds its own.
+		{ "_root.HUDMovieBaseInstance.RolloverName_mc", &Settings::prompt, true },
+		{ "_root.HUDMovieBaseInstance.RolloverInfo_mc", &Settings::prompt, true },
+		{ "_root.HUDMovieBaseInstance.ActivateButton", &Settings::prompt, true },
+		{ "_root.HUDMovieBaseInstance.WeightTranslated", &Settings::prompt, true },
+		{ "_root.HUDMovieBaseInstance.ValueTranslated", &Settings::prompt, true },
+		{ "_root.HUDMovieBaseInstance.ChargeMeters", &Settings::equipment },
+		{ "_root.HUDMovieBaseInstance.ChargeMeterBaseAlt", &Settings::equipment },
+		{ "_root.HUDMovieBaseInstance.CompassShoutMeterHolder.ShoutMeterBarAlt", &Settings::equipment },
+		{ "_root.HUDMovieBaseInstance.CompassShoutMeterHolder.ShoutWarningInstance", &Settings::equipment },
+		{ "_root.HUDMovieBaseInstance.CompassShoutMeterHolder.ShoutWarningInstanceAlt", &Settings::equipment },
+		{ "_root.HUDMovieBaseInstance.TimeDisplay", &Settings::clock },
 		{ "_root.HUDMovieBaseInstance.StealthMeterInstance", &Settings::sneak },
 		{ "_root.HUDMovieBaseInstance.MessagesBlock", &Settings::notifications, true, true },
 		{ "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance", &Settings::notifications, true, true },
@@ -40,6 +53,68 @@ namespace
 		{ "_root.HUDMovieBaseInstance.ArrowInfoInstance", &Settings::equipment },
 		{ "_root.HUDMovieBaseInstance.CompassShoutMeterHolder.ShoutMeterInstance", &Settings::equipment },
 	};
+
+	// TrueHUD draws in a menu of its own. Its bars over enemies and for bosses have no match here, so they stay.
+	Element trueHud[]{
+		{ "_root.TrueHUD.playerWidget", &Settings::health },
+		{ "_root.TrueHUD.shoutIndicatorWidget", &Settings::equipment },
+		{ "_root.TrueHUD.recentLootWidget", &Settings::notifications, true },
+	};
+
+	// Said once in the log, so that a HUD with parts of other names can be told apart.
+	void Describe(RE::GFxMovieView* a_movie)
+	{
+		static bool said = false;
+		RE::GFxValue hud;
+		if (said || !a_movie->GetVariable(&hud, "_root.HUDMovieBaseInstance") || !hud.IsObject()) {
+			return;
+		}
+		said = true;
+		std::string others;
+		hud.VisitMembers([&](const char* a_name, const RE::GFxValue& a_value) {
+			if (!a_name || !a_value.IsDisplayObject()) {
+				return;
+			}
+			const auto path = std::string("_root.HUDMovieBaseInstance.") + a_name;
+			if (std::ranges::none_of(elements, [&](const Element& a_element) { return std::string_view(a_element.path).starts_with(path); })) {
+				others += std::string(others.empty() ? "" : ", ") + a_name;
+			}
+		});
+		auto* ui = RE::UI::GetSingleton();
+		logger::info("The game's HUD: SkyHUD's parts {}, TrueHUD {}, parts left alone: {}",
+			hud.HasMember("RolloverName_mc") ? "found" : "not found", ui && ui->GetMenu("TrueHUD") ? "found" : "not found", others.empty() ? "none" : others);
+	}
+
+	// Better Third Person Selection floats the game's prompt beside the thing looked at, in a menu of its own.
+	// It lets other mods hide that by name, and still picks what is looked at. This is version 0 of what it offers.
+	class Floating
+	{
+	public:
+		virtual bool GetSelectionEnabled() noexcept = 0;
+		virtual bool GetWidget3DEnabled() noexcept = 0;
+		virtual void HideSelectionWidget(std::string a_source) noexcept = 0;
+		virtual void ShowSelectionWidget(std::string a_source) noexcept = 0;
+	};
+
+	void Float(bool a_hide)
+	{
+		static auto* floating = []() -> Floating* {
+			const auto library = REX::W32::GetModuleHandleW(L"BetterThirdPersonSelection.dll");
+			const auto request = library ? reinterpret_cast<void* (*)(int)>(REX::W32::GetProcAddress(library, "RequestPluginAPI")) : nullptr;
+			auto*      found = request ? static_cast<Floating*>(request(0)) : nullptr;
+			logger::info("Better Third Person Selection: {}", found ? "its prompt is hidden behind EmberUI's own" : library ? "here, but its prompt cannot be hidden" : "not here");
+			return found;
+		}();
+		static bool hidden = false;
+		if (!floating || (!a_hide && !hidden)) return;
+		// Asked every frame while it has to stay hidden, because it takes no notice until its own parts are ready.
+		if (a_hide) {
+			floating->HideSelectionWidget("EmberUI");
+		} else {
+			floating->ShowSelectionWidget("EmberUI");
+		}
+		hidden = a_hide;
+	}
 
 	vanilla::Message onMessage = nullptr;
 	vanilla::Notice  onNotice = nullptr;
@@ -186,26 +261,42 @@ namespace vanilla
 		Wrap(movie, "_root.HUDMovieBaseInstance", "ShowMessage", "EmberShowMessage", message);
 		Wrap(movie, "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance", "ShowNotification", "EmberShowNotification", notice);
 
+		Describe(movie);
+		Float(a_looting);
 		// Scaled to nothing rather than made invisible: the game turns _visible back on by itself (the compass every frame).
-		for (auto& element : elements) {
+		const auto treat = [&](RE::GFxMovieView* a_movie, Element& element) {
 			const bool stoodIn = a_looting && element.mode == &Settings::prompt;
-			// Subtitles stay hidden in a conversation that EmberUI's own screen is showing.
+			// Subtitles stay hidden behind EmberUI's own screens, conversations among them.
 			const bool waits = element.returnsWhenCovered && a_covered &&
-			                   !(element.mode == &Settings::subtitleMode && dialogue::Active());
+			                   !(element.mode == &Settings::subtitleMode && (dialogue::Active() || inventory::IsOpen()));
 			const bool hide = !waits && (stoodIn || !(element.returnsWhenOff && a_settings.*element.mode == Settings::kOff));
 			const auto path = std::string(element.path) + "._xscale";
 			if (hide) {
-				if (!element.hidden) {
-					RE::GFxValue was;
-					if (movie->GetVariable(&was, path.c_str()) && was.IsNumber() && was.GetNumber() != 0.0) {
-						element.scale = was.GetNumber();
-					}
-					element.hidden = true;
+				RE::GFxValue was;
+				if (!a_movie->GetVariable(&was, path.c_str()) || !was.IsNumber()) {
+					return;  // this HUD has no such part, or not yet
 				}
-				movie->SetVariable(path.c_str(), RE::GFxValue(0.0));
+				// Another mod may set the size again while it is hidden, and that is the size to give back.
+				if (was.GetNumber() != 0.0) {
+					element.scale = was.GetNumber();
+				}
+				element.hidden = true;
+				a_movie->SetVariable(path.c_str(), RE::GFxValue(0.0));
 			} else if (element.hidden) {
-				movie->SetVariable(path.c_str(), RE::GFxValue(element.scale));
+				a_movie->SetVariable(path.c_str(), RE::GFxValue(element.scale));
 				element.hidden = false;
+			}
+		};
+		for (auto& element : elements) {
+			treat(movie, element);
+		}
+		if (const auto other = ui->GetMenu("TrueHUD"); other && other->uiMovie) {
+			// TrueHUD writes a line in its log for every part asked for that is not there, so only ask for those that are.
+			RE::GFxValue parts;
+			if (other->uiMovie->GetVariable(&parts, "_root.TrueHUD") && parts.IsObject()) {
+				for (auto& element : trueHud) {
+					if (parts.HasMember(element.path + "_root.TrueHUD."sv.size())) treat(other->uiMovie.get(), element);
+				}
 			}
 		}
 	}
