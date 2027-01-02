@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.64
+## Status: 0.1.65
+
+0.1.65: Better Third Person Selection's floating prompt is hidden while EmberUI's equip and stow box or looting panel is up, so the two no
+longer sit on top of each other.
 
 0.1.64: message boxes the game puts up while one of EmberUI's screens is open, such as the one for a poison, now show over that screen
 instead of waiting for it to close. A chest piece on a hip hangs neck up whatever its shape: one with wide shoulders hung on its side.

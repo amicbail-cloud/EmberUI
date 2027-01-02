@@ -85,6 +85,37 @@ namespace
 			hud.HasMember("RolloverName_mc") ? "found" : "not found", ui && ui->GetMenu("TrueHUD") ? "found" : "not found", others.empty() ? "none" : others);
 	}
 
+	// Better Third Person Selection floats the game's prompt beside the thing looked at, in a menu of its own.
+	// It lets other mods hide that by name, and still picks what is looked at. This is version 0 of what it offers.
+	class Floating
+	{
+	public:
+		virtual bool GetSelectionEnabled() noexcept = 0;
+		virtual bool GetWidget3DEnabled() noexcept = 0;
+		virtual void HideSelectionWidget(std::string a_source) noexcept = 0;
+		virtual void ShowSelectionWidget(std::string a_source) noexcept = 0;
+	};
+
+	void Float(bool a_hide)
+	{
+		static auto* floating = []() -> Floating* {
+			const auto library = REX::W32::GetModuleHandleW(L"BetterThirdPersonSelection.dll");
+			const auto request = library ? reinterpret_cast<void* (*)(int)>(REX::W32::GetProcAddress(library, "RequestPluginAPI")) : nullptr;
+			auto*      found = request ? static_cast<Floating*>(request(0)) : nullptr;
+			logger::info("Better Third Person Selection: {}", found ? "its prompt is hidden behind EmberUI's own" : library ? "here, but its prompt cannot be hidden" : "not here");
+			return found;
+		}();
+		static bool hidden = false;
+		if (!floating || (!a_hide && !hidden)) return;
+		// Asked every frame while it has to stay hidden, because it takes no notice until its own parts are ready.
+		if (a_hide) {
+			floating->HideSelectionWidget("EmberUI");
+		} else {
+			floating->ShowSelectionWidget("EmberUI");
+		}
+		hidden = a_hide;
+	}
+
 	vanilla::Message onMessage = nullptr;
 	vanilla::Notice  onNotice = nullptr;
 	vanilla::Blink   onLowMagicka = nullptr;
@@ -231,6 +262,7 @@ namespace vanilla
 		Wrap(movie, "_root.HUDMovieBaseInstance.QuestUpdateBaseInstance", "ShowNotification", "EmberShowNotification", notice);
 
 		Describe(movie);
+		Float(a_looting);
 		// Scaled to nothing rather than made invisible: the game turns _visible back on by itself (the compass every frame).
 		const auto treat = [&](RE::GFxMovieView* a_movie, Element& element) {
 			const bool stoodIn = a_looting && element.mode == &Settings::prompt;
