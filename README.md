@@ -2,7 +2,11 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.66
+## Status: 0.1.67
+
+0.1.67: a third HUD style, Compact, after ScintillaUI's Diamondback card: level in a diamond, progress, gold and weight, the three bars,
+food, warmth and rest in Survival Mode, time, armour, resistances and speed. Dark tones and creams, with the rest of the HUD to match.
+Numbers count to what they become, and say by colour whether that is better. What a potion or spell raises is gold.
 
 0.1.66: in Hardcore a helmet hangs only from the right hip, and chest pieces, gauntlets and boots only from the left, where each looks
 right. Weapons still go on either, and move over to make room.

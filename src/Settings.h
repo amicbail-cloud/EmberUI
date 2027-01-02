@@ -28,10 +28,12 @@ struct Settings
 	int notifications{ kOn };
 	int sneak{ kOn };
 	int needs{ kOn };  // hunger, sleep and cold, in Survival Mode
+	int stats{ kOn };  // armour, resistances and speed, on the Compact style's card
 	int inventory{ 1 };          // EmberUI's inventory in place of the game's Items menu
 	int inventoryStyle{ 0 };     // how carried things are shown: 0 Traditional (a list), 1 Pockets (a box each), 2 Packed (boxes by size)
 	int hardcore{ 0 };           // Hardcore carry capacity, with any style. Without it only weight counts, as in the game
-	int hudStyle{ 0 };           // 0 Classic, 1 Corner: hands, shout and arrows top left with the bars curved round them
+	int hudStyle{ 0 };           // 0 Classic, 1 Corner: hands, shout and arrows top left with the bars curved round them,
+	                             // 2 Compact: bars, level, gold, weight, clock and figures on one card
 	int handsStyle{ 0 };         // the hands on the HUD: 0 names and pictures, 1 pictures only, in circles
 	int itemPictures{ 1 };       // pictures made from each thing's own 3D model, in place of line icons
 	int magicMenu{ 1 };          // EmberUI's magic screen in place of the game's
@@ -105,6 +107,10 @@ struct Settings
 		{ "compass", "CornerCompass", 1, 1 }, { "enemy", "CornerEnemy", 1, 2 }, { "banner", "CornerBanner", 1, 3 },
 		{ "notifications", "CornerNotifications", 2, 2 }, { "location", "CornerLocation", 5, 1 },
 		{ "level", "CornerLevel", 5, 2 }, { "carrygold", "CornerCarryGold", 5, 3 } } };
+	// And so does Compact.
+	std::array<Place, 8> compactPlaces{ { { "card", "CompactCard", 5, 2 }, { "compass", "CompactCompass", 1, 1 }, { "enemy", "CompactEnemy", 1, 2 },
+		{ "banner", "CompactBanner", 1, 3 }, { "notifications", "CompactNotifications", 2, 1 }, { "location", "CompactLocation", 5, 1 },
+		{ "shout", "CompactShout", 7, 1 }, { "equipment", "CompactEquipment", 7, 2 } } };
 	bool placeHud{ false };  // the MCM's button for moving them about on screen
 
 	struct Chosen
@@ -113,8 +119,8 @@ struct Settings
 		int         zone, order, face;
 	};
 
-	std::span<Place>       Places() { return hudStyle == 1 ? std::span<Place>(cornerPlaces) : std::span<Place>(places); }
-	std::span<const Place> Places() const { return hudStyle == 1 ? std::span<const Place>(cornerPlaces) : std::span<const Place>(places); }
+	std::span<Place>       Places() { return hudStyle == 1 ? std::span<Place>(cornerPlaces) : hudStyle == 2 ? std::span<Place>(compactPlaces) : std::span<Place>(places); }
+	std::span<const Place> Places() const { return hudStyle == 1 ? std::span<const Place>(cornerPlaces) : hudStyle == 2 ? std::span<const Place>(compactPlaces) : std::span<const Place>(places); }
 	void                   SetPlaces(const std::vector<Chosen>& a_chosen);  // for the HUD style in use, and kept by the MCM
 	void                   TestsDone();
 	void                   PlaceDone();                                     // turns the MCM's button off again

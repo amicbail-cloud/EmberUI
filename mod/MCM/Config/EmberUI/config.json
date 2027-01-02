@@ -78,12 +78,13 @@
           "id": "iHudStyle:Main",
           "type": "enum",
           "text": "HUD style",
-          "help": "Classic: bars, weapons and shout each in their own place. Corner: weapons, spells, shout and arrows as pictures with health, magicka and stamina curved round them, the largest outside. Each style keeps its own arrangement: see Screen layout.",
+          "help": "Classic: bars, weapons and shout each in their own place. Corner: weapons, spells, shout and arrows as pictures with health, magicka and stamina curved round them, the largest outside. Compact: one card with your level, bars, gold, weight, time, armour, resistances and speed, in dark tones and creams. Each style keeps its own arrangement: see Screen layout.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
               "Classic",
-              "Corner"
+              "Corner",
+              "Compact"
             ]
           }
         },
@@ -91,7 +92,7 @@
           "id": "iHandsStyle:Main",
           "type": "enum",
           "text": "Weapon and spell names",
-          "help": "For the Classic HUD style. Shown: the name, its enchantment or cost, and a picture. Hidden: only the picture, with its charge under it.",
+          "help": "For the Classic and Compact HUD styles. Shown: the name, its enchantment or cost, and a picture. Hidden: only the picture, with its charge under it.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -184,6 +185,21 @@
           "type": "enum",
           "text": "Hunger, sleep and cold",
           "help": "In Survival Mode, beside carry weight and gold. Dynamic: shown for a few seconds when one of them gets better or worse by a stage.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as everything",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iStatsShow:Main",
+          "type": "enum",
+          "text": "Armour, resistances and speed",
+          "help": "For the Compact HUD style, along the bottom of its card. Dynamic: shown for a few seconds when one of them changes.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [

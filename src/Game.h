@@ -13,6 +13,7 @@ namespace game
 	std::string Locks(RE::PlayerCharacter* a_player, const std::array<float, 3>& a_penalties);
 	std::string Vitals(RE::PlayerCharacter* a_player);    // "hp":..,"mp":..  (key/value list)
 	std::string Needs(RE::PlayerCharacter* a_player);     // hunger, sleep and cold, while Survival Mode is on
+	std::string Stats(RE::PlayerCharacter* a_player);     // armour, resistances and speed, and which are raised or lowered for now
 	std::string Place(RE::PlayerCharacter* a_player);     // location, clock, moon
 	std::string Compass(RE::PlayerCharacter* a_player);   // "heading":..,"markers":[..]
 	std::string Prompt(RE::PlayerCharacter* a_player);    // "prompt":{..}|null

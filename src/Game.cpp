@@ -450,6 +450,60 @@ namespace game
 		return R"("survival":true,"needs":{)" + out + "}";
 	}
 
+	std::string Stats(RE::PlayerCharacter* a_player)
+	{
+		struct Figure
+		{
+			const char*    key;
+			RE::ActorValue value;
+		};
+		constexpr std::array figures{ Figure{ "armour", RE::ActorValue::kDamageResist }, Figure{ "fire", RE::ActorValue::kResistFire },
+			Figure{ "frost", RE::ActorValue::kResistFrost }, Figure{ "shock", RE::ActorValue::kResistShock },
+			Figure{ "poison", RE::ActorValue::kPoisonResist }, Figure{ "speed", RE::ActorValue::kSpeedMult } };
+
+		// Raised or lowered by something that will wear off: a potion, a blessing, a spell.
+		std::array<float, figures.size()> moved{};
+		if (auto* effects = a_player->AsMagicTarget()->GetActiveEffectList()) {
+			for (const auto* active : *effects) {
+				if (!active || !active->effect || !active->effect->baseEffect || active->duration <= 0.0f ||
+					active->flags.any(RE::ActiveEffect::Flag::kInactive, RE::ActiveEffect::Flag::kDispelled)) {
+					continue;
+				}
+				const auto& data = active->effect->baseEffect->data;
+				const bool  worse = data.flags.all(RE::EffectSetting::EffectSettingData::Flag::kDetrimental);
+				for (std::size_t i = 0; i < figures.size(); ++i) {
+					if (data.primaryAV == figures[i].value || data.secondaryAV == figures[i].value) {
+						moved[i] += worse ? -std::abs(active->magnitude) : std::abs(active->magnitude);
+					}
+				}
+			}
+		}
+
+		// Hardcore takes its slowing off for a moment while a save is made, which is not worth showing.
+		static long speed = 0;
+		static auto since = std::chrono::steady_clock::now();
+		const auto  now = std::chrono::steady_clock::now();
+		auto*       owner = a_player->AsActorValueOwner();
+		const long  fast = std::lround(owner->GetActorValue(RE::ActorValue::kSpeedMult));
+		if (fast <= speed || speed == 0) {
+			speed = fast;
+			since = now;
+		} else if (now - since > 3s) {
+			speed = fast;
+		}
+
+		std::string out, up, down;
+		for (std::size_t i = 0; i < figures.size(); ++i) {
+			const long value = figures[i].value == RE::ActorValue::kSpeedMult ? speed : std::lround(owner->GetActorValue(figures[i].value));
+			out += std::format(R"({}"{}":{})", i ? "," : "", figures[i].key, value);
+			if (moved[i] != 0.0f) {
+				auto& list = moved[i] > 0.0f ? up : down;
+				list += std::format(R"({}"{}")", list.empty() ? "" : ",", figures[i].key);
+			}
+		}
+		return std::format(R"("stats":{{{},"up":[{}],"down":[{}]}})", out, up, down);
+	}
+
 	std::string Place(RE::PlayerCharacter* a_player)
 	{
 		std::string name;

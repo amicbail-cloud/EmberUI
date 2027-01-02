@@ -28,7 +28,7 @@ namespace
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
-	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastNeeds, lastLayout, lastStealth, lastLoot, lastWheel, lastSubtitle, lastType;
+	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastNeeds, lastStats, lastLayout, lastStealth, lastLoot, lastWheel, lastSubtitle, lastType;
 
 	std::atomic_bool            drawing = false;
 	std::vector<std::string>    held;  // quest notices posted while the HUD was covered
@@ -176,6 +176,7 @@ namespace
 			lastEquipment.clear();
 			lastLocks.clear();
 			lastNeeds.clear();
+			lastStats.clear();
 			lastLayout.clear();
 			lastWheel.clear();
 			lastSubtitle.clear();
@@ -187,8 +188,8 @@ namespace
 		}
 
 		SendIfChanged(lastShow,
-			std::format(R"("compass":{{"details":{},"quest":{},"feet":{}}},"fx":{{"style":{},"weapons":{},"bars":{}}},"modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{},"sneak":{},"needs":{}}},"calm":{})",
-				json::Bool(settings.compassDetails), json::Bool(settings.compassQuest), json::Bool(settings.units == 1), settings.fxStyle, settings.fxWeapons, settings.fxBars, settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.sneak, settings.needs, settings.calmDelay),
+			std::format(R"("compass":{{"details":{},"quest":{},"feet":{}}},"fx":{{"style":{},"weapons":{},"bars":{}}},"modes":{{"health":{},"magicka":{},"stamina":{},"level":{},"carrygold":{},"clock":{},"location":{},"compass":{},"crosshair":{},"equipment":{},"prompt":{},"enemy":{},"notifications":{},"sneak":{},"needs":{},"stats":{}}},"calm":{})",
+				json::Bool(settings.compassDetails), json::Bool(settings.compassQuest), json::Bool(settings.units == 1), settings.fxStyle, settings.fxWeapons, settings.fxBars, settings.health, settings.magicka, settings.stamina, settings.level, settings.carryGold, settings.clock, settings.location, settings.compass, settings.crosshair, settings.equipment, settings.prompt, settings.enemy, settings.notifications, settings.sneak, settings.needs, settings.stats, settings.calmDelay),
 			body);
 		SendIfChanged(lastType,
 			std::format(R"("type":{{"font":{},"size":{},"sub":{},"talk":{}}},"lootScale":{},"handsStyle":{},"hudStyle":{})", settings.font, settings.subtitleSize, settings.subtitlePlace, settings.talkPlace, settings.lootScale, settings.handsStyle, settings.hudStyle), body);
@@ -216,6 +217,7 @@ namespace
 			SendIfChanged(lastPlace, game::Place(player), body);
 			SendIfChanged(lastEquipment, game::Equipment(player), body);
 			SendIfChanged(lastNeeds, game::Needs(player), body);
+			if (settings.hudStyle == 2) SendIfChanged(lastStats, game::Stats(player), body);
 			SendIfChanged(lastLocks, game::Locks(player, vanilla::Penalties()), body);
 			// Watched even when the panel is off, so switching it on does not replay old news.
 			const auto moved = quests::Changes(player, settings.questStarted != 0);

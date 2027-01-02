@@ -69,7 +69,7 @@ namespace
 
 		set("iAll", Settings::kOn);
 		for (const auto* part : { "Health", "Magicka", "Stamina", "Level", "CarryGold", "Clock", "Location", "Compass",
-				 "Crosshair", "Equipment", "Prompt", "Enemy", "Notifications", "Sneak" }) {
+				 "Crosshair", "Equipment", "Prompt", "Enemy", "Notifications", "Sneak", "Stats" }) {
 			set("i"s + part + "Show", 0);
 		}
 		set("iCalmDelay", a_defaults.calmDelay);
@@ -130,6 +130,7 @@ namespace
 		};
 		std::ranges::for_each(a_defaults.places, put);
 		std::ranges::for_each(a_defaults.cornerPlaces, put);
+		std::ranges::for_each(a_defaults.compactPlaces, put);
 
 		auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString("bReset:Main"), false);
 		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
@@ -285,6 +286,7 @@ void Settings::Load()
 	notifications = mode("iNotificationsShow");
 	sneak = mode("iSneakShow");
 	needs = mode("iNeedsShow");
+	stats = mode("iStatsShow");
 	calmDelay = std::clamp(value("iCalmDelay", 5), 1, 15);
 	quickLoot = std::clamp(value("iQuickLoot", 1), 0, 1);
 	lootScale = std::clamp(value("iLootScale", 100), 60, 180);
@@ -303,7 +305,7 @@ void Settings::Load()
 	bottles = std::clamp(value("iBottles", 1), 0, 1);
 	bottleTop = std::clamp(value("iBottleTop", 7), -20, 25);
 	bottleSize = std::clamp(value("iBottleSize", 100), 50, 400);
-	hudStyle = std::clamp(value("iHudStyle", 0), 0, 1);
+	hudStyle = std::clamp(value("iHudStyle", 0), 0, 2);
 	handsStyle = std::clamp(value("iHandsStyle", 0), 0, 1);
 	itemPictures = std::clamp(value("iItemPictures", 1), 0, 1);
 	magicMenu = std::clamp(value("iMagicMenu", 1), 0, 1);
@@ -351,4 +353,5 @@ void Settings::Load()
 	};
 	arrange(places, fresh.places);
 	arrange(cornerPlaces, fresh.cornerPlaces);
+	arrange(compactPlaces, fresh.compactPlaces);
 }
