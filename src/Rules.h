@@ -267,10 +267,11 @@ namespace rules
 		case Kind::kCrossbow: return { kBowSlot };
 		case Kind::kShield: return { kShieldSlot };
 		case Kind::kAmmo: return apart ? std::vector<int>{} : std::vector<int>{ kQuiver };
-		case Kind::kHead:
+		// A helmet hangs well on the right, and the rest on the left.
+		case Kind::kHead: return { apart ? kHipR : kHelm };
 		case Kind::kBody:
 		case Kind::kHands:
-		case Kind::kFeet: return apart ? std::vector<int>{ kHipR, kHipL } : std::vector<int>{ kHelm };
+		case Kind::kFeet: return { apart ? kHipL : kHelm };
 		default: return {};
 		}
 	}
@@ -338,9 +339,25 @@ namespace rules
 			}
 			std::vector<std::uint64_t> without;
 			for (const auto& thing : rest) {
-				if (!Take(thing.key, thing.kind)) without.push_back(thing.key);
+				if (!Take(thing.key, thing.kind) && !Nudge(thing, a_things)) without.push_back(thing.key);
 			}
 			return without;
+		}
+
+		// A sword can go on either hip and a helmet on only one, so what is in the way moves over if it can.
+		bool Nudge(const Hang& a_thing, const std::vector<Hang>& a_things)
+		{
+			for (const int i : SlotsFor(a_thing.kind)) {
+				const auto there = std::ranges::find(a_things, slot[i], &Hang::key);
+				if (there == a_things.end()) continue;
+				for (const int other : SlotsFor(there->kind)) {
+					if (slot[other]) continue;
+					slot[other] = slot[i];
+					slot[i] = a_thing.key;
+					return true;
+				}
+			}
+			return false;
 		}
 
 		bool Take(std::uint64_t a_key, Kind a_kind)

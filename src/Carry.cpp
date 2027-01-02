@@ -1132,7 +1132,7 @@ namespace carry
 				for (const auto& slot : after.slot) plan.after.push_back(slot.id);
 				out.push_back(std::move(plan));
 			}
-			// On either hip, in place of a weapon or of other armour, which moves to the other if that is free.
+			// On its hip, in place of a weapon, which moves to the other if that is free, or of other armour.
 			for (const auto& option : rules::Options(board, { id, kind }, from)) {
 				Plan plan{ rules::SlotName(option.slot), labels[option.slot] };
 				plan.self = a_from != "them" && from < 0;

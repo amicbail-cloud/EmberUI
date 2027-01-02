@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.65
+## Status: 0.1.66
+
+0.1.66: in Hardcore a helmet hangs only from the right hip, and chest pieces, gauntlets and boots only from the left, where each looks
+right. Weapons still go on either, and move over to make room.
 
 0.1.65: Better Third Person Selection's floating prompt is hidden while EmberUI's equip and stow box or looting panel is up, so the two no
 longer sit on top of each other.
