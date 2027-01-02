@@ -131,6 +131,17 @@ namespace
 		std::ranges::for_each(a_defaults.places, put);
 		std::ranges::for_each(a_defaults.cornerPlaces, put);
 		std::ranges::for_each(a_defaults.compactPlaces, put);
+		set("iCompactCardShow", 0);
+		const auto card = [&](const auto& a_it) {
+			set("iCompact"s + a_it.name + "Show", 0);
+			set("iCompact"s + a_it.name + "X", 0);
+			set("iCompact"s + a_it.name + "Y", 0);
+		};
+		for (const auto& row : a_defaults.cardRows) {
+			card(row);
+			set("iCompact"s + row.name + "Wake", row.wake);
+		}
+		std::ranges::for_each(a_defaults.cardParts, card);
 
 		auto* args = RE::MakeFunctionArguments(RE::BSFixedString("EmberUI"), RE::BSFixedString("bReset:Main"), false);
 		RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> callback;
@@ -155,7 +166,33 @@ void Settings::SetFavView(int a_view)
 	}
 }
 
-void Settings::SetPlaces(const std::vector<Chosen>& a_chosen)
+int Settings::ModeOf(const CardPart& a_part) const
+{
+	const int row = a_part.row < 0 ? 0 : cardRows[a_part.row].show;
+	const int own = a_part.show ? a_part.show : row ? row : cardShow;
+	return own ? own - 1 : this->*a_part.usual;
+}
+
+std::string Settings::Card() const
+{
+	std::string show, wake, at;
+	const auto  moved = [&](const auto& a_it) {
+		if (a_it.x || a_it.y) {
+			at += std::format(R"({}"{}":[{},{}])", at.empty() ? "" : ",", a_it.key, a_it.x, a_it.y);
+		}
+	};
+	for (const auto& row : cardRows) {
+		wake += std::format(R"({}"{}":{})", wake.empty() ? "" : ",", row.key, row.wake);
+		moved(row);
+	}
+	for (const auto& part : cardParts) {
+		show += std::format(R"({}"{}":{})", show.empty() ? "" : ",", part.key, ModeOf(part));
+		moved(part);
+	}
+	return std::format(R"("parts":{{"show":{{{}}},"wake":{{{}}},"at":{{{}}}}})", show, wake, at);
+}
+
+void Settings::SetPlaces(const std::vector<Chosen>& a_chosen, const std::vector<Moved>& a_moved)
 {
 	auto*      vm = RE::BSScript::Internal::VirtualMachine::GetSingleton();
 	const auto set = [&](const std::string& a_key, std::int32_t a_value) {
@@ -181,6 +218,24 @@ void Settings::SetPlaces(const std::vector<Chosen>& a_chosen)
 			change(place.face, std::clamp(chosen.face, 0, 2), "Face");
 		}
 	}
+	if (hudStyle != 2) {
+		return;
+	}
+	// What is not named is back in its own place.
+	const auto move = [&](auto& a_it) {
+		const auto found = std::ranges::find(a_moved, a_it.key, &Moved::key);
+		const auto change = [&](int& a_now, int a_next, const char* a_what) {
+			a_next = std::clamp(a_next, -kFar, kFar);
+			if (a_now != a_next) {
+				a_now = a_next;
+				set("iCompact"s + a_it.name + a_what, a_next);
+			}
+		};
+		change(a_it.x, found == a_moved.end() ? 0 : found->x, "X");
+		change(a_it.y, found == a_moved.end() ? 0 : found->y, "Y");
+	};
+	std::ranges::for_each(cardRows, move);
+	std::ranges::for_each(cardParts, move);
 }
 
 static constexpr std::pair<const char*, int> kTests[]{
@@ -354,4 +409,16 @@ void Settings::Load()
 	arrange(places, fresh.places);
 	arrange(cornerPlaces, fresh.cornerPlaces);
 	arrange(compactPlaces, fresh.compactPlaces);
+	const auto card = [&](auto& a_it) {
+		const auto key = "iCompact"s + a_it.name;
+		a_it.show = std::clamp(value((key + "Show").c_str(), 0), 0, 3);
+		a_it.x = std::clamp(value((key + "X").c_str(), 0), -kFar, kFar);
+		a_it.y = std::clamp(value((key + "Y").c_str(), 0), -kFar, kFar);
+	};
+	cardShow = std::clamp(value("iCompactCardShow", 0), 0, 3);
+	for (std::size_t i = 0; i < cardRows.size(); ++i) {
+		card(cardRows[i]);
+		cardRows[i].wake = std::clamp(value(("iCompact"s + cardRows[i].name + "Wake").c_str(), fresh.cardRows[i].wake), 0, 2);
+	}
+	std::ranges::for_each(cardParts, card);
 }

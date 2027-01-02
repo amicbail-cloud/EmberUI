@@ -28,7 +28,7 @@ namespace
 	bool                        shown = false;
 
 	// Last text sent for each section, so only changes cross to the view.
-	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastNeeds, lastStats, lastLayout, lastStealth, lastLoot, lastWheel, lastSubtitle, lastType;
+	std::string lastVitals, lastPlace, lastCompass, lastPrompt, lastTarget, lastShow, lastEquipment, lastLocks, lastNeeds, lastStats, lastLayout, lastCard, lastStealth, lastLoot, lastWheel, lastSubtitle, lastType;
 
 	std::atomic_bool            drawing = false;
 	std::vector<std::string>    held;  // quest notices posted while the HUD was covered
@@ -178,6 +178,7 @@ namespace
 			lastNeeds.clear();
 			lastStats.clear();
 			lastLayout.clear();
+			lastCard.clear();
 			lastWheel.clear();
 			lastSubtitle.clear();
 			lastType.clear();
@@ -199,6 +200,7 @@ namespace
 			layout += std::format(R"({}"{}":[{},{},{}])", layout.empty() ? "" : ",", place.key, place.zone, place.order, place.face);
 		}
 		SendIfChanged(lastLayout, R"("layout":{)" + layout + "}", body);
+		if (settings.hudStyle == 2) SendIfChanged(lastCard, settings.Card(), body);
 		SendIfChanged(lastCompass, game::Compass(player), body);
 		const bool wheel = favourites::Open();
 		if (wheel) {

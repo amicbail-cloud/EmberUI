@@ -98,6 +98,7 @@ struct Settings
 		int         face{ 0 };
 	};
 	static constexpr int kZones = 25;
+	static constexpr int kFar = 3000;  // further than any screen
 	std::array<Place, 11> places{ { { "clock", "Clock", 0, 1 }, { "compass", "Compass", 1, 1 }, { "enemy", "Enemy", 1, 2 },
 		{ "banner", "Banner", 1, 3 }, { "notifications", "Notifications", 2, 1 }, { "location", "Location", 5, 1 },
 		{ "level", "Level", 5, 2 }, { "carrygold", "CarryGold", 5, 3 }, { "bars", "Bars", 5, 4 }, { "shout", "Shout", 7, 1 },
@@ -111,6 +112,46 @@ struct Settings
 	std::array<Place, 8> compactPlaces{ { { "card", "CompactCard", 5, 2 }, { "compass", "CompactCompass", 1, 1 }, { "enemy", "CompactEnemy", 1, 2 },
 		{ "banner", "CompactBanner", 1, 3 }, { "notifications", "CompactNotifications", 2, 1 }, { "location", "CompactLocation", 5, 1 },
 		{ "shout", "CompactShout", 7, 1 }, { "equipment", "CompactEquipment", 7, 2 } } };
+
+	// The Compact style's card holds rows, and the rows hold parts.
+	struct CardRow
+	{
+		const char* key;   // name the view uses
+		const char* name;  // name in the ini keys
+		int         wake;  // when a part of it changes, what shows: 0 that part, 1 the row, 2 the whole card
+		int         show{ 0 };  // 0 as the card, or 1 to 3: dynamic, on, off
+		int         x{ 0 }, y{ 0 };  // how far it has been moved from its own place
+	};
+	struct CardPart
+	{
+		const char*   key;
+		const char*   name;
+		int           row;    // in cardRows, or -1 for none
+		int Settings::*usual;  // the switch on the HUD parts page that it follows when nothing closer says otherwise
+		int           show{ 0 };  // 0 as its row, or 1 to 3
+		int           x{ 0 }, y{ 0 };
+	};
+	int cardShow{ 0 };  // the whole card: 0 as the HUD parts page says, or 1 to 3
+	std::array<CardRow, 4> cardRows{ { { "top", "Top", 0 }, { "bars", "Bars", 0 }, { "needs", "Needs", 1 }, { "figures", "Figures", 1 } } };
+	std::array<CardPart, 17> cardParts{ { { "progress", "Progress", 0, &Settings::level },
+		{ "gold", "Gold", 0, &Settings::carryGold },
+		{ "load", "Load", 0, &Settings::carryGold },
+		{ "diamond", "Diamond", 1, &Settings::level },
+		{ "health", "Health", 1, &Settings::health },
+		{ "magicka", "Magicka", 1, &Settings::magicka },
+		{ "stamina", "Stamina", 1, &Settings::stamina },
+		{ "food", "Food", 2, &Settings::needs },
+		{ "warmth", "Warmth", 2, &Settings::needs },
+		{ "rest", "Rest", 2, &Settings::needs },
+		{ "time", "Time", -1, &Settings::clock },
+		{ "armour", "Armour", 3, &Settings::stats },
+		{ "fire", "Fire", 3, &Settings::stats },
+		{ "frost", "Frost", 3, &Settings::stats },
+		{ "shock", "Shock", 3, &Settings::stats },
+		{ "poison", "Poison", 3, &Settings::stats },
+		{ "speed", "Speed", 3, &Settings::stats } } };
+	int         ModeOf(const CardPart& a_part) const;
+	std::string Card() const;  // "parts":{..} for the view
 	bool placeHud{ false };  // the MCM's button for moving them about on screen
 
 	struct Chosen
@@ -118,10 +159,15 @@ struct Settings
 		std::string key;
 		int         zone, order, face;
 	};
+	struct Moved
+	{
+		std::string key;
+		int         x, y;
+	};
 
 	std::span<Place>       Places() { return hudStyle == 1 ? std::span<Place>(cornerPlaces) : hudStyle == 2 ? std::span<Place>(compactPlaces) : std::span<Place>(places); }
 	std::span<const Place> Places() const { return hudStyle == 1 ? std::span<const Place>(cornerPlaces) : hudStyle == 2 ? std::span<const Place>(compactPlaces) : std::span<const Place>(places); }
-	void                   SetPlaces(const std::vector<Chosen>& a_chosen);  // for the HUD style in use, and kept by the MCM
+	void                   SetPlaces(const std::vector<Chosen>& a_chosen, const std::vector<Moved>& a_moved);  // for the HUD style in use, and kept by the MCM
 	void                   TestsDone();
 	void                   PlaceDone();                                     // turns the MCM's button off again
 	static bool            PlaceWanted();                                   // that button is on in the file at this moment

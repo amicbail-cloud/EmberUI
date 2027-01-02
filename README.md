@@ -2,7 +2,10 @@
 
 A HUD for Skyrim Special Edition on PrismaUI. Built for game 1.6.1170.
 
-## Status: 0.1.67
+## Status: 0.1.68
+
+0.1.68: the Compact card in three levels: the card, its rows, and each single part. Every level can be dynamic, on or off by itself, a change
+can bring up just that part, its row or the whole card, and rows and parts can be moved freely in Place the HUD.
 
 0.1.67: a third HUD style, Compact, after ScintillaUI's Diamondback card: level in a diamond, progress, gold and weight, the three bars,
 food, warmth and rest in Survival Mode, time, armour, resistances and speed. Dark tones and creams, with the rest of the HUD to match.

@@ -78,7 +78,7 @@
           "id": "iHudStyle:Main",
           "type": "enum",
           "text": "HUD style",
-          "help": "Classic: bars, weapons and shout each in their own place. Corner: weapons, spells, shout and arrows as pictures with health, magicka and stamina curved round them, the largest outside. Compact: one card with your level, bars, gold, weight, time, armour, resistances and speed, in dark tones and creams. Each style keeps its own arrangement: see Screen layout.",
+          "help": "Classic: bars, weapons and shout each in their own place. Corner: weapons, spells, shout and arrows as pictures with health, magicka and stamina curved round them, the largest outside. Compact: one card with your level, bars, gold, weight, time, armour, resistances and speed, in dark tones and creams. Each style keeps its own arrangement: see Screen layout. For Compact, see also Compact card.",
           "valueOptions": {
             "sourceType": "ModSettingInt",
             "options": [
@@ -359,6 +359,451 @@
             "options": [
               "Hidden",
               "Shown"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "pageDisplayName": "Compact card",
+      "cursorFillMode": "topToBottom",
+      "content": [
+        {
+          "type": "header",
+          "text": "Compact HUD style: the whole card"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactCardShow:Main",
+          "type": "enum",
+          "text": "Whole card",
+          "help": "Sets everything on the card at once. A row or part with its own choice below keeps it. Same as HUD parts: each part follows its switch on the HUD parts page.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as HUD parts",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactTimeShow:Main",
+          "type": "enum",
+          "text": "Time",
+          "help": "Dynamic: shown for a few seconds when you arrive somewhere.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Progress, gold and weight"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactTopShow:Main",
+          "type": "enum",
+          "text": "Whole row",
+          "help": "Sets this row at once. A part with its own choice below keeps it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactTopWake:Main",
+          "type": "enum",
+          "text": "When one changes, show",
+          "help": "For what is Dynamic. Just that part: only what changed appears. The whole row: everything in this row appears with it. The whole card: everything on the card does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Just that part",
+              "The whole row",
+              "The whole card"
+            ]
+          }
+        },
+        {
+          "id": "iCompactProgressShow:Main",
+          "type": "enum",
+          "text": "Progress to the next level",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactGoldShow:Main",
+          "type": "enum",
+          "text": "Gold",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactLoadShow:Main",
+          "type": "enum",
+          "text": "Carry weight",
+          "help": "Dynamic: shown for a few seconds when it changes, and while you carry too much.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Level and bars"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactBarsShow:Main",
+          "type": "enum",
+          "text": "Whole row",
+          "help": "Sets this row at once. A part with its own choice below keeps it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactBarsWake:Main",
+          "type": "enum",
+          "text": "When one changes, show",
+          "help": "For what is Dynamic. Just that part: only what changed appears. The whole row: everything in this row appears with it. The whole card: everything on the card does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Just that part",
+              "The whole row",
+              "The whole card"
+            ]
+          }
+        },
+        {
+          "id": "iCompactDiamondShow:Main",
+          "type": "enum",
+          "text": "Level",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactHealthShow:Main",
+          "type": "enum",
+          "text": "Health",
+          "help": "Dynamic: shown for a few seconds when it changes, in combat, and until it is full again.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactMagickaShow:Main",
+          "type": "enum",
+          "text": "Magicka",
+          "help": "Dynamic: shown for a few seconds when it changes, in combat, and until it is full again.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactStaminaShow:Main",
+          "type": "enum",
+          "text": "Stamina",
+          "help": "Dynamic: shown for a few seconds when it changes, in combat, and until it is full again.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Food, warmth and rest"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactNeedsShow:Main",
+          "type": "enum",
+          "text": "Whole row",
+          "help": "Sets this row at once. A part with its own choice below keeps it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactNeedsWake:Main",
+          "type": "enum",
+          "text": "When one changes, show",
+          "help": "For what is Dynamic. Just that part: only what changed appears. The whole row: everything in this row appears with it. The whole card: everything on the card does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Just that part",
+              "The whole row",
+              "The whole card"
+            ]
+          }
+        },
+        {
+          "id": "iCompactFoodShow:Main",
+          "type": "enum",
+          "text": "Food",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactWarmthShow:Main",
+          "type": "enum",
+          "text": "Warmth",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactRestShow:Main",
+          "type": "enum",
+          "text": "Rest",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "type": "header",
+          "text": "Armour, resistances and speed"
+        },
+        {
+          "type": "empty"
+        },
+        {
+          "id": "iCompactFiguresShow:Main",
+          "type": "enum",
+          "text": "Whole row",
+          "help": "Sets this row at once. A part with its own choice below keeps it.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as the card",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactFiguresWake:Main",
+          "type": "enum",
+          "text": "When one changes, show",
+          "help": "For what is Dynamic. Just that part: only what changed appears. The whole row: everything in this row appears with it. The whole card: everything on the card does.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Just that part",
+              "The whole row",
+              "The whole card"
+            ]
+          }
+        },
+        {
+          "id": "iCompactArmourShow:Main",
+          "type": "enum",
+          "text": "Armour",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactFireShow:Main",
+          "type": "enum",
+          "text": "Fire resistance",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactFrostShow:Main",
+          "type": "enum",
+          "text": "Frost resistance",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactShockShow:Main",
+          "type": "enum",
+          "text": "Shock resistance",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactPoisonShow:Main",
+          "type": "enum",
+          "text": "Poison resistance",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
+            ]
+          }
+        },
+        {
+          "id": "iCompactSpeedShow:Main",
+          "type": "enum",
+          "text": "Speed",
+          "help": "Dynamic: shown for a few seconds when it changes.",
+          "valueOptions": {
+            "sourceType": "ModSettingInt",
+            "options": [
+              "Same as its row",
+              "Dynamic",
+              "Always on",
+              "Always off"
             ]
           }
         }
@@ -1114,7 +1559,7 @@
           "id": "bPlaceHud:Main",
           "type": "toggle",
           "text": "Place the HUD on screen",
-          "help": "Turn on: the menu closes, the game freezes, and you move the real HUD about on a five by five grid and choose which way each part faces. If the menu stays open, close it yourself. The switch turns itself off again.",
+          "help": "Turn on: the menu closes, the game freezes, and you move the real HUD about on a five by five grid and choose which way each part faces. In the Compact style, RT (or C) goes into the card to move its rows and single parts freely. If the menu stays open, close it yourself. The switch turns itself off again.",
           "valueOptions": {
             "sourceType": "ModSettingBool"
           }

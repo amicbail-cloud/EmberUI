@@ -28,9 +28,11 @@ namespace
 	}
 
 	// "clock,0,1,0;compass,1,1,0;...": the part, its position, its order there and the way it faces.
+	// "move:armour,40,-12" is how far a row or part of the stat card is from its own place.
 	void Save(const std::string& a_text)
 	{
 		std::vector<Settings::Chosen> chosen;
+		std::vector<Settings::Moved>  moved;
 		for (std::size_t at = 0; at < a_text.size();) {
 			const auto end = (std::min)(a_text.find(';', at), a_text.size());
 			const auto part = a_text.substr(at, end - at);
@@ -39,9 +41,11 @@ namespace
 			int  zone = 0, order = 0, face = 0;
 			if (sscanf_s(part.c_str(), "%31[a-z],%d,%d,%d", name, static_cast<unsigned>(sizeof(name)), &zone, &order, &face) == 4) {
 				chosen.push_back({ name, zone, order, face });
+			} else if (sscanf_s(part.c_str(), "move:%31[a-z],%d,%d", name, static_cast<unsigned>(sizeof(name)), &zone, &order) == 3) {
+				moved.push_back({ name, zone, order });
 			}
 		}
-		Settings::Get().SetPlaces(chosen);
+		Settings::Get().SetPlaces(chosen, moved);
 		logger::info("HUD placed: {}", a_text);
 	}
 
@@ -87,10 +91,17 @@ namespace
 	private:
 		void Button(const RE::ButtonEvent* a_button)
 		{
+			const auto code = a_button->GetIDCode();
 			if (!a_button->IsDown()) {
+				// Held, the D-pad keeps going. The page only takes that where things move a little at a time.
+				const char* held = code == 0x0001 ? "up+" : code == 0x0002 ? "down+" : code == 0x0004 ? "left+" : code == 0x0008 ? "right+" : nullptr;
+				const auto  now = std::chrono::steady_clock::now();
+				if (held && a_button->IsPressed() && a_button->HeldDuration() > 0.35f && now - repeated > 50ms) {
+					repeated = now;
+					Press(held);
+				}
 				return;
 			}
-			const auto code = a_button->GetIDCode();
 			// Start always leaves, even if the page does not answer.
 			if (code == 0x0010) {
 				SKSE::GetTaskInterface()->AddTask(Close);
@@ -98,7 +109,7 @@ namespace
 			}
 			const char* name = code == 0x0001 ? "up" : code == 0x0002 ? "down" : code == 0x0004 ? "left" : code == 0x0008 ? "right" :
 			                   code == 0x1000 ? "a" : code == 0x2000 ? "b" : code == 0x4000 ? "x" : code == 0x8000 ? "y" :
-			                   code == 0x0100 ? "lb" : code == 0x0200 ? "rb" : nullptr;
+			                   code == 0x0100 ? "lb" : code == 0x0200 ? "rb" : code == 0x0009 ? "lt" : code == 0x000A ? "rt" : nullptr;
 			if (name) {
 				Press(name);
 			}
@@ -118,6 +129,7 @@ namespace
 		}
 
 		bool pushed = false;
+		std::chrono::steady_clock::time_point repeated;
 	};
 }
 

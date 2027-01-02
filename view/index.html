@@ -997,7 +997,7 @@ addEventListener('resize',fit);fit();
 #placing .dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#14130f;border:2px solid rgba(232,230,223,.6)}#placing .dot.on{width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--acc);border-color:#fff3cf}
 #placing .fr{position:absolute;border:1px dashed rgba(232,230,223,.38);border-radius:4px}#placing .fr.on{border:2px solid var(--acc);background:rgba(217,181,106,.12)}
 #placing .fr b{position:absolute;left:-2px;bottom:100%;padding:1px 10px;white-space:nowrap;font-size:18px;color:#14130f;background:var(--acc);text-shadow:none}#placing .fr b.under{bottom:auto;top:100%}#placing .fr b.end{left:auto;right:-2px}
-#placing .ask{position:absolute;left:50%;transform:translate(-50%,-50%);width:600px;padding:14px 20px 16px;text-align:center;background:rgba(10,11,10,.9);border-top:2px solid var(--acc)}
+#placing .inn{border-style:solid;border-color:rgba(232,230,223,.5);border-width:1px}#placing .ask{position:absolute;left:50%;transform:translate(-50%,-50%);width:600px;padding:14px 20px 16px;text-align:center;background:rgba(10,11,10,.9);border-top:2px solid var(--acc)}
 #placing h3{margin:0;font:600 24px "Cinzel",serif;color:#f1e6c6}#placing .wh{margin-top:6px;font-size:20px;line-height:1.3;color:var(--muted)}#placing .wh b{color:var(--acc);font-size:23px}#placing .nt{font-size:17px;color:var(--frost)}
 #placing .ks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;margin-top:8px;font-size:18px}#placing .mv{flex-basis:100%}
 #placing button{font:inherit;color:inherit;background:#1c1c1a;border:1px solid #3a3a35;border-radius:3px;padding:4px 10px;cursor:pointer}#placing button:hover{border-color:var(--acc)}
@@ -1031,12 +1031,10 @@ var SIGNATURE={
  health:function(){return [S2.hp,S2.hpMax]},magicka:function(){return [S2.mp,S2.mpMax,S2.lowAt]},stamina:function(){return [S2.sp,S2.spMax]},
  sneak:function(){return !!S2.stealth},
  level:function(){return [S2.level,S2.xp]},carrygold:function(){return [S2.weight,S2.gold]},needs:function(){var n=S2.needs||{};return Object.keys(n).map(function(k){return n[k][0]})},
- stats:function(){return S2.stats},
  clock:function(){return S2.location},location:function(){return S2.location},
  compass:function(){return (S2.markers||[]).map(function(m){return [m.t,m.label,m.active]})},
  equipment:function(){return [((S2.weapon||{}).hands||[]).map(function(h){return [h.hand,h.n]}),((S2.weapon||{}).ammo||{}).n,(S2.shout||{}).name,((S2.shout||{}).cd||0)>0]}
 };
-var CARD=['health','magicka','stamina','level','carrygold','stats','clock','needs'];
 function apply(){
  clearTimeout(fadeTimer);
  var now=Date.now(),next=Infinity,hold=Math.max(1,calm)*1000;
@@ -1049,11 +1047,7 @@ function apply(){
   stage.classList.toggle('dim-'+k,!placing&&hide);
   if(dynamic&&!needed&&now<s.until)next=Math.min(next,s.until);
  });
- /* the card is one thing, so it stays while any part of it would */
- if(style===2){var on=CARD.filter(function(k){return modes[k]!==2&&(k!=='needs'||S2.survival)});
-  stage.classList.toggle('no-card',!placing&&!on.length);
-  stage.classList.toggle('dim-card',!placing&&on.length>0&&on.every(function(k){return stage.classList.contains('dim-'+k)}));
-  if(window.cardDraw)window.cardDraw()}
+ if(style===2&&window.cardDraw)window.cardDraw();
  if(next<Infinity)fadeTimer=setTimeout(apply,next-now+20);
 }
 /* Where each part goes: [position, order, facing]. Five rows by five columns; the first eight keep the numbers they have always had. */
@@ -1116,13 +1110,33 @@ window.hudUpdate=function(json){
 /* Moving the parts about on the frozen screen. */
 var NAMES={corner:'Weapons, bars and shout',card:'Stat card',clock:'Clock, date and moon',compass:'Compass',enemy:'Enemy health',banner:'Level up banner',notifications:'Notifications',location:'Location',level:'Level and experience',carrygold:'Carry weight and gold',bars:'Health, magicka and stamina',shout:'Shout',equipment:'Weapons and spells'};
 var ROWS=['Top','High','Centre','Low','Bottom'],COLS=['left','left of centre','centre','right of centre','right'],MODE={clock:'clock',compass:'compass',enemy:'enemy',notifications:'notifications',banner:'notifications',location:'location',level:'level',carrygold:'carrygold',shout:'equipment',equipment:'equipment',corner:'equipment'};
-var desk=document.createElement('div'),now={},was=null,picked='',pad=false,note='',drag=null;desk.id='placing';desk.hidden=true;stage.appendChild(desk);
+var desk=document.createElement('div'),now={},was=null,picked='',pad=false,note='',drag=null,level=0,sub='',wasAt={},run=0;desk.id='placing';desk.hidden=true;stage.appendChild(desk);
 function zoneAt(row,col){for(var i=0;i<POS.length;i++)if(POS[i][0]===row&&POS[i][1]===col)return i}
 function spotName(z){var p=POS[z];return p[0]===2&&p[1]===2?'Centre':ROWS[p[0]]+(p[1]===2&&p[0]!==2?' centre':', '+COLS[p[1]])}
 function stack(z){return Object.keys(now).filter(function(k){return now[k][0]===z}).sort(function(a,b){return now[a][1]-now[b][1]})}
 function tidy(z,list){list.forEach(function(k,i){now[k][0]=z;now[k][1]=i+1})}
 function parts(){return Object.keys(now).sort(function(a,b){var p=POS[now[a][0]],q=POS[now[b][0]];return p[0]-q[0]||p[1]-q[1]||now[a][1]-now[b][1]})}
 function shift(k,z,at){var from=now[k][0],list=stack(from);list.splice(list.indexOf(k),1);tidy(from,list);list=stack(z).filter(function(x){return x!==k});list.splice(Math.max(0,Math.min(at,list.length)),0,k);tidy(z,list)}
+/* Inside the stat card: level 1 is its rows, 2 the parts of a row. These move freely, a little at a time. */
+var SUBS={top:'Progress, gold and weight',bars:'Level and bars',needs:'Food, warmth and rest',figures:'Armour, resistances and speed',time:'Time',progress:'Progress to the next level',gold:'Gold',load:'Carry weight',diamond:'Level',health:'Health',magicka:'Magicka',stamina:'Stamina',food:'Food',warmth:'Warmth',rest:'Rest',armour:'Armour',fire:'Fire resistance',frost:'Frost resistance',shock:'Shock resistance',poison:'Poison resistance',speed:'Speed'};
+function family(){var c=window.cardParts;return (level===2?c.group[c.row[sub]]:c.order).filter(function(k){return c.has(k)})}
+function sub4(k){var r=null;window.cardParts.els(k).forEach(function(el){var b=box4(el,1);if(!b.w)return;if(!r){r=b;return}var x=Math.min(r.x,b.x),y=Math.min(r.y,b.y);r={x:x,y:y,w:Math.max(r.x+r.w,b.x+b.w)-x,h:Math.max(r.y+r.h,b.y+b.h)-y}});return r||{x:0,y:0,w:0,h:0}}
+function deeper(){
+ note='';
+ if(level===0){if(picked!=='card'){note='Only the stat card has parts of its own.';paint();return}level=1;sub=family()[0]||'';if(!sub)level=0}
+ else if(level===1&&window.cardParts.group[sub]){level=2;sub=family0(sub)}
+ else note='This is as small as it gets.';
+ paint()}
+function family0(r){return window.cardParts.group[r].filter(function(k){return window.cardParts.has(k)})[0]}
+function wider(){note='';if(level===2){sub=window.cardParts.row[sub];level=1}else if(level===1){level=0;sub=''}paint()}
+/* To a spot on the screen, kept wholly on it. Moving a row can settle the card, so it is put right afterwards. */
+function carry(k,x,y){
+ var c=window.cardParts;
+ for(var i=0;i<2;i++){var b=sub4(k),K=PART.card.getBoundingClientRect().width/PART.card.offsetWidth/(stage.getBoundingClientRect().width/1920),a=c.at(k);
+  var X=Math.max(4,Math.min(1916-b.w,x)),Y=Math.max(4,Math.min(stage.offsetHeight-4-b.h,y));
+  if(Math.abs(X-b.x)<.5&&Math.abs(Y-b.y)<.5)break;
+  c.set(k,a[0]+(X-b.x)/K,a[1]+(Y-b.y)/K);squeeze()}}
+function nudge(dx,dy,again){run=again?run+1:0;var b=sub4(sub),n=run>18?24:6;note='';carry(sub,b.x+dx*n,b.y+dy*n);paint()}
 /* Up and down change places with a neighbour first, and leave for the next line only from the end of the stack. */
 function move(dx,dy){
  var z=now[picked][0],p=POS[z],list=stack(z),i=list.indexOf(picked);note='';
@@ -1130,11 +1144,24 @@ function move(dx,dy){
  else{var row=p[0]+dy,col=p[1]+dx;if(row<0||row>4||col<0||col>4)return;shift(picked,zoneAt(row,col),dy>0?0:dy<0?99:i)}
  redraw()}
 function turnPart(){
+ if(level){window.cardParts.set(sub,0,0);squeeze();note='Back in its own place.';paint();return}
  if(EVEN[picked]){note='This looks the same both ways.';paint();return}
  now[picked][2]=facing(picked,now[picked])==='r'?1:2;note='';redraw()}
-function pickNext(n){var l=parts();picked=l[(l.indexOf(picked)+n+l.length)%l.length];note='';paint()}
+function pickNext(n){if(level){var f=family();sub=f[(f.indexOf(sub)+n+f.length)%f.length];note='';paint();return}var l=parts();picked=l[(l.indexOf(picked)+n+l.length)%l.length];note='';paint()}
 function redraw(){place(now);squeeze();paint()}
-function box4(el){var r=el.getBoundingClientRect(),s=stage.getBoundingClientRect(),k=s.width/1920,w=Math.max(r.width/k,70),h=Math.max(r.height/k,26);return {x:(r.left-s.left)/k,y:(r.top-s.top)/k,w:w,h:h}}
+function box4(el,exact){var r=el.getBoundingClientRect(),s=stage.getBoundingClientRect(),k=s.width/1920,w=exact?r.width/k:Math.max(r.width/k,70),h=exact?r.height/k:Math.max(r.height/k,26);return {x:(r.left-s.left)/k,y:(r.top-s.top)/k,w:w,h:h}}
+function keyBit(a,t,act){return '<button data-do="'+act+'"><span class="kb">'+a+'</span>'+t+'</button>'}
+function levels(){return (level?keyBit(pad?'LT':'Z',level===2?'Back to whole rows':'Back to the whole card','wider'):'')+(level===2||(level&&!window.cardParts.group[sub])?'':keyBit(pad?'RT':'C',level?'Single parts':'Rows and single parts','deeper'))}
+function paintSub(o,X,Y){
+ var c=window.cardParts,mid,b4=sub4(sub),a=c.at(sub);
+ o=o.replace(/class="fr on"/,'class="fr"').replace(/<b class="[^"]*">[^<]*<\/b>/,'');
+ family().forEach(function(k){var b=sub4(k),on=k===sub;
+  o+='<div class="fr inn'+(on?' on':'')+'" style="left:'+(b.x-4)+'px;top:'+(b.y-3)+'px;width:'+(b.w+8)+'px;height:'+(b.h+6)+'px">'+(on?'<b class="'+(b.y<34?'under ':'')+(b.x>1500?'end':'')+'">'+SUBS[k]+(c.off(k)?' (off in play)':'')+'</b>':'')+'</div>'});
+ mid=b4.y+b4.h>Y[2]-190&&b4.y<Y[2]+190&&b4.x+b4.w>640&&b4.x<1280;
+ o+='<div class="ask" style="top:'+(mid?(b4.y+b4.h/2<Y[2]?Y[3]:Y[1]+60):Y[2])+'px"><h3>Place the HUD</h3><div class="wh"><b>'+SUBS[sub]+'</b><br>Stat card'+(level===2?' &rsaquo; '+SUBS[c.row[sub]]:'')+(level===1&&c.group[sub]?' &middot; moves as one':'')+(a[0]||a[1]?' &middot; moved':'')+'</div><div class="nt">'+(note||'&nbsp;')+'</div>'
+  +'<div class="ks"><span class="mv"><span class="kb">'+(pad?'D-pad':'W A S D')+'</span>Move (hold to keep going)</span>'+keyBit(pad?'LB':'Q','Previous','prev')+keyBit(pad?'RB':'E','Next','next')+levels()+keyBit(pad?'X':'F','Put this back','turn')+keyBit(pad?'Y':'R','Starting positions','reset')+'</div>'
+  +'<div class="ks">'+keyBit(pad?'A':'Enter','Save','save')+keyBit(pad?'B':'Esc','Cancel','cancel')+'</div></div>';
+ desk.innerHTML=o}
 function paint(){
  var H=stage.offsetHeight,X=[56,1920*.27,960,1920*.73,1862],Y=[40,H*.27,H/2,H*.73,H-48],o='',p=now[picked],at=POS[p[0]];
  Y.forEach(function(y,i){o+='<i class="ln'+(i===at[0]?' on':'')+'" style="left:0;right:0;top:'+y+'px;height:1px"></i>'});
@@ -1143,10 +1170,11 @@ function paint(){
  POS.forEach(function(q,i){o+='<i class="dot'+(i===aim?' on':'')+'" style="left:'+X[q[1]]+'px;top:'+Y[q[0]]+'px"></i>'});
  Object.keys(now).forEach(function(k){var b=box4(PART[k]),on=k===picked,off=modes[MODE[k]]===2;
   o+='<div class="fr'+(on?' on':'')+'" style="left:'+(b.x-6)+'px;top:'+(b.y-5)+'px;width:'+(b.w+12)+'px;height:'+(b.h+10)+'px">'+(on?'<b class="'+(b.y<34?'under ':'')+(b.x>1500?'end':'')+'">'+NAMES[k]+(off?' (off in play)':'')+'</b>':'')+'</div>'});
+ if(level){paintSub(o,X,Y);return}
  var list=stack(p[0]),f=facing(picked,p),key=function(a,t,act){return '<button data-do="'+act+'"><span class="kb">'+a+'</span>'+t+'</button>'};
  var mid=at[0]===2&&at[1]>0&&at[1]<4;
  o+='<div class="ask" style="top:'+Y[mid?3:2]+'px"><h3>Place the HUD</h3><div class="wh"><b>'+NAMES[picked]+'</b><br>'+spotName(p[0])+(list.length>1?', '+(list.indexOf(picked)+1)+' of '+list.length+' down':'')+(f?' &middot; '+(f==='r'?'faces right to left':f==='l'?'faces left to right':'centred'):'')+'</div><div class="nt">'+(note||'&nbsp;')+'</div>'
-  +'<div class="ks"><span class="mv"><span class="kb">'+(pad?'D-pad':'W A S D')+'</span>Move, or swap the order</span>'+key(pad?'LB':'Q','Previous part','prev')+key(pad?'RB':'E','Next part','next')+key(pad?'X':'F','Swap facing','turn')+key(pad?'Y':'R','Starting positions','reset')+'</div>'
+  +'<div class="ks"><span class="mv"><span class="kb">'+(pad?'D-pad':'W A S D')+'</span>Move, or swap the order</span>'+key(pad?'LB':'Q','Previous part','prev')+key(pad?'RB':'E','Next part','next')+(picked==='card'?levels():key(pad?'X':'F','Swap facing','turn'))+key(pad?'Y':'R','Starting positions','reset')+'</div>'
   +'<div class="ks">'+key(pad?'A':'Enter','Save','save')+key(pad?'B':'Esc','Cancel','cancel')+'</div></div>';
  desk.innerHTML=o}
 /* Parts with nothing to show just now get something to show, so that they can be seen and moved. The plugin sends everything afresh afterwards. */
@@ -1159,25 +1187,36 @@ function fillIn(){
  clearTimeout(timer);feed.innerHTML='';
  draw(JSON.stringify(m));
  draw(JSON.stringify({notify:{text:'Quest started',sub:'Bleak Falls Barrow',head:true}}));draw(JSON.stringify({notify:{text:'Iron Ore added'}}))}
+/* Nothing is left off the screen, and how far each row and part was moved goes with the rest. */
+function stay(){
+ var c=window.cardParts;
+ c.order.concat(c.order.reduce(function(l,r){return l.concat(c.group[r]||[])},[])).forEach(function(k){if(c.has(k)&&!c.group[k]){var b=sub4(k);carry(k,b.x,b.y)}});
+ var a=c.all();return ';'+Object.keys(a).map(function(k){return 'move:'+k+','+a[k][0]+','+a[k][1]}).join(';')}
 function finish(word){
  if(!placing)return;
- var out=word==='save'?'save:'+parts().map(function(k){return [k].concat(now[k]).join(',')}).join(';'):'cancel';
+ var out=word==='save'?'save:'+parts().map(function(k){return [k].concat(now[k]).join(',')}).join(';')+(style===2?stay():''):'cancel';
  placing=false;desk.hidden=true;desk.innerHTML='';stage.classList.remove('placing');feed.innerHTML='';banner.classList.add('off');
- if(word!=='save')place(was);
+ if(word!=='save'){place(was);if(style===2)window.cardParts.setAll(wasAt)}
+ level=0;sub='';
  apply();squeeze();
  if(window.hudPlace)window.hudPlace(out)}
 function press(b){
  if(!placing)return;
+ var again=b.slice(-1)==='+',go={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[b.replace('+','')];
+ if(level&&go){nudge(go[0],go[1],again);return}
+ if(again)return;
+ if(b==='deeper'||b==='rt'){deeper();return}if(b==='wider'||b==='lt'){wider();return}
  if(b==='up'||b==='down')move(0,b==='up'?-1:1);else if(b==='left'||b==='right')move(b==='left'?-1:1,0);
  else if(b==='prev'||b==='lb')pickNext(-1);else if(b==='next'||b==='rb')pickNext(1);
  else if(b==='turn'||b==='x')turnPart();
- else if(b==='reset'||b==='y'){now=copy(LAYOUTS[style]);note='Back where it all started. Cancel undoes this.';redraw()}
+ else if(b==='reset'||b==='y'){now=copy(LAYOUTS[style]);if(style===2)window.cardParts.setAll({});note='Back where it all started. Cancel undoes this.';redraw()}
  else if(b==='save'||b==='a')finish('save');else if(b==='cancel'||b==='b')finish('cancel')}
 function copy(l){var o={};Object.keys(l).forEach(function(k){o[k]=[l[k][0],l[k][1],l[k][2]|0]});return o}
 window.placeStart=function(json){
  pad=!!JSON.parse(json).pad;note='';drag=null;now={};
  Object.keys(LAYOUTS[style]).forEach(function(k){now[k]=whereIs(k)});was=copy(now);
  POS.forEach(function(q,z){tidy(z,stack(z))});
+ level=0;sub='';wasAt=style===2?window.cardParts.all():{};
  placing=true;stage.classList.add('placing');picked=['bars','corner','card'][style];
  fillIn();apply();desk.hidden=false;redraw();
  /* once the wording has settled */
@@ -1185,22 +1224,27 @@ window.placeStart=function(json){
 window.placePad=function(b){pad=true;press(b)};
 document.addEventListener('keydown',function(e){
  if(!placing)return;
- var k=e.key.toLowerCase(),to={w:'up',a:'left',s:'down',d:'right',arrowup:'up',arrowleft:'left',arrowdown:'down',arrowright:'right',q:'prev',e:'next',f:'turn',r:'reset',enter:'save',escape:'cancel'}[k]||(k==='tab'?(e.shiftKey?'prev':'next'):'');
- if(!to)return;e.preventDefault();if(e.repeat&&!/up|down|left|right/.test(to))return;pad=false;press(to)});
+ var k=e.key.toLowerCase(),to={w:'up',a:'left',s:'down',d:'right',arrowup:'up',arrowleft:'left',arrowdown:'down',arrowright:'right',q:'prev',e:'next',f:'turn',r:'reset',enter:'save',escape:'cancel',z:'wider',c:'deeper'}[k]||(k==='tab'?(e.shiftKey?'prev':'next'):'');
+ if(!to)return;e.preventDefault();if(e.repeat&&!/up|down|left|right/.test(to))return;pad=false;press(e.repeat?to+'+':to)});
 /* The mouse picks a part, and drags it to the nearest point. */
 function point(e){var s=stage.getBoundingClientRect(),k=s.width/1920;return {x:(e.clientX-s.left)/k,y:(e.clientY-s.top)/k}}
 document.addEventListener('mousedown',function(e){
  if(!placing||e.target.closest('.ask'))return;
- var m=point(e),hit=Object.keys(now).map(function(k){var b=box4(PART[k]);return [k,b,b.w*b.h]}).filter(function(a){var b=a[1];return m.x>=b.x-8&&m.x<=b.x+b.w+8&&m.y>=b.y-6&&m.y<=b.y+b.h+6}).sort(function(a,b){return a[2]-b[2]})[0];
+ var m=point(e);
+ if(level){
+  var c=window.cardParts,l=(level===2?[].concat.apply([],c.order.map(function(r){return c.group[r]||[r]})):c.order).filter(function(k){return c.has(k)}).map(function(k){var b=sub4(k);return [k,b,b.w*b.h]}).filter(function(a){var b=a[1];return m.x>=b.x-4&&m.x<=b.x+b.w+4&&m.y>=b.y-3&&m.y<=b.y+b.h+3}).sort(function(a,b){return a[2]-b[2]})[0];
+  if(l){e.preventDefault();pad=false;sub=l[0];if(level===2&&!c.row[sub])level=1;note='';drag={x:m.x,y:m.y,from:l[1],sub:true,moved:false};paint();return}
+  level=0;sub=''}
+ var hit=Object.keys(now).map(function(k){var b=box4(PART[k]);return [k,b,b.w*b.h]}).filter(function(a){var b=a[1];return m.x>=b.x-8&&m.x<=b.x+b.w+8&&m.y>=b.y-6&&m.y<=b.y+b.h+6}).sort(function(a,b){return a[2]-b[2]})[0];
  if(!hit)return;e.preventDefault();pad=false;picked=hit[0];note='';drag={x:m.x,y:m.y,zone:now[picked][0],moved:false};paint()});
 document.addEventListener('mousemove',function(e){
  if(!placing||!drag)return;
  var m=point(e),H=stage.offsetHeight;if(!drag.moved&&Math.abs(m.x-drag.x)+Math.abs(m.y-drag.y)<12)return;
- drag.moved=true;var near=function(v,l){return l.map(function(a,i){return [Math.abs(a-v),i]}).sort(function(a,b){return a[0]-b[0]})[0][1]};
+ drag.moved=true;if(drag.sub){carry(sub,drag.from.x+m.x-drag.x,drag.from.y+m.y-drag.y);paint();return}var near=function(v,l){return l.map(function(a,i){return [Math.abs(a-v),i]}).sort(function(a,b){return a[0]-b[0]})[0][1]};
  var z=zoneAt(near(m.y,[40,H*.27,H/2,H*.73,H-48]),near(m.x,[56,518,960,1402,1862]));drag.at=m.y;if(z!==drag.zone){drag.zone=z;paint()}});
 document.addEventListener('mouseup',function(){
  if(!placing||!drag)return;var d=drag;drag=null;
- if(!d.moved){paint();return}
+ if(!d.moved||d.sub){paint();return}
  var list=stack(d.zone).filter(function(k){return k!==picked}),at=list.filter(function(k){var b=box4(PART[k]);return b.y+b.h/2<d.at}).length;
  shift(picked,d.zone,at);redraw()});
 document.addEventListener('click',function(e){var b=placing&&e.target.closest('[data-do]');if(b){pad=false;press(b.getAttribute('data-do'))}});
@@ -1705,7 +1749,7 @@ letter();put();
 <style>
 /* the Compact style: one card, after ScintillaUI's Diamondback, in dark tones and creams */
 #card{display:none;width:640px;text-align:left;font-weight:500}
-.compact #card{display:block;transition:opacity .4s}.compact.dim-card #card{opacity:0}.compact.no-card #card{display:none}
+.compact #card{display:block;transition:opacity .4s}.compact.no-card #card{display:none}
 .compact #bars,.compact #xp,.compact #status,.compact #clock,.compact #corner{display:none!important}
 #card .top{display:flex;justify-content:space-between;align-items:center;margin-left:104px;height:34px;font-size:28px;line-height:34px;white-space:nowrap}
 #card .top span{display:flex;align-items:center;gap:9px}#card .top small{font-size:21px;color:var(--muted)}
@@ -1713,10 +1757,10 @@ letter();put();
 #card .xl{height:4px;margin:4px 0 8px 99px;background:rgba(10,6,4,.6)}#card .xl.off{visibility:hidden}
 #card .xl i{display:block;height:100%;background:linear-gradient(90deg,#7d7062,#d8b98a 80%,#f3e6d2);transition:width .7s ease}
 #card .brs{position:relative}#card .brs>svg{position:absolute;left:0;top:0;overflow:visible}#card .brs>.dm{z-index:5}
-/* each part fades by itself when it is Dynamic */
-#card .top span,#card .xl,#card .tm,#card .fg,#card g,#card .cw{transition:opacity .4s,color .3s}
-.dim-health #card .p-hp,.dim-magicka #card .p-mp,.dim-stamina #card .p-sp,.dim-level #card .p-lv,.dim-carrygold #card .p-cg,.dim-clock #card .tm,.dim-stats #card .fg{opacity:0}
-#card .lv{z-index:6;position:absolute;left:4px;width:116px;height:60px;margin-top:-30px;text-align:center;font:700 41px/60px Cinzel,serif}#card .lv.big{font-size:32px}
+/* each part fades and moves by itself */
+#card .pt{transition:opacity .4s}#card .pt.hid{opacity:0}#card .pt.out{display:none!important}#card .keep.out{display:flex!important;visibility:hidden}.placing #card .pt{transition:none}
+#card .dmd{position:absolute;left:4px;width:116px;height:116px;z-index:5}#card .dmd svg{position:absolute;left:0;top:0;overflow:visible}#card .cw svg{position:absolute;left:0;top:0;overflow:visible}
+#card .lv{position:absolute;left:0;top:28px;width:116px;height:60px;text-align:center;font:700 41px/60px Cinzel,serif}#card .lv.big{font-size:32px}
 #card .cw{position:absolute}#card .cb{position:relative;width:100%;height:100%}
 #card .cb .t{position:absolute;left:0;right:0;top:0;bottom:0}
 #card .cb .u{position:absolute;right:0;top:1px;bottom:1px;background:repeating-linear-gradient(135deg,rgba(216,185,138,.55) 0 2px,rgba(216,185,138,0) 2px 9px)}
@@ -1741,7 +1785,7 @@ letter();put();
 </style><script>
 (function(){
 var root=document.getElementById('card'),stage=document.getElementById('stage'),draw=window.hudUpdate;
-var C={modes:{}},was={},tallies={},timer=0,WAIT=700,LINGER=2200;
+var C={},was={},tallies={},timer=0,WAIT=700,LINGER=2200;
 var E=function(p){return '<svg class="ci" viewBox="0 0 24 24">'+p+'</svg>'};
 var I={armour:'<path d="M12 3l8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6z"/><path d="M12 7v10M8 10.5h8"/>',
  fire:'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 2 4 1-2 1-5 1-8z"/>',
@@ -1759,8 +1803,41 @@ var W=640,H=24,G=7,FROM=85,MIDX=62,HALF=58;
 var DEFS='<defs>'+Object.keys(TONE).map(function(k){var t=TONE[k];return '<linearGradient id="cd-'+k+'"><stop stop-color="'+t[0]+'"/><stop offset=".55" stop-color="'+t[1]+'"/><stop offset="1" stop-color="'+t[2]+'"/></linearGradient>'}).join('')
  +'<linearGradient id="cd-sh" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#000" stop-opacity=".42"/><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient>'
  +'<linearGradient id="cd-face" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2a2827"/><stop offset="1" stop-color="#151312"/></linearGradient><linearGradient id="cd-rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8ab98"/><stop offset=".5" stop-color="#857a6c"/><stop offset="1" stop-color="#575048"/></linearGradient></defs>';
-root.innerHTML='<div class="top"></div><div class="xl p-lv"><i></i></div><div class="brs"><svg width="'+W+'" height="120"></svg><svg class="dm" width="130" height="120"></svg><div class="lv"></div></div><div class="foot"></div>';
-var top=root.children[0],line=root.children[1],brs=root.children[2],foot=root.children[3],svg=brs.children[0],dm=brs.children[1],lv=brs.children[2],rows={};
+root.innerHTML='<div class="top"><span class="pt keep"></span><span class="pt"></span><span class="pt"></span></div><div class="xl pt"><i></i></div><div class="brs"><div class="dmd pt"><svg width="116" height="116">'+DEFS+'<g transform="translate(-4 0)"><path d="'+rhomb(MIDX,58,HALF)+'" fill="url(#cd-face)" stroke="url(#cd-rim)" stroke-width="4"/><path d="'+rhomb(MIDX,58,HALF-9)+'" fill="none" stroke="#d8b98a" stroke-opacity=".28" stroke-width="1.3"/>'
+  +[[0,-1],[1,0],[0,1],[-1,0]].map(function(d){return '<path d="'+rhomb(MIDX+d[0]*HALF,58+d[1]*HALF,7)+'" fill="#1b1918" stroke="#a3927a" stroke-width="2"/>'}).join('')+'</g></svg><div class="lv"></div></div></div><div class="foot"><div class="tm pt keep"></div>'+FIGS.map(function(){return '<div class="fg pt"></div>'}).join('')+'</div>';
+var top=root.children[0],line=root.children[1],brs=root.children[2],foot=root.children[3],dmd=brs.children[0],lv=dmd.lastChild;
+/* The card holds rows, and the rows hold parts. Each part can show, and each row and part can move, by itself. */
+var GROUP={top:['progress','gold','load'],bars:['diamond','health','magicka','stamina'],needs:['food','warmth','rest'],figures:FIGS},ORDER=['top','bars','needs','figures','time'],ROW={},ALL=['time'];
+ORDER.forEach(function(r){(GROUP[r]||[]).forEach(function(k){ROW[k]=r;ALL.push(k)})});
+var BAR={health:['hp','hp'],magicka:['mp','mp'],stamina:['sp','sp'],food:['hunger','Food'],warmth:['cold','Warmth'],rest:['sleep','Rest']};
+var EL={progress:[top.children[0],line],gold:[top.children[1]],load:[top.children[2]],diamond:[dmd],time:[foot.children[0]]};
+FIGS.forEach(function(k,i){EL[k]=[foot.children[i+1]]});
+Object.keys(BAR).forEach(function(k){var d=document.createElement('div');d.className='cw pt';d.innerHTML='<svg width="10" height="'+H+'"></svg><div class="cb '+BAR[k][0]+(GROUP.needs.indexOf(k)>=0?' nd':'')+'"><div class="t"></div><div class="u"></div><div class="v"></div></div>';brs.appendChild(d);EL[k]=[d]});
+var ST={},SEEN={};
+function part(w,k,d){var p=(C.parts||{})[w]||{};return p[k]===undefined?d:p[k]}
+function at(k){return part('at',k,[0,0])}
+function total(k){var a=at(k),b=ROW[k]?at(ROW[k]):[0,0];return [a[0]+b[0],a[1]+b[1]]}
+function placing(){return stage.classList.contains('placing')}
+function there(k){return ROW[k]==='needs'?!!(C.survival&&(C.needs||{})[BAR[k][0]]):ROW[k]==='figures'?!!C.stats:k==='time'?!!C.time:true}
+function on(k){return there(k)&&(placing()||part('show',k,1)!==2)}
+function mark(k){
+ if(BAR[k])return ROW[k]==='needs'?((C.needs||{})[BAR[k][0]]||[])[0]:[C[BAR[k][0]],C[BAR[k][0]+'Max'],k==='magicka'&&C.lowAt];
+ return k==='progress'?C.xp:k==='diamond'?C.level:k==='gold'?C.gold:k==='load'?C.weight:k==='time'?C.location:(C.stats||{})[k]}
+function matters(k){var b=BAR[k];return ROW[k]==='bars'&&b?!!C.combat||C[b[0]]<C[b[0]+'Max']:k==='load'&&!!C.weight&&C.weight.cur>C.weight.max}
+function counting(k){return (k==='load'?['cur','max']:[k]).some(function(q){var t=tallies[q];return !!t&&(t.start>0||Date.now()<t.until)})}
+/* What shows now. A change can bring up the part alone, its row, or the whole card. Returns when to look again. */
+function look(){
+ var now=Date.now(),hold=Math.max(1,C.calm||5)*1000,next=Infinity,awake={},card=false,rows={};
+ ALL.forEach(function(k){
+  var s=ST[k]||(ST[k]={until:0}),sig=JSON.stringify(mark(k)),m=matters(k);
+  if(sig!==s.sig||(s.m&&!m))s.until=now+hold;
+  s.sig=sig;s.m=m;
+  if(!on(k))return;
+  if(!m&&!counting(k)&&now>=s.until)return;
+  awake[k]=true;if(now<s.until)next=Math.min(next,s.until);
+  var w=part('wake',ROW[k],0);if(w>0)rows[ROW[k]]=true;if(w>1)card=true});
+ ALL.forEach(function(k){SEEN[k]=on(k)&&(placing()||part('show',k,1)===1||!!awake[k]||!!rows[ROW[k]]||card)});
+ return next}
 var esc=function(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')};
 var commas=function(n){return String(n).replace(/\B(?=(\d{3})+$)/g,',')};
 var put=function(el,key,html){if(was[key]!==html){was[key]=html;el.innerHTML=html}};
@@ -1778,7 +1855,7 @@ function step(){
  Object.keys(tallies).forEach(function(k){var t=tallies[k];
   if(t.start){var d=Math.max(0,Math.min(1,(now-t.start)/t.len));t.shown=Math.round(t.from+(t.to-t.from)*d);if(d>=1){t.start=0;t.until=now+LINGER}}
   if(t.start||now<t.until)busy=true});
- clearTimeout(timer);timer=busy?setTimeout(render,45):0}
+ return busy}
 function shown(k){return tallies[k]?tallies[k].shown:0}
 function tone(k){var t=tallies[k];if(!t||!t.dir||t.from===t.to||!(t.start?Date.now()>=t.start:Date.now()<t.until))return '';return (t.dir>0)===(k!=='cur')?'gain':'loss'}
 function edge(y,mid,least){return Math.max(least,MIDX+HALF+8-Math.abs(y-mid))}
@@ -1787,52 +1864,64 @@ function shape(y,mid,a,x){
  var e=function(q){return Math.min(x,edge(q,mid,a)).toFixed(1)},b=y+H,p='M'+x.toFixed(1)+' '+y+'L'+x.toFixed(1)+' '+b+'L'+e(b)+' '+b;
  if(mid>y&&mid<b)p+='L'+e(mid)+' '+mid;return p+'L'+e(y)+' '+y+'Z'}
 function rhomb(x,y,r){return 'M'+x+' '+(y-r)+'L'+(x+r)+' '+y+'L'+x+' '+(y+r)+'L'+(x-r)+' '+y+'Z'}
-function row(id){
- if(!rows[id]){var d=document.createElement('div');d.className='cw p-'+id;d.innerHTML='<div class="cb '+id+'"><div class="t"></div><div class="u"></div><div class="v"></div></div>';brs.appendChild(d);rows[id]=d}
- return rows[id]}
+function moved(){var a=(C.parts||{}).at||{};return Object.keys(a).some(function(k){return ROW[k]!=='needs'&&k!=='needs'&&(a[k][0]||a[k][1])})}
 function bars(){
- var m=C.modes,on=function(k){return m[k]!==2||stage.classList.contains('placing')},lk=C.lock||{},list=[],o='',used={};
- [['hp','health'],['mp','magicka'],['sp','stamina']].forEach(function(b){if(!on(b[1]))return;
-  var v=C[b[0]]||0,max=C[b[0]+'Max']||0,held=Math.min(.9,lk[b[0]]||0),f=max>0?v/max:0;
-  list.push([{id:b[0],tone:b[0],v:Math.max(0,Math.min(1,f))*(1-held),held:held,t:v+' / '+max,low:f<.25,share:1}])});
- var n=C.needs||{},needs=C.survival&&on('needs')&&(!stage.classList.contains('dim-needs')||stage.classList.contains('placing'))?[['hunger','Food'],['cold','Warmth'],['sleep','Rest']].filter(function(k){return n[k[0]]}):[];
- if(needs.length)list.push(needs.map(function(k){var q=n[k[0]];return {id:k[0],nd:1,tone:q[0]>=4?'bad':q[0]>=3?'short':'need',v:Math.max(0,1-q[1]),held:0,t:k[1],low:q[0]>=4,share:1/needs.length}}));
- var high=Math.max(1,list.length)*(H+G)-G,mid=high/2;
- list.forEach(function(r,i){o+='<g class="p-'+r[0].id+'">';var y=i*(H+G),full=W-FROM-7*(r.length-1),at=FROM;
-  r.forEach(function(b){var a=at,w=full*b.share,e=a+w,f=a+w*b.v;at=e+7;used[b.id]=1;
-   o+='<path d="'+shape(y,mid,a,e)+'" fill="rgba(10,6,4,.66)"/>'+(b.v>.004?'<path d="'+shape(y,mid,a,f)+'" fill="url(#cd-'+b.tone+')"/><path d="'+shape(y,mid,a,f)+'" fill="url(#cd-sh)"/>':'')+'<path d="'+shape(y,mid,a,e)+'" fill="none" stroke="rgba(207,192,149,.36)" stroke-width="1.3"/>';
-   var el=row(b.id),key=[a,y,w].join();
-   if(was['g'+b.id]!==key){was['g'+b.id]=key;el.style.cssText='left:'+a.toFixed(1)+'px;top:'+y+'px;width:'+w.toFixed(1)+'px;height:'+H+'px'}
-   var cb=el.firstChild;cb.classList.toggle('nd',!!b.nd);cb.children[1].style.width=b.held*100+'%';
-   var v=cb.children[2];if(v.textContent!==b.t)v.textContent=b.t;v.classList.toggle('low',!!b.low);
-   if(b.nd)v.style.paddingLeft=(edge(y+H/2,mid,a)-a+12).toFixed(0)+'px'});o+='</g>'});
- put(svg,'svg',o);o='';
- Object.keys(rows).forEach(function(k){if(!used[k]){brs.removeChild(rows[k]);delete rows[k];delete was['g'+k]}});
- o+='<path d="'+rhomb(MIDX,mid,HALF)+'" fill="url(#cd-face)" stroke="url(#cd-rim)" stroke-width="4"/><path d="'+rhomb(MIDX,mid,HALF-9)+'" fill="none" stroke="#d8b98a" stroke-opacity=".28" stroke-width="1.3"/>'
-  +[[0,-1],[1,0],[0,1],[-1,0]].map(function(d){return '<path d="'+rhomb(MIDX+d[0]*HALF,mid+d[1]*HALF,7)+'" fill="#1b1918" stroke="#a3927a" stroke-width="2"/>'}).join('');
- put(dm,'dm',DEFS+o);
+ var lk=C.lock||{},list=[],n=C.needs||{},needs=GROUP.needs.filter(on);
+ ['health','magicka','stamina'].filter(on).forEach(function(k){var b=BAR[k][0],v=C[b]||0,max=C[b+'Max']||0,held=Math.min(.9,lk[b]||0),f=max>0?v/max:0;
+  list.push([{k:k,tone:b,v:Math.max(0,Math.min(1,f))*(1-held),held:held,t:v+' / '+max,low:f<.25,share:1}])});
+ var count=list.length;
+ if(needs.length){
+  list.push(needs.map(function(k){var q=n[BAR[k][0]];return {k:k,nd:1,tone:q[0]>=4?'bad':q[0]>=3?'short':'need',v:Math.max(0,1-q[1]),held:0,t:BAR[k][1],low:q[0]>=4,share:1/needs.length}}));
+  /* The needs close up when they fade, unless things have been moved and count on staying put. Moved elsewhere, they leave no gap. */
+  var gone=at('needs')[0]||at('needs')[1];
+  if(!gone&&(needs.some(function(k){return SEEN[k]})||moved()))count++}
+ var high=Math.max(1,count)*(H+G)-G,mid=high/2,hub=total('diamond'),joined=on('diamond');
+ list.forEach(function(r,i){var y=i*(H+G),full=W-FROM-7*(r.length-1),from=FROM;
+  r.forEach(function(b){var a=from,w=full*b.share,e=a+w,f=a+w*b.v,off=total(b.k);from=e+7;
+   /* cut along the diamond only while it is beside it */
+   var m=joined&&off[0]===hub[0]&&off[1]===hub[1]?mid:-9999,el=EL[b.k][0],cb=el.children[1],v=cb.children[2];
+   put(el.firstChild,'b'+b.k,'<g transform="translate('+(-a).toFixed(1)+' '+-y+')"><path d="'+shape(y,m,a,e)+'" fill="rgba(10,6,4,.66)"/>'+(b.v>.004?'<path d="'+shape(y,m,a,f)+'" fill="url(#cd-'+b.tone+')"/><path d="'+shape(y,m,a,f)+'" fill="url(#cd-sh)"/>':'')+'<path d="'+shape(y,m,a,e)+'" fill="none" stroke="rgba(207,192,149,.36)" stroke-width="1.3"/></g>');
+   el.style.left=a.toFixed(1)+'px';el.style.top=y+'px';el.style.width=w.toFixed(1)+'px';el.style.height=H+'px';
+   cb.children[1].style.width=b.held*100+'%';
+   if(v.textContent!==b.t)v.textContent=b.t;v.classList.toggle('low',!!b.low);
+   if(b.nd)v.style.paddingLeft=(edge(y+H/2,m,a)-a+12).toFixed(0)+'px'})});
  var k=high+'|'+C.level;
- if(was.lv!==k){was.lv=k;brs.style.height=high+'px';brs.style.marginBottom=14+Math.max(0,(HALF*2-high)/2)+'px';lv.style.top=mid+'px';lv.textContent=C.level||'';lv.classList.toggle('big',(C.level||0)>99)}}
+ if(was.lv!==k){was.lv=k;brs.style.height=high+'px';brs.style.marginBottom=14+Math.max(0,(HALF*2-high)/2)+'px';dmd.style.top=mid-58+'px';lv.textContent=C.level||'';lv.classList.toggle('big',(C.level||0)>99)}}
+function dress(k,html,cls){var el=EL[k][0];put(el,'h'+k,html);['gain','loss','over','up1','dn1'].forEach(function(c){el.classList.toggle(c,c===cls)})}
 function render(){
- if(!stage.classList.contains('compact')){clearTimeout(timer);timer=0;return}
- step();
- var m=C.modes,on=function(k){return m[k]!==2||stage.classList.contains('placing')},w=C.weight||{},over=w.cur>w.max;
- put(top,'top',(on('level')?'<span class="p-lv">'+Math.round((C.xp||0)*100)+'%<small>to '+((C.level||0)+1)+'</small></span>':'<span></span>')
-  +(on('carrygold')?'<span class="p-cg '+tone('gold')+'">'+E(I.gold)+commas(shown('gold'))+'</span><span class="p-cg '+(over?'over':tone('cur')||tone('max'))+'">'+E(I.load)+shown('cur')+' / '+shown('max')+'</span>':''));
- line.classList.toggle('off',!on('level'));line.firstChild.style.width=(C.xp||0)*100+'%';
+ clearTimeout(timer);timer=0;
+ if(!stage.classList.contains('compact'))return;
+ var busy=step(),next=look(),w=C.weight||{},s=C.stats||{},h=C.time?C.time.hour:0;
+ dress('progress',Math.round((C.xp||0)*100)+'%<small>to '+((C.level||0)+1)+'</small>');line.firstChild.style.width=(C.xp||0)*100+'%';
+ dress('gold',E(I.gold)+commas(shown('gold')),tone('gold'));
+ dress('load',E(I.load)+shown('cur')+' / '+shown('max'),w.cur>w.max?'over':tone('cur')||tone('max'));
+ dress('time',C.time?E(h<6||h>=20?I.moon:I.sun)+('0'+Math.floor(h)).slice(-2)+':'+('0'+Math.floor(h%1*60)).slice(-2):'');
+ FIGS.forEach(function(k){var up=(s.up||[]).indexOf(k)>=0,down=(s.down||[]).indexOf(k)>=0||(k==='speed'&&s.speed<100)||s[k]<0;
+  dress(k,'<span>'+shown(k)+(k==='armour'?'':'%')+'</span>'+E(I[k]),tone(k)||(down?'dn1':up?'up1':''))});
  bars();
- var h=C.time?C.time.hour:0,s=C.stats||{},clock=on('clock')&&C.time?E(h<6||h>=20?I.moon:I.sun)+('0'+Math.floor(h)).slice(-2)+':'+('0'+Math.floor(h%1*60)).slice(-2):'';
- put(foot,'foot','<div class="tm">'+clock+'</div>'+(on('stats')&&C.stats?FIGS.map(function(k){
-  var up=(s.up||[]).indexOf(k)>=0,down=(s.down||[]).indexOf(k)>=0||(k==='speed'&&s.speed<100)||s[k]<0;
-  return '<div class="fg '+(tone(k)||(down?'dn1':up?'up1':''))+'"><span>'+shown(k)+(k==='armour'?'':'%')+'</span>'+E(I[k])+'</div>'}).join(''):''))}
+ var any=function(l){return l.some(on)};
+ top.style.display=any(GROUP.top)?'':'none';line.style.display=any(GROUP.top)?'':'none';foot.style.display=any(FIGS.concat('time'))?'':'none';
+ ALL.forEach(function(k){var t=total(k),go=t[0]||t[1]?'translate('+t[0]+'px,'+t[1]+'px)':'';
+  EL[k].forEach(function(el){if(el.style.transform!==go)el.style.transform=go;el.classList.toggle('out',!on(k));el.classList.toggle('hid',on(k)&&!SEEN[k])})});
+ stage.classList.toggle('no-card',!any(ALL));
+ if(busy)timer=setTimeout(render,45);else if(next<Infinity)timer=setTimeout(render,next-Date.now()+20)}
+/* For the screen where the HUD is placed: what there is, where it is, and how far it has been moved. */
+window.cardParts={order:ORDER,group:GROUP,row:ROW,render:render,
+ has:function(k){return GROUP[k]?GROUP[k].some(on):on(k)},
+ off:function(k){return (GROUP[k]||[k]).every(function(q){return part('show',q,1)===2})},
+ els:function(k){return [].concat.apply([],(GROUP[k]||[k]).filter(on).map(function(q){return EL[q]}))},
+ at:function(k){return at(k).slice()},
+ all:function(){return JSON.parse(JSON.stringify((C.parts||{}).at||{}))},
+ setAll:function(a){C.parts=C.parts||{};C.parts.at=a;render()},
+ set:function(k,x,y){var a=this.all();a[k]=[Math.round(x),Math.round(y)];this.setAll(a)}};
 window.hudUpdate=function(json){
  draw(json);
  var m=JSON.parse(json),mine=false;
- ['hp','hpMax','mp','mpMax','sp','spMax','level','xp','gold','weight','time','stats','needs','survival','lock','modes','hudStyle'].forEach(function(k){if(k in m){C[k]=m[k];mine=true}});
+ ['hp','hpMax','mp','mpMax','sp','spMax','level','xp','gold','weight','time','stats','needs','survival','lock','location','combat','calm','parts','hudStyle'].forEach(function(k){if(k in m){C[k]=m[k];mine=true}});
+ if(m.lowmp){C.lowAt=Date.now();mine=true}
  if(m.snapshot||m.loaded){note(true);mine=true}else if(mine)note(false);
  if(mine)render()};
 window.cardDraw=render;
-var begin=window.placeStart;window.placeStart=function(json){begin(json);render()};
 })();
 </script></body></html>
 <style>
